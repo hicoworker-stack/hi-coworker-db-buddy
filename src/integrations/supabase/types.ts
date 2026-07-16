@@ -14,16 +14,542 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      base_conocimiento: {
+        Row: {
+          categoria: string
+          creado_en: string
+          embedding: string | null
+          id: string
+          problema_patron: string
+          sector: string | null
+          solucion_patron: string
+          veces_reutilizado: number
+        }
+        Insert: {
+          categoria: string
+          creado_en?: string
+          embedding?: string | null
+          id?: string
+          problema_patron: string
+          sector?: string | null
+          solucion_patron: string
+          veces_reutilizado?: number
+        }
+        Update: {
+          categoria?: string
+          creado_en?: string
+          embedding?: string | null
+          id?: string
+          problema_patron?: string
+          sector?: string | null
+          solucion_patron?: string
+          veces_reutilizado?: number
+        }
+        Relationships: []
+      }
+      builders: {
+        Row: {
+          aprobado_en: string | null
+          creado_en: string
+          estado: Database["public"]["Enums"]["estado_builder"]
+          habilidades: string[] | null
+          id: string
+          invitado_por: string | null
+          motivacion: string | null
+          portafolio_url: string | null
+          puntaje_reto: number | null
+          resultado_reto: string | null
+        }
+        Insert: {
+          aprobado_en?: string | null
+          creado_en?: string
+          estado?: Database["public"]["Enums"]["estado_builder"]
+          habilidades?: string[] | null
+          id: string
+          invitado_por?: string | null
+          motivacion?: string | null
+          portafolio_url?: string | null
+          puntaje_reto?: number | null
+          resultado_reto?: string | null
+        }
+        Update: {
+          aprobado_en?: string | null
+          creado_en?: string
+          estado?: Database["public"]["Enums"]["estado_builder"]
+          habilidades?: string[] | null
+          id?: string
+          invitado_por?: string | null
+          motivacion?: string | null
+          portafolio_url?: string | null
+          puntaje_reto?: number | null
+          resultado_reto?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builders_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builders_invitado_por_fkey"
+            columns: ["invitado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_mensajes: {
+        Row: {
+          chatbot_id: string
+          contenido: string
+          creado_en: string
+          emisor: string
+          id: string
+        }
+        Insert: {
+          chatbot_id: string
+          contenido: string
+          creado_en?: string
+          emisor: string
+          id?: string
+        }
+        Update: {
+          chatbot_id?: string
+          contenido?: string
+          creado_en?: string
+          emisor?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_mensajes_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbots: {
+        Row: {
+          activo: boolean
+          creado_en: string
+          empresa_id: string
+          id: string
+          nombre: string
+          problema_id: string | null
+          prompt_sistema: string
+          tono: string | null
+        }
+        Insert: {
+          activo?: boolean
+          creado_en?: string
+          empresa_id: string
+          id?: string
+          nombre: string
+          problema_id?: string | null
+          prompt_sistema: string
+          tono?: string | null
+        }
+        Update: {
+          activo?: boolean
+          creado_en?: string
+          empresa_id?: string
+          id?: string
+          nombre?: string
+          problema_id?: string | null
+          prompt_sistema?: string
+          tono?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbots_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chatbots_problema_id_fkey"
+            columns: ["problema_id"]
+            isOneToOne: false
+            referencedRelation: "problemas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eventos_analitica: {
+        Row: {
+          creado_en: string
+          id: string
+          metadata: Json | null
+          tipo_evento: string
+          usuario_id: string | null
+        }
+        Insert: {
+          creado_en?: string
+          id?: string
+          metadata?: Json | null
+          tipo_evento: string
+          usuario_id?: string | null
+        }
+        Update: {
+          creado_en?: string
+          id?: string
+          metadata?: Json | null
+          tipo_evento?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eventos_analitica_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mensajes_diagnostico: {
+        Row: {
+          contenido: string
+          creado_en: string
+          emisor: string
+          id: string
+          problema_id: string
+        }
+        Insert: {
+          contenido: string
+          creado_en?: string
+          emisor: string
+          id?: string
+          problema_id: string
+        }
+        Update: {
+          contenido?: string
+          creado_en?: string
+          emisor?: string
+          id?: string
+          problema_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mensajes_diagnostico_problema_id_fkey"
+            columns: ["problema_id"]
+            isOneToOne: false
+            referencedRelation: "problemas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notificaciones: {
+        Row: {
+          creado_en: string
+          destinatario_id: string
+          id: string
+          leida: boolean
+          mensaje: string
+          titulo: string
+        }
+        Insert: {
+          creado_en?: string
+          destinatario_id: string
+          id?: string
+          leida?: boolean
+          mensaje: string
+          titulo: string
+        }
+        Update: {
+          creado_en?: string
+          destinatario_id?: string
+          id?: string
+          leida?: boolean
+          mensaje?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificaciones_destinatario_id_fkey"
+            columns: ["destinatario_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      perfiles: {
+        Row: {
+          actualizado_en: string
+          avatar_url: string | null
+          creado_en: string
+          id: string
+          nombre_completo: string
+          nombre_empresa: string | null
+          pais: string | null
+          rol: Database["public"]["Enums"]["rol_usuario"]
+          sector: string | null
+          tamano_empresa: string | null
+          telefono: string | null
+        }
+        Insert: {
+          actualizado_en?: string
+          avatar_url?: string | null
+          creado_en?: string
+          id: string
+          nombre_completo: string
+          nombre_empresa?: string | null
+          pais?: string | null
+          rol?: Database["public"]["Enums"]["rol_usuario"]
+          sector?: string | null
+          tamano_empresa?: string | null
+          telefono?: string | null
+        }
+        Update: {
+          actualizado_en?: string
+          avatar_url?: string | null
+          creado_en?: string
+          id?: string
+          nombre_completo?: string
+          nombre_empresa?: string | null
+          pais?: string | null
+          rol?: Database["public"]["Enums"]["rol_usuario"]
+          sector?: string | null
+          tamano_empresa?: string | null
+          telefono?: string | null
+        }
+        Relationships: []
+      }
+      problemas: {
+        Row: {
+          categoria: string | null
+          completado_en: string | null
+          creado_en: string
+          descripcion_original: string
+          empresa_id: string
+          estado: Database["public"]["Enums"]["estado_diagnostico"]
+          hoja_de_ruta_ia: string | null
+          id: string
+          resumen_ia: string | null
+          titulo: string | null
+        }
+        Insert: {
+          categoria?: string | null
+          completado_en?: string | null
+          creado_en?: string
+          descripcion_original: string
+          empresa_id: string
+          estado?: Database["public"]["Enums"]["estado_diagnostico"]
+          hoja_de_ruta_ia?: string | null
+          id?: string
+          resumen_ia?: string | null
+          titulo?: string | null
+        }
+        Update: {
+          categoria?: string | null
+          completado_en?: string | null
+          creado_en?: string
+          descripcion_original?: string
+          empresa_id?: string
+          estado?: Database["public"]["Enums"]["estado_diagnostico"]
+          hoja_de_ruta_ia?: string | null
+          id?: string
+          resumen_ia?: string | null
+          titulo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "problemas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proyectos: {
+        Row: {
+          actualizado_en: string
+          builder_id: string | null
+          creado_en: string
+          estado: Database["public"]["Enums"]["estado_solicitud"]
+          fecha_limite: string | null
+          id: string
+          notas_admin: string | null
+          solicitud_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          builder_id?: string | null
+          creado_en?: string
+          estado?: Database["public"]["Enums"]["estado_solicitud"]
+          fecha_limite?: string | null
+          id?: string
+          notas_admin?: string | null
+          solicitud_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          builder_id?: string | null
+          creado_en?: string
+          estado?: Database["public"]["Enums"]["estado_solicitud"]
+          fecha_limite?: string | null
+          id?: string
+          notas_admin?: string | null
+          solicitud_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proyectos_builder_id_fkey"
+            columns: ["builder_id"]
+            isOneToOne: false
+            referencedRelation: "builders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proyectos_solicitud_id_fkey"
+            columns: ["solicitud_id"]
+            isOneToOne: false
+            referencedRelation: "solicitudes_personalizadas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      solicitudes_personalizadas: {
+        Row: {
+          creado_en: string
+          descripcion: string
+          empresa_id: string
+          estado: Database["public"]["Enums"]["estado_solicitud"]
+          id: string
+          presupuesto_estimado: number | null
+          problema_id: string | null
+          solucion_id: string | null
+        }
+        Insert: {
+          creado_en?: string
+          descripcion: string
+          empresa_id: string
+          estado?: Database["public"]["Enums"]["estado_solicitud"]
+          id?: string
+          presupuesto_estimado?: number | null
+          problema_id?: string | null
+          solucion_id?: string | null
+        }
+        Update: {
+          creado_en?: string
+          descripcion?: string
+          empresa_id?: string
+          estado?: Database["public"]["Enums"]["estado_solicitud"]
+          id?: string
+          presupuesto_estimado?: number | null
+          problema_id?: string | null
+          solucion_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solicitudes_personalizadas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitudes_personalizadas_problema_id_fkey"
+            columns: ["problema_id"]
+            isOneToOne: false
+            referencedRelation: "problemas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solicitudes_personalizadas_solucion_id_fkey"
+            columns: ["solucion_id"]
+            isOneToOne: false
+            referencedRelation: "soluciones_recomendadas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      soluciones_recomendadas: {
+        Row: {
+          creado_en: string
+          descripcion: string
+          id: string
+          prioridad: number
+          problema_id: string
+          seleccionada: boolean
+          tipo: Database["public"]["Enums"]["tipo_solucion"]
+          titulo: string
+        }
+        Insert: {
+          creado_en?: string
+          descripcion: string
+          id?: string
+          prioridad?: number
+          problema_id: string
+          seleccionada?: boolean
+          tipo: Database["public"]["Enums"]["tipo_solucion"]
+          titulo: string
+        }
+        Update: {
+          creado_en?: string
+          descripcion?: string
+          id?: string
+          prioridad?: number
+          problema_id?: string
+          seleccionada?: boolean
+          tipo?: Database["public"]["Enums"]["tipo_solucion"]
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "soluciones_recomendadas_problema_id_fkey"
+            columns: ["problema_id"]
+            isOneToOne: false
+            referencedRelation: "problemas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      es_admin: { Args: never; Returns: boolean }
+      tiene_rol: {
+        Args: {
+          _rol: Database["public"]["Enums"]["rol_usuario"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      estado_builder:
+        | "invitado"
+        | "pendiente_revision"
+        | "aprobado"
+        | "rechazado"
+        | "suspendido"
+      estado_diagnostico: "en_progreso" | "completado" | "abandonado"
+      estado_solicitud:
+        | "recibido"
+        | "en_revision"
+        | "asignado"
+        | "en_progreso"
+        | "entregado"
+        | "cancelado"
+      rol_usuario: "empresa" | "builder" | "admin"
+      tipo_solucion:
+        | "chatbot"
+        | "automatizacion"
+        | "dashboard"
+        | "landing_page"
+        | "crm"
+        | "otra"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +676,32 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      estado_builder: [
+        "invitado",
+        "pendiente_revision",
+        "aprobado",
+        "rechazado",
+        "suspendido",
+      ],
+      estado_diagnostico: ["en_progreso", "completado", "abandonado"],
+      estado_solicitud: [
+        "recibido",
+        "en_revision",
+        "asignado",
+        "en_progreso",
+        "entregado",
+        "cancelado",
+      ],
+      rol_usuario: ["empresa", "builder", "admin"],
+      tipo_solucion: [
+        "chatbot",
+        "automatizacion",
+        "dashboard",
+        "landing_page",
+        "crm",
+        "otra",
+      ],
+    },
   },
 } as const
