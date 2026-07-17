@@ -1,24 +1,275 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  MessageSquare,
+  Sparkles,
+  Rocket,
+  Headphones,
+  CalendarClock,
+  Users,
+  Workflow,
+  Hammer,
+} from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: Landing,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Landing() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <div className="min-h-screen bg-background text-foreground">
+      <Header />
+      <main>
+        <Hero />
+        <HowItWorks />
+        <Examples />
+        <Builders />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function Header() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-foreground text-background text-xs font-bold">
+            Hi
+          </span>
+          <span className="text-sm font-semibold tracking-tight">COWORKER</span>
+        </Link>
+        <nav className="hidden items-center gap-8 text-sm text-muted-foreground sm:flex">
+          <a href="#como-funciona" className="transition-colors hover:text-foreground">Cómo funciona</a>
+          <a href="#ejemplos" className="transition-colors hover:text-foreground">Ejemplos</a>
+          <a href="#builders" className="transition-colors hover:text-foreground">Builders</a>
+        </nav>
+        <Link
+          to="/diagnostico"
+          className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
+        >
+          Empezar
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="relative overflow-hidden border-b border-border/60">
+      {/* subtle grid + glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, oklch(1 0 0 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, oklch(1 0 0 / 0.05) 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage: "radial-gradient(ellipse at 50% 0%, black 40%, transparent 75%)",
+        }}
       />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-[-20%] h-[520px] w-[820px] -translate-x-1/2 rounded-full blur-3xl"
+        style={{ background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.25), transparent)" }}
+      />
+
+      <div className="relative mx-auto max-w-4xl px-6 pb-24 pt-24 text-center sm:pt-32">
+        <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/40 px-3 py-1 text-xs text-muted-foreground">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          IA + Builders para pequeñas empresas
+        </div>
+        <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl">
+          Tu MYPE tiene un problema.
+          <br className="hidden sm:block" />
+          <span className="text-muted-foreground">Nosotros lo resolvemos.</span>
+        </h1>
+        <p className="mx-auto mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
+          Cuéntanos qué te frena. En minutos recibirás un diagnóstico con IA y una hoja de ruta clara para avanzar.
+        </p>
+        <div className="mt-9 flex justify-center">
+          <Link
+            to="/diagnostico"
+            className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_10px_40px_-10px_oklch(0.65_0.19_265/0.6)] transition-all hover:translate-y-[-1px] hover:opacity-95"
+          >
+            Cuéntanos tu problema
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </Link>
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground">Gratis · sin registro para empezar</p>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  const steps = [
+    {
+      icon: MessageSquare,
+      title: "Cuenta tu problema",
+      desc: "Descríbelo con tus propias palabras. Sin formularios largos ni jerga técnica.",
+    },
+    {
+      icon: Sparkles,
+      title: "Recibe un diagnóstico IA",
+      desc: "La IA analiza tu caso y te devuelve causas, prioridades y una hoja de ruta.",
+    },
+    {
+      icon: Rocket,
+      title: "Obtén tu solución",
+      desc: "Activa un chatbot gratuito o solicita una solución a medida con un Builder.",
+    },
+  ];
+  return (
+    <section id="como-funciona" className="border-b border-border/60">
+      <div className="mx-auto max-w-6xl px-6 py-24">
+        <SectionHeader eyebrow="Cómo funciona" title="Tres pasos. Cero fricción." />
+        <ol className="mt-14 grid gap-4 sm:grid-cols-3">
+          {steps.map((s, i) => (
+            <li
+              key={s.title}
+              className="group relative rounded-2xl border border-border/70 bg-card/40 p-6 transition-colors hover:border-border"
+            >
+              <div className="flex items-center justify-between">
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-border/70 bg-background">
+                  <s.icon className="h-4 w-4" aria-hidden />
+                </span>
+                <span className="text-xs font-mono text-muted-foreground">0{i + 1}</span>
+              </div>
+              <h3 className="mt-6 text-base font-semibold tracking-tight">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Examples() {
+  const items = [
+    {
+      icon: Headphones,
+      title: "Atención al cliente",
+      desc: "Responde consultas frecuentes 24/7 sin saturar a tu equipo.",
+    },
+    {
+      icon: CalendarClock,
+      title: "Agendamiento",
+      desc: "Automatiza reservas y recordatorios para reducir ausencias.",
+    },
+    {
+      icon: Users,
+      title: "Captura de clientes",
+      desc: "Convierte visitantes en leads calificados desde tus canales.",
+    },
+    {
+      icon: Workflow,
+      title: "Automatización",
+      desc: "Elimina tareas repetitivas conectando tus herramientas actuales.",
+    },
+  ];
+  return (
+    <section id="ejemplos" className="border-b border-border/60">
+      <div className="mx-auto max-w-6xl px-6 py-24">
+        <SectionHeader
+          eyebrow="Ejemplos"
+          title="Problemas reales que resolvemos"
+          subtitle="Casos comunes en pequeñas empresas. El tuyo probablemente encaja aquí."
+        />
+        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((it) => (
+            <article
+              key={it.title}
+              className="group rounded-2xl border border-border/70 bg-card/40 p-6 transition-colors hover:border-border"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-border/70 bg-background">
+                <it.icon className="h-4 w-4" aria-hidden />
+              </span>
+              <h3 className="mt-5 text-sm font-semibold tracking-tight">{it.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{it.desc}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Builders() {
+  return (
+    <section id="builders" className="border-b border-border/60">
+      <div className="mx-auto max-w-6xl px-6 py-24">
+        <div className="grid items-center gap-10 rounded-3xl border border-border/70 bg-card/40 p-8 sm:p-12 md:grid-cols-[1fr_auto]">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background px-3 py-1 text-xs text-muted-foreground">
+              <Hammer className="h-3.5 w-3.5" aria-hidden />
+              Comunidad Builders
+            </div>
+            <h2 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">
+              ¿Sabes construir soluciones? Únete como Builder.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Los Builders son creadores independientes que resuelven solicitudes personalizadas de empresas.
+              Tú eliges qué proyectos tomar y trabajas con casos reales.
+            </p>
+          </div>
+          <Link
+            to="/diagnostico"
+            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-full border border-border bg-transparent px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary md:self-auto"
+          >
+            Quiero ser Builder
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-border/60">
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-10 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2">
+          <span className="grid h-6 w-6 place-items-center rounded-md bg-foreground text-background text-[10px] font-bold">
+            Hi
+          </span>
+          <span className="text-xs font-medium tracking-tight">COWORKER</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          © {new Date().getFullYear()} Hi COWORKER. Hecho para MYPES.
+        </p>
+        <nav className="flex items-center gap-6 text-xs text-muted-foreground">
+          <a href="#como-funciona" className="hover:text-foreground">Cómo funciona</a>
+          <a href="#ejemplos" className="hover:text-foreground">Ejemplos</a>
+          <a href="#builders" className="hover:text-foreground">Builders</a>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
+function SectionHeader({
+  eyebrow,
+  title,
+  subtitle,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground">
+        {eyebrow}
+      </span>
+      <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+      {subtitle ? (
+        <p className="mt-3 text-sm text-muted-foreground sm:text-base">{subtitle}</p>
+      ) : null}
     </div>
   );
 }
