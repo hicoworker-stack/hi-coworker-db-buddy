@@ -77,14 +77,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Hi COWORKER — IA que resuelve problemas reales de tu MYPE" },
+      { name: "description", content: "Cuéntanos tu problema y recibe un diagnóstico con IA, una hoja de ruta clara y soluciones listas para tu pequeña empresa." },
+      { name: "author", content: "Hi COWORKER" },
+      { property: "og:title", content: "Hi COWORKER — IA que resuelve problemas reales de tu MYPE" },
+      { property: "og:description", content: "Diagnóstico IA, hoja de ruta y soluciones para pequeñas empresas. Sin fricción, sin jerga técnica." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Hi COWORKER" },
+      { name: "twitter:description", content: "IA + comunidad de Builders para resolver problemas reales de MYPES." },
+
     ],
     links: [
       {
