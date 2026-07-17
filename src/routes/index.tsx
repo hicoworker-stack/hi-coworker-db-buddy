@@ -10,6 +10,7 @@ import {
   Workflow,
   Hammer,
 } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -34,11 +35,9 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-foreground text-background text-xs font-bold">
-            Hi
-          </span>
-          <span className="text-sm font-semibold tracking-tight">COWORKER</span>
+        <Link to="/" className="flex items-center gap-2" aria-label="Hi COWORKER — Inicio">
+          <Logo size={28} priority className="h-7 w-7" />
+          <span className="text-sm font-semibold tracking-tight">Hi COWORKER</span>
         </Link>
         <nav className="hidden items-center gap-8 text-sm text-muted-foreground sm:flex">
           <a href="#como-funciona" className="transition-colors hover:text-foreground">Cómo funciona</a>

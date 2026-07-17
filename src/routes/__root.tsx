@@ -73,29 +73,33 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Hi COWORKER — IA que resuelve problemas reales de tu MYPE" },
-      { name: "description", content: "Cuéntanos tu problema y recibe un diagnóstico con IA, una hoja de ruta clara y soluciones listas para tu pequeña empresa." },
-      { name: "author", content: "Hi COWORKER" },
-      { property: "og:title", content: "Hi COWORKER — IA que resuelve problemas reales de tu MYPE" },
-      { property: "og:description", content: "Diagnóstico IA, hoja de ruta y soluciones para pequeñas empresas. Sin fricción, sin jerga técnica." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Hi COWORKER" },
-      { name: "twitter:description", content: "IA + comunidad de Builders para resolver problemas reales de MYPES." },
-
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-    ],
-  }),
+  head: () => {
+    const title = "Hi COWORKER";
+    const description =
+      "Plataforma que transforma problemas reales de pequeñas empresas en soluciones tecnológicas mediante Inteligencia Artificial y una comunidad de Builders.";
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title },
+        { name: "description", content: description },
+        { name: "author", content: "Hi COWORKER" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "Hi COWORKER" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
+        { rel: "apple-touch-icon", href: "/logo.svg" },
+        { rel: "mask-icon", href: "/logo.svg" },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
