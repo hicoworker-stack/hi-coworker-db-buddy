@@ -117,10 +117,13 @@ function Diagnostico() {
   }, []);
 
   /* ── Auto-submit when reaching step 7 ── */
+  const handleSubmitRef = useRef<() => Promise<void>>();
+  handleSubmitRef.current = handleSubmit;
+
   useEffect(() => {
     if (step !== 7) return;
-    void handleSubmit();
-  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+    void handleSubmitRef.current?.();
+  }, [step]);
 
   /* ── Auto-redirect after successful save ── */
   useEffect(() => {
