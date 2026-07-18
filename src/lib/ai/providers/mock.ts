@@ -123,7 +123,6 @@ export class MockProvider implements AIProvider {
           description:
             "Los beneficios esperados se calcularán basándose en tu " +
             "sector, problema específico y solución recomendada.",
-          metric: undefined,
           timeframe: "Tras activar análisis real",
         },
       ],

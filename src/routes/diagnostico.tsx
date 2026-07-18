@@ -95,6 +95,9 @@ function Diagnostico() {
     contexto: "",
     resumen: "",
   });
+  // Ref that always points to the latest data — prevents stale closure in handleSubmit
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
   /* ── Auth check ── */
   useEffect(() => {
@@ -119,8 +122,7 @@ function Diagnostico() {
   useEffect(() => {
     if (step !== 7) return;
     void handleSubmit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Auto-redirect after successful save ── */
   useEffect(() => {
@@ -133,6 +135,8 @@ function Diagnostico() {
 
   /* ── Submit handler ── */
   async function handleSubmit() {
+    // Read from ref to guarantee latest data regardless of render timing
+    const d = dataRef.current;
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -149,14 +153,14 @@ function Diagnostico() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          empresa: data.nombre,
-          sector: `${data.tipoOrganizacion} · ${data.rubro}`,
+          empresa: d.nombre,
+          sector: `${d.tipoOrganizacion} · ${d.rubro}`,
           problema:
-            data.problema +
-            (data.contexto?.trim()
-              ? `\n\nContexto adicional: ${data.contexto.trim()}`
+            d.problema +
+            (d.contexto?.trim()
+              ? `\n\nContexto adicional: ${d.contexto.trim()}`
               : ""),
-          objetivo: data.resumen,
+          objetivo: d.resumen,
           userId,
         }),
       });
@@ -177,12 +181,12 @@ function Diagnostico() {
         await aiEngine.process({
           type: "diagnostic",
           payload: {
-            nombre: data.nombre,
-            tipoOrganizacion: data.tipoOrganizacion,
-            rubro: data.rubro,
-            problema: data.problema,
-            contexto: data.contexto,
-            resumen: data.resumen,
+            nombre: d.nombre,
+            tipoOrganizacion: d.tipoOrganizacion,
+            rubro: d.rubro,
+            problema: d.problema,
+            contexto: d.contexto,
+            resumen: d.resumen,
             problemId,
           },
         });
