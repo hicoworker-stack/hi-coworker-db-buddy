@@ -31,18 +31,35 @@ import type { ProviderName, Priority, SolutionType, EffortLevel } from "../types
 /* ── Allowed value sets ──────────────────────────────────────── */
 
 const VALID_PROVIDERS = new Set<ProviderName>([
-  "mock", "gemini", "claude", "deepseek", "grok", "openai",
+  "mock",
+  "gemini",
+  "claude",
+  "deepseek",
+  "grok",
+  "openai",
 ]);
 
 const VALID_PRIORITIES = new Set<Priority>(["Alta", "Media", "Baja"]);
 
 const VALID_CATEGORIES = new Set<ProblemCategory>([
-  "ventas", "marketing", "operaciones", "atencion_cliente",
-  "finanzas", "tecnologia", "recursos_humanos", "legal", "otro",
+  "ventas",
+  "marketing",
+  "operaciones",
+  "atencion_cliente",
+  "finanzas",
+  "tecnologia",
+  "recursos_humanos",
+  "legal",
+  "otro",
 ]);
 
 const VALID_SOLUTION_TYPES = new Set<SolutionType>([
-  "chatbot", "automatizacion", "dashboard", "landing_page", "crm", "otra",
+  "chatbot",
+  "automatizacion",
+  "dashboard",
+  "landing_page",
+  "crm",
+  "otra",
 ]);
 
 const VALID_EFFORT_LEVELS = new Set<EffortLevel>(["Bajo", "Medio", "Alto"]);
@@ -76,12 +93,7 @@ export function isValidToolCost(v: unknown): v is ToolCost {
 }
 
 export function isValidConfidenceScore(v: unknown): v is number {
-  return (
-    typeof v === "number" &&
-    !Number.isNaN(v) &&
-    v >= 0 &&
-    v <= 100
-  );
+  return typeof v === "number" && !Number.isNaN(v) && v >= 0 && v <= 100;
 }
 
 export function isValidISOTimestamp(v: unknown): v is string {
@@ -99,21 +111,13 @@ export function isNonEmptyString(v: unknown): v is string {
 export function isValidRootCause(v: unknown): v is RootCause {
   if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
-  return (
-    isNonEmptyString(o.id) &&
-    isNonEmptyString(o.description) &&
-    isValidEffortLevel(o.impact)
-  );
+  return isNonEmptyString(o.id) && isNonEmptyString(o.description) && isValidEffortLevel(o.impact);
 }
 
 export function isValidBudgetRange(v: unknown): v is BudgetRange {
   if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
-  return (
-    typeof o.min === "number" &&
-    typeof o.max === "number" &&
-    typeof o.currency === "string"
-  );
+  return typeof o.min === "number" && typeof o.max === "number" && typeof o.currency === "string";
 }
 
 export function isValidImplementationPhase(v: unknown): v is ImplementationPhase {
@@ -176,11 +180,7 @@ export function isValidExpectedBenefit(v: unknown): v is ExpectedBenefit {
 export function isValidFollowUpQuestion(v: unknown): v is FollowUpQuestion {
   if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
-  return (
-    isNonEmptyString(o.id) &&
-    isNonEmptyString(o.question) &&
-    isNonEmptyString(o.purpose)
-  );
+  return isNonEmptyString(o.id) && isNonEmptyString(o.question) && isNonEmptyString(o.purpose);
 }
 
 /* ── Top-level schema type guard ─────────────────────────────── */
@@ -246,14 +246,12 @@ export function validateAIResponseSchema(raw: unknown): ValidationResult {
   if (!isValidProvider(o.provider))
     addError("provider", `"${String(o.provider)}" is not a known ProviderName`);
 
-  if (!isValidISOTimestamp(o.timestamp))
-    addError("timestamp", "Must be a valid ISO 8601 string");
+  if (!isValidISOTimestamp(o.timestamp)) addError("timestamp", "Must be a valid ISO 8601 string");
 
   if (!isValidConfidenceScore(o.confidenceScore))
     addError("confidenceScore", `Must be a number 0–100, got ${String(o.confidenceScore)}`);
 
-  if (typeof o.summary !== "string")
-    addError("summary", "Must be a string");
+  if (typeof o.summary !== "string") addError("summary", "Must be a string");
 
   if (!isValidProblemCategory(o.problemCategory))
     addError("problemCategory", `"${String(o.problemCategory)}" is not a valid ProblemCategory`);
@@ -265,8 +263,7 @@ export function validateAIResponseSchema(raw: unknown): ValidationResult {
     addError("rootCauses", "Must be an array");
   } else {
     o.rootCauses.forEach((item, i) => {
-      if (!isValidRootCause(item))
-        addError(`rootCauses[${i}]`, "Invalid RootCause shape");
+      if (!isValidRootCause(item)) addError(`rootCauses[${i}]`, "Invalid RootCause shape");
     });
   }
 

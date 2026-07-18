@@ -38,9 +38,7 @@ export class AIGateway {
     this.timeoutMs = config?.timeoutMs ?? 30_000;
     this.provider = createProvider(providerName);
 
-    console.info(
-      `[AIGateway] Initialized — active provider: "${this.provider.name}"`,
-    );
+    console.info(`[AIGateway] Initialized — active provider: "${this.provider.name}"`);
   }
 
   /**

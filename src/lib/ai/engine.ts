@@ -94,7 +94,10 @@ class AIEngine {
       if (parsed.schema) {
         const validation = safeParseAIResponse(parsed.schema);
         if (!validation.success) {
-          console.warn("[AIEngine] Persisted schema had issues; using normalized fallback:", validation.errors);
+          console.warn(
+            "[AIEngine] Persisted schema had issues; using normalized fallback:",
+            validation.errors,
+          );
         }
         return { ...parsed, schema: validation.schema };
       }

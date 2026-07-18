@@ -24,9 +24,7 @@ export class MockProvider implements AIProvider {
   async analyze(input: DiagnosticInput): Promise<AIProviderResponse> {
     const startMs = Date.now();
 
-    await new Promise<void>((resolve) =>
-      setTimeout(resolve, SIMULATED_LATENCY_MS),
-    );
+    await new Promise<void>((resolve) => setTimeout(resolve, SIMULATED_LATENCY_MS));
 
     const durationMs = Date.now() - startMs;
     const schema = this.buildSchema(input);
@@ -89,10 +87,7 @@ export class MockProvider implements AIProvider {
               "Conectar proveedor de IA (Google Gemini recomendado)",
               "Regenerar diagnóstico con análisis real",
             ],
-            deliverables: [
-              "Diagnóstico completo con IA",
-              "Hoja de ruta personalizada",
-            ],
+            deliverables: ["Diagnóstico completo con IA", "Hoja de ruta personalizada"],
           },
         ],
         totalDuration: "Por definir tras análisis completo",
@@ -132,8 +127,7 @@ export class MockProvider implements AIProvider {
         {
           id: "mock-q-1",
           question: "¿Cuántas personas forman tu equipo actualmente?",
-          purpose:
-            "Permite dimensionar correctamente la solución según la escala del negocio.",
+          purpose: "Permite dimensionar correctamente la solución según la escala del negocio.",
         },
         {
           id: "mock-q-2",

@@ -129,9 +129,7 @@ function ResultadosDiagnostico() {
       <PageShell>
         <div className="mx-auto mt-16 max-w-md rounded-2xl border border-border/60 bg-card/40 p-8 text-center">
           <AlertCircle className="mx-auto h-10 w-10 text-destructive/70" />
-          <h1 className="mt-4 text-xl font-semibold">
-            No se pudieron cargar los resultados
-          </h1>
+          <h1 className="mt-4 text-xl font-semibold">No se pudieron cargar los resultados</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {errorMsg ?? "Ocurrió un error inesperado."}
           </p>
@@ -179,9 +177,7 @@ function ResultadosDiagnostico() {
           title="Resumen del análisis"
           className="mt-6"
         >
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {schema.summary}
-          </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{schema.summary}</p>
           {schema.confidenceScore > 0 && (
             <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
               <BarChart2 className="h-3 w-3" />
@@ -228,8 +224,7 @@ function ResultadosDiagnostico() {
               </span>
               {schema.implementationPlan.estimatedBudget.max > 0 && (
                 <span>
-                  Inversión estimada:{" "}
-                  {schema.implementationPlan.estimatedBudget.currency}{" "}
+                  Inversión estimada: {schema.implementationPlan.estimatedBudget.currency}{" "}
                   {schema.implementationPlan.estimatedBudget.min.toLocaleString()}–
                   {schema.implementationPlan.estimatedBudget.max.toLocaleString()}
                 </span>
@@ -281,7 +276,8 @@ function ResultadosDiagnostico() {
             className="mt-4"
           >
             <p className="mb-3 text-xs text-muted-foreground">
-              Responde estas preguntas en el siguiente diagnóstico para obtener un análisis aún más preciso.
+              Responde estas preguntas en el siguiente diagnóstico para obtener un análisis aún más
+              preciso.
             </p>
             <div className="grid gap-2">
               {schema.followUpQuestions.map((q) => (
@@ -294,12 +290,9 @@ function ResultadosDiagnostico() {
         {/* ── CTA ── */}
         <div className="mt-10 rounded-2xl border border-border/60 bg-card/30 p-6 text-center">
           <BadgeCheck className="mx-auto h-8 w-8 text-muted-foreground/60" />
-          <h2 className="mt-3 text-lg font-semibold">
-            ¿Quieres implementar esta solución?
-          </h2>
+          <h2 className="mt-3 text-lg font-semibold">¿Quieres implementar esta solución?</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Un Builder especializado puede poner en marcha estas recomendaciones
-            para ti.
+            Un Builder especializado puede poner en marcha estas recomendaciones para ti.
           </p>
           <Link
             to="/dashboard"
@@ -376,7 +369,8 @@ function PriorityBadge({ priority }: { priority: string }) {
 }
 
 function CategoryBadge({ category }: { category: string }) {
-  const label = PROBLEM_CATEGORY_LABELS[category as keyof typeof PROBLEM_CATEGORY_LABELS] ?? category;
+  const label =
+    PROBLEM_CATEGORY_LABELS[category as keyof typeof PROBLEM_CATEGORY_LABELS] ?? category;
   return (
     <span className="rounded-full border border-border/50 bg-card/40 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground">
       {label}
@@ -403,7 +397,12 @@ function RootCauseCard({ cause }: { cause: RootCause }) {
   };
   return (
     <div className="flex items-start gap-3 rounded-xl border border-border/40 bg-background/30 p-3">
-      <Lightbulb className={cn("mt-0.5 h-4 w-4 shrink-0", impactColor[cause.impact] ?? "text-muted-foreground")} />
+      <Lightbulb
+        className={cn(
+          "mt-0.5 h-4 w-4 shrink-0",
+          impactColor[cause.impact] ?? "text-muted-foreground",
+        )}
+      />
       <div>
         <p className="text-xs leading-relaxed text-foreground/80">{cause.description}</p>
         <span className="mt-1 inline-block text-[10px] text-muted-foreground">
@@ -526,7 +525,9 @@ function BenefitCard({ benefit }: { benefit: ExpectedBenefit }) {
           {benefit.description}
         </p>
         <div className="mt-1.5 flex flex-wrap gap-3 text-[10px] text-muted-foreground">
-          {benefit.metric && <span className="font-medium text-foreground/70">{benefit.metric}</span>}
+          {benefit.metric && (
+            <span className="font-medium text-foreground/70">{benefit.metric}</span>
+          )}
           <span className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
             {benefit.timeframe}

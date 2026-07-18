@@ -22,8 +22,7 @@ import type { DiagnosticInput } from "@/lib/ai/types";
 /* ── Config ───────────────────────────────────────────────────── */
 
 const GEMINI_MODEL = "gemini-1.5-flash-latest";
-const GEMINI_API_BASE =
-  "https://generativelanguage.googleapis.com/v1beta/models";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 /** Hard limit: Gemini 1.5 Flash responds in ~2-8s; 25s gives plenty of margin */
 const TIMEOUT_MS = 25_000;
 

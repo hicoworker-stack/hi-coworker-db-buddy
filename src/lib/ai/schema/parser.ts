@@ -34,12 +34,7 @@ export class ParseError extends Error {
   readonly invalidFields: string[];
   readonly raw: unknown;
 
-  constructor(
-    message: string,
-    raw: unknown,
-    errors: string[] = [],
-    invalidFields: string[] = [],
-  ) {
+  constructor(message: string, raw: unknown, errors: string[] = [], invalidFields: string[] = []) {
     super(message);
     this.errors = errors;
     this.invalidFields = invalidFields;

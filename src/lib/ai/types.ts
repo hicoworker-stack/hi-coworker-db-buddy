@@ -36,12 +36,7 @@ export interface DiagnosticInput {
 export type Priority = "Alta" | "Media" | "Baja";
 
 export type SolutionType =
-  | "chatbot"
-  | "automatizacion"
-  | "dashboard"
-  | "landing_page"
-  | "crm"
-  | "otra";
+  "chatbot" | "automatizacion" | "dashboard" | "landing_page" | "crm" | "otra";
 
 export type EffortLevel = "Bajo" | "Medio" | "Alto";
 
@@ -55,13 +50,7 @@ export type DiagnosticAnalysis = import("./schema/types").AIResponseSchema;
 
 /** All supported provider identifiers.
  *  Add the name here when implementing a new adapter. */
-export type ProviderName =
-  | "mock"
-  | "gemini"
-  | "claude"
-  | "deepseek"
-  | "grok"
-  | "openai";
+export type ProviderName = "mock" | "gemini" | "claude" | "deepseek" | "grok" | "openai";
 
 /** Response envelope returned by every provider adapter. */
 export interface AIProviderResponse {

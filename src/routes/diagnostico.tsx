@@ -66,9 +66,7 @@ const FORM_STEPS = 6;
 function buildResumen(d: Partial<WizardData>): string {
   const parts: string[] = [];
   if (d.nombre && d.tipoOrganizacion && d.rubro) {
-    parts.push(
-      `${d.nombre} es ${d.tipoOrganizacion.toLowerCase()} del rubro ${d.rubro}.`,
-    );
+    parts.push(`${d.nombre} es ${d.tipoOrganizacion.toLowerCase()} del rubro ${d.rubro}.`);
   }
   if (d.problema) {
     parts.push(`El problema principal que enfrento es: ${d.problema.trim()}.`);
@@ -156,10 +154,7 @@ function Diagnostico() {
           empresa: d.nombre,
           sector: `${d.tipoOrganizacion} · ${d.rubro}`,
           problema:
-            d.problema +
-            (d.contexto?.trim()
-              ? `\n\nContexto adicional: ${d.contexto.trim()}`
-              : ""),
+            d.problema + (d.contexto?.trim() ? `\n\nContexto adicional: ${d.contexto.trim()}` : ""),
           objetivo: d.resumen,
           userId,
         }),
@@ -239,15 +234,9 @@ function Diagnostico() {
       {/* ── Header ── */}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
-          <Link
-            to="/"
-            className="flex items-center gap-2"
-            aria-label="Hi COWORKER — Inicio"
-          >
+          <Link to="/" className="flex items-center gap-2" aria-label="Hi COWORKER — Inicio">
             <Logo size={26} priority className="h-6.5 w-6.5" />
-            <span className="text-sm font-semibold tracking-tight">
-              Hi COWORKER
-            </span>
+            <span className="text-sm font-semibold tracking-tight">Hi COWORKER</span>
           </Link>
 
           {showProgress && (
@@ -321,9 +310,7 @@ function Diagnostico() {
               error={submitError}
             />
           )}
-          {step === 7 && (
-            <StepAnalizando submitting={submitting} error={submitError} />
-          )}
+          {step === 7 && <StepAnalizando submitting={submitting} error={submitError} />}
         </div>
       </main>
     </div>
@@ -335,11 +322,7 @@ function Diagnostico() {
 /* ── Shared wrappers ── */
 
 function StepShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
-      {children}
-    </div>
-  );
+  return <div className="animate-in fade-in-0 slide-in-from-bottom-3 duration-300">{children}</div>;
 }
 
 function StepNav({
@@ -422,14 +405,13 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
         </h1>
 
         <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-          En menos de 2 minutos recibirás un diagnóstico personalizado con una
-          hoja de ruta clara para avanzar.
+          En menos de 2 minutos recibirás un diagnóstico personalizado con una hoja de ruta clara
+          para avanzar.
         </p>
 
         <div className="mt-3 flex items-center justify-center gap-6 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
-            <Check className="h-3 w-3" />
-            6 preguntas rápidas
+            <Check className="h-3 w-3" />6 preguntas rápidas
           </span>
           <span className="flex items-center gap-1">
             <Check className="h-3 w-3" />
@@ -484,9 +466,7 @@ function StepNombre({
       <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
         ¿Cómo se llama tu emprendimiento o negocio?
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Escribe el nombre con el que lo conocen.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">Escribe el nombre con el que lo conocen.</p>
 
       <div className="mt-7">
         <input
@@ -551,7 +531,9 @@ function StepTipoOrg({
               <Icon
                 className={cn(
                   "h-5 w-5 transition-colors",
-                  selected ? "text-foreground" : "text-muted-foreground/70 group-hover:text-foreground/70",
+                  selected
+                    ? "text-foreground"
+                    : "text-muted-foreground/70 group-hover:text-foreground/70",
                 )}
               />
               <span className="leading-tight">{label}</span>
@@ -743,8 +725,8 @@ function StepContexto({
         ¿Hay algo más que quieras agregar?
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Este campo es opcional. Puedes incluir intentos previos, recursos
-        disponibles, restricciones de tiempo o presupuesto.
+        Este campo es opcional. Puedes incluir intentos previos, recursos disponibles, restricciones
+        de tiempo o presupuesto.
       </p>
 
       <div className="relative mt-7">
@@ -765,11 +747,7 @@ function StepContexto({
         )}
       </div>
 
-      <StepNav
-        onBack={onBack}
-        onNext={onNext}
-        nextLabel={value.trim() ? "Continuar" : "Omitir"}
-      />
+      <StepNav onBack={onBack} onNext={onNext} nextLabel={value.trim() ? "Continuar" : "Omitir"} />
     </StepShell>
   );
 }
@@ -859,13 +837,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 
 /* ─────────── Step 7 — Analizando… ─────────── */
 
-function StepAnalizando({
-  submitting,
-  error,
-}: {
-  submitting: boolean;
-  error: string | null;
-}) {
+function StepAnalizando({ submitting, error }: { submitting: boolean; error: string | null }) {
   return (
     <StepShell>
       <div className="flex flex-col items-center py-8 text-center">
@@ -884,28 +856,21 @@ function StepAnalizando({
 
         {error ? (
           <>
-            <h2 className="text-xl font-semibold tracking-tight">
-              Ocurrió un error
-            </h2>
+            <h2 className="text-xl font-semibold tracking-tight">Ocurrió un error</h2>
             <p className="mt-2 max-w-sm text-sm text-muted-foreground">{error}</p>
           </>
         ) : submitting ? (
           <>
-            <h2 className="text-xl font-semibold tracking-tight">
-              Guardando tu diagnóstico…
-            </h2>
+            <h2 className="text-xl font-semibold tracking-tight">Guardando tu diagnóstico…</h2>
             <p className="mt-2 max-w-sm text-sm text-muted-foreground">
               Estamos registrando tu caso. Un momento.
             </p>
           </>
         ) : (
           <>
-            <h2 className="text-2xl font-semibold tracking-tight">
-              ¡Diagnóstico registrado!
-            </h2>
+            <h2 className="text-2xl font-semibold tracking-tight">¡Diagnóstico registrado!</h2>
             <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              Estamos preparando tu análisis personalizado. Te redirigimos en
-              un momento…
+              Estamos preparando tu análisis personalizado. Te redirigimos en un momento…
             </p>
             <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

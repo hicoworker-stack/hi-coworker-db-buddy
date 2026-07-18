@@ -27,32 +27,29 @@ export const DEFAULT_BUDGET_RANGE: Readonly<BudgetRange> = Object.freeze({
   currency: "USD",
 });
 
-export const DEFAULT_IMPLEMENTATION_PHASE: Readonly<ImplementationPhase> =
-  Object.freeze({
-    phase: 1,
-    title: "Fase en preparación",
-    description: "Los pasos detallados estarán disponibles con el análisis completo.",
-    duration: "Por definir",
-    actions: [],
-    deliverables: [],
-  });
+export const DEFAULT_IMPLEMENTATION_PHASE: Readonly<ImplementationPhase> = Object.freeze({
+  phase: 1,
+  title: "Fase en preparación",
+  description: "Los pasos detallados estarán disponibles con el análisis completo.",
+  duration: "Por definir",
+  actions: [],
+  deliverables: [],
+});
 
-export const DEFAULT_IMPLEMENTATION_PLAN: Readonly<ImplementationPlan> =
-  Object.freeze({
-    phases: [],
-    totalDuration: "Por definir",
-    estimatedBudget: DEFAULT_BUDGET_RANGE,
-  });
+export const DEFAULT_IMPLEMENTATION_PLAN: Readonly<ImplementationPlan> = Object.freeze({
+  phases: [],
+  totalDuration: "Por definir",
+  estimatedBudget: DEFAULT_BUDGET_RANGE,
+});
 
-export const DEFAULT_RECOMMENDED_SOLUTION: Readonly<RecommendedSolution> =
-  Object.freeze({
-    title: "Solución en preparación",
-    description:
-      "El análisis detallado estará disponible cuando el proveedor de IA esté configurado.",
-    type: "otra" as const,
-    estimatedROI: "Por calcular",
-    timeToImplement: "Por definir",
-  });
+export const DEFAULT_RECOMMENDED_SOLUTION: Readonly<RecommendedSolution> = Object.freeze({
+  title: "Solución en preparación",
+  description:
+    "El análisis detallado estará disponible cuando el proveedor de IA esté configurado.",
+  type: "otra" as const,
+  estimatedROI: "Por calcular",
+  timeToImplement: "Por definir",
+});
 
 /* ── Empty collections ───────────────────────────────────────── */
 

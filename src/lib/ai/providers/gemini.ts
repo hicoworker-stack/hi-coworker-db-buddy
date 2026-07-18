@@ -50,7 +50,9 @@ export class GeminiProvider implements AIProvider {
       try {
         data = (await response.json()) as typeof data;
       } catch {
-        throw new Error(`[GeminiProvider] Could not parse server response (HTTP ${response.status})`);
+        throw new Error(
+          `[GeminiProvider] Could not parse server response (HTTP ${response.status})`,
+        );
       }
 
       /* ── 3. Normalize the schema (tolerates partial / missing fields) ── */
@@ -62,7 +64,7 @@ export class GeminiProvider implements AIProvider {
           : { provider: "gemini" },
       );
 
-      const durationMs = data?.durationMs ?? (Date.now() - startMs);
+      const durationMs = data?.durationMs ?? Date.now() - startMs;
 
       if (data?.error) {
         // Server completed but with a graceful error (e.g. fallback schema returned)
@@ -96,10 +98,9 @@ export class GeminiProvider implements AIProvider {
         status: "error",
         provider: "gemini",
         schema: createDefaultSchema("gemini", {
-          summary:
-            isTimeout
-              ? "El análisis tardó más de lo esperado. Tu diagnóstico fue guardado — intenta nuevamente."
-              : "No se pudo conectar con el motor de IA. Tu diagnóstico fue guardado.",
+          summary: isTimeout
+            ? "El análisis tardó más de lo esperado. Tu diagnóstico fue guardado — intenta nuevamente."
+            : "No se pudo conectar con el motor de IA. Tu diagnóstico fue guardado.",
           priority: "Media",
         }),
         durationMs: Date.now() - startMs,
