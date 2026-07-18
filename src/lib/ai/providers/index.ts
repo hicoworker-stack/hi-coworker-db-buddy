@@ -18,9 +18,9 @@
 
 import type { AIProvider, ProviderName } from "../types";
 import { MockProvider } from "./mock";
+import { GeminiProvider } from "./gemini";
 
 // ─── Future provider imports (uncomment when adapter is implemented) ───
-// import { GeminiProvider }   from './gemini';
 // import { ClaudeProvider }   from './claude';
 // import { DeepSeekProvider } from './deepseek';
 // import { GrokProvider }     from './grok';
@@ -36,9 +36,10 @@ export function createProvider(name: ProviderName): AIProvider {
     case "mock":
       return new MockProvider();
 
+    case "gemini":
+      return new GeminiProvider();
+
     // ─── Uncomment as adapters are implemented ───
-    // case 'gemini':
-    //   return new GeminiProvider();
     // case 'claude':
     //   return new ClaudeProvider();
     // case 'deepseek':
@@ -59,3 +60,4 @@ export function createProvider(name: ProviderName): AIProvider {
 
 // Re-export providers for introspection / testing
 export { MockProvider } from "./mock";
+export { GeminiProvider } from "./gemini";
