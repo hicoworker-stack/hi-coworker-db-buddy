@@ -1,6 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Logo } from "@/components/Logo";
+import { cn } from "@/lib/utils";
+import {
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  Check,
+  Loader2,
+  Building2,
+  User,
+  Store,
+  Heart,
+  GraduationCap,
+  MoreHorizontal,
+} from "lucide-react";
 
 export const Route = createFileRoute("/diagnostico")({
   head: () => ({
@@ -13,41 +28,85 @@ export const Route = createFileRoute("/diagnostico")({
   component: Diagnostico,
 });
 
-type FormState = {
-  empresa: string;
-  sector: string;
+/* ─────────────────────────── Types ─────────────────────────── */
+
+type WizardData = {
+  nombre: string;
+  tipoOrganizacion: string;
+  rubro: string;
   problema: string;
-  objetivo: string;
+  contexto: string;
+  resumen: string;
 };
 
-function Diagnostico() {
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<FormState>({
-    empresa: "",
-    sector: "",
-    problema: "",
-    objetivo: "",
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [createdId, setCreatedId] = useState<string | null>(null);
+type OrgType = {
+  id: string;
+  label: string;
+  Icon: React.ComponentType<{ className?: string }>;
+};
 
+/* ─────────────────────────── Constants ─────────────────────── */
+
+const ORG_TYPES: OrgType[] = [
+  { id: "Emprendimiento", label: "Emprendimiento", Icon: Sparkles },
+  { id: "Independiente", label: "Independiente", Icon: User },
+  { id: "MYPE", label: "MYPE", Icon: Store },
+  { id: "Empresa", label: "Empresa", Icon: Building2 },
+  { id: "ONG", label: "ONG", Icon: Heart },
+  { id: "Institución Educativa", label: "Institución Educativa", Icon: GraduationCap },
+  { id: "Otro", label: "Otro", Icon: MoreHorizontal },
+];
+
+// Steps 1-6 are "form" steps (welcome=0, loading=7)
+const FORM_STEPS = 6;
+
+/* ─────────────────────────── Helper ────────────────────────── */
+
+function buildResumen(d: Partial<WizardData>): string {
+  const parts: string[] = [];
+  if (d.nombre && d.tipoOrganizacion && d.rubro) {
+    parts.push(
+      `${d.nombre} es ${d.tipoOrganizacion.toLowerCase()} del rubro ${d.rubro}.`,
+    );
+  }
+  if (d.problema) {
+    parts.push(`El problema principal que enfrento es: ${d.problema.trim()}.`);
+  }
+  if (d.contexto?.trim()) {
+    parts.push(`Contexto adicional: ${d.contexto.trim()}.`);
+  }
+  return parts.join(" ");
+}
+
+/* ═══════════════════════════ Root component ════════════════════ */
+
+function Diagnostico() {
+  const [authLoading, setAuthLoading] = useState(true);
+  const [step, setStep] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [data, setData] = useState<WizardData>({
+    nombre: "",
+    tipoOrganizacion: "",
+    rubro: "",
+    problema: "",
+    contexto: "",
+    resumen: "",
+  });
+
+  /* ── Auth check ── */
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const { data } = await supabase.auth.getSession();
+        const { data: sd } = await supabase.auth.getSession();
         if (!mounted) return;
-        if (!data.session) {
-          // No autenticado: redirigir a /login
-          window.location.replace("/login");
-          return;
-        }
-      } catch (e) {
+        if (!sd.session) window.location.replace("/login");
+      } catch {
         window.location.replace("/login");
-        return;
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) setAuthLoading(false);
       }
     })();
     return () => {
@@ -55,200 +114,777 @@ function Diagnostico() {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-6 text-center">
-        <div className="max-w-md">
-          <p className="text-sm text-muted-foreground">Comprobando sesión…</p>
-        </div>
-      </div>
-    );
-  }
+  /* ── Auto-submit when reaching step 7 ── */
+  useEffect(() => {
+    if (step !== 7) return;
+    void handleSubmit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
-  async function detectTable() {
-    // Heurística: probar tablas que probablemente contienen diagnósticos
-    const candidates = ["problemas", "diagnosticos", "diagnostico", "issues"];
-    for (const t of candidates) {
-      try {
-        // intentar una consulta mínima; si la tabla no existe supabase devuelve error
-        const res = await supabase.from(t).select("id").limit(1);
-        if (!res.error) return t;
-      } catch (e) {
-        // ignore y probar siguiente
-      }
-    }
-    // Fallback: usar 'problemas' si existe en el proyecto (lo más probable)
-    return "problemas";
-  }
+  /* ── Auto-redirect after successful save ── */
+  useEffect(() => {
+    if (!createdId) return;
+    const t = setTimeout(() => {
+      window.location.assign(`/diagnostico/resultados?problemId=${createdId}`);
+    }, 2200);
+    return () => clearTimeout(t);
+  }, [createdId]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
+  /* ── Submit handler ── */
+  async function handleSubmit() {
+    setSubmitError(null);
     setSubmitting(true);
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user?.id;
+      const { data: sd } = await supabase.auth.getSession();
+      const userId = sd.session?.user?.id;
       if (!userId) {
         window.location.replace("/login");
         return;
       }
 
-      // Enviar al endpoint server-side que usa la clave de servicio para insertar
       const res = await fetch("/api/submit", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          empresa: form.empresa,
-          sector: form.sector,
-          problema: form.problema,
-          objetivo: form.objetivo,
+          empresa: data.nombre,
+          sector: `${data.tipoOrganizacion} · ${data.rubro}`,
+          problema:
+            data.problema +
+            (data.contexto?.trim()
+              ? `\n\nContexto adicional: ${data.contexto.trim()}`
+              : ""),
+          objetivo: data.resumen,
           userId,
         }),
       });
 
       const payload = await res.json();
       if (!res.ok) {
-        setError(payload?.error ?? "Error al guardar el diagnóstico");
+        setSubmitError(payload?.error ?? "Error al guardar el diagnóstico");
+        setStep(6); // back to summary on error
         return;
       }
-
       setCreatedId(payload?.id ?? null);
     } catch (err) {
-      setError((err as Error)?.message ?? String(err));
+      setSubmitError((err as Error)?.message ?? String(err));
+      setStep(6);
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (createdId) {
+  /* ── Navigation helpers ── */
+  function update(field: keyof WizardData, value: string) {
+    setData((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function next() {
+    if (step === 5) {
+      // Auto-generate resumen before entering step 6 if not already set
+      setData((prev) => ({
+        ...prev,
+        resumen: prev.resumen || buildResumen(prev),
+      }));
+    }
+    setStep((s) => s + 1);
+  }
+
+  function back() {
+    setStep((s) => s - 1);
+  }
+
+  /* ── Loading auth ── */
+  if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-6 text-center">
-        <div className="max-w-md rounded-2xl border border-border/70 bg-card/40 p-8">
-          <h1 className="text-2xl font-semibold">Problema registrado</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Estamos preparando el análisis de tu caso.
-          </p>
-          <div className="mt-6 flex justify-center">
-            <button
-              className="inline-flex h-10 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background"
-              onClick={() => {
-                // Preparar navegación futura — a implementar: /diagnostico/resultados
-                window.location.assign(`/diagnostico/resultados?problemId=${createdId}`);
-              }}
-            >
-              Continuar
-            </button>
-          </div>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
+  const showProgress = step >= 1 && step <= FORM_STEPS;
+  const progressPct = showProgress ? (step / FORM_STEPS) * 100 : 0;
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-3xl px-6 py-12">
-        <div className="mx-auto max-w-2xl">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      {/* ── Header ── */}
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight"
+            className="flex items-center gap-2"
+            aria-label="Hi COWORKER — Inicio"
           >
-            Hi COWORKER
+            <Logo size={26} priority className="h-6.5 w-6.5" />
+            <span className="text-sm font-semibold tracking-tight">
+              Hi COWORKER
+            </span>
           </Link>
 
-          <header className="mt-6">
-            <h1 className="text-3xl font-semibold">Cuéntanos tu problema</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Rellena los campos para que podamos analizar tu caso.
-            </p>
-          </header>
+          {showProgress && (
+            <span className="font-mono text-xs text-muted-foreground">
+              Paso {step} de {FORM_STEPS}
+            </span>
+          )}
+        </div>
 
-          <form
-            className="mt-8 grid gap-4"
-            onSubmit={handleSubmit}
-            aria-describedby={error ? "form-error" : undefined}
+        {/* Progress bar */}
+        {showProgress && (
+          <div className="h-[2px] bg-border/30">
+            <div
+              className="h-full bg-foreground/50 transition-all duration-500 ease-out"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        )}
+      </header>
+
+      {/* ── Main ── */}
+      <main className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-lg">
+          {step === 0 && <StepWelcome onNext={next} />}
+          {step === 1 && (
+            <StepNombre
+              value={data.nombre}
+              onChange={(v) => update("nombre", v)}
+              onNext={next}
+              onBack={back}
+            />
+          )}
+          {step === 2 && (
+            <StepTipoOrg
+              value={data.tipoOrganizacion}
+              onChange={(v) => update("tipoOrganizacion", v)}
+              onNext={next}
+              onBack={back}
+            />
+          )}
+          {step === 3 && (
+            <StepRubro
+              value={data.rubro}
+              onChange={(v) => update("rubro", v)}
+              onNext={next}
+              onBack={back}
+            />
+          )}
+          {step === 4 && (
+            <StepProblema
+              value={data.problema}
+              onChange={(v) => update("problema", v)}
+              onNext={next}
+              onBack={back}
+            />
+          )}
+          {step === 5 && (
+            <StepContexto
+              value={data.contexto}
+              onChange={(v) => update("contexto", v)}
+              onNext={next}
+              onBack={back}
+            />
+          )}
+          {step === 6 && (
+            <StepResumen
+              data={data}
+              onChangeResumen={(v) => update("resumen", v)}
+              onNext={next}
+              onBack={back}
+              error={submitError}
+            />
+          )}
+          {step === 7 && (
+            <StepAnalizando submitting={submitting} error={submitError} />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* ═══════════════════════════ Step components ════════════════════ */
+
+/* ── Shared wrappers ── */
+
+function StepShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
+      {children}
+    </div>
+  );
+}
+
+function StepNav({
+  onBack,
+  onNext,
+  nextLabel = "Continuar",
+  nextDisabled = false,
+  nextType = "button",
+  onNextClick,
+}: {
+  onBack?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  nextDisabled?: boolean;
+  nextType?: "button" | "submit";
+  onNextClick?: () => void;
+}) {
+  return (
+    <div className="mt-8 flex items-center gap-3">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border/70 bg-transparent px-4 text-sm font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Atrás
+        </button>
+      )}
+      <button
+        type={nextType}
+        onClick={onNextClick ?? onNext}
+        disabled={nextDisabled}
+        className={cn(
+          "group inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-all",
+          nextDisabled
+            ? "cursor-not-allowed bg-foreground/20 text-foreground/40"
+            : "bg-foreground text-background hover:opacity-90 active:scale-[0.98]",
+        )}
+      >
+        {nextLabel}
+        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      </button>
+    </div>
+  );
+}
+
+function StepEyebrow({ label }: { label: string }) {
+  return (
+    <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+      {label}
+    </span>
+  );
+}
+
+/* ─────────── Step 0 — Bienvenida ─────────── */
+
+function StepWelcome({ onNext }: { onNext: () => void }) {
+  return (
+    <StepShell>
+      {/* Glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        style={{
+          background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.18), transparent)",
+        }}
+      />
+
+      <div className="relative text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-border/70 bg-card/60">
+          <Sparkles className="h-7 w-7 text-foreground/70" />
+        </div>
+
+        <StepEyebrow label="Diagnóstico IA" />
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+          Cuéntanos tu problema.
+          <br />
+          <span className="text-muted-foreground">Te ayudamos a resolverlo.</span>
+        </h1>
+
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          En menos de 2 minutos recibirás un diagnóstico personalizado con una
+          hoja de ruta clara para avanzar.
+        </p>
+
+        <div className="mt-3 flex items-center justify-center gap-6 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Check className="h-3 w-3" />
+            6 preguntas rápidas
+          </span>
+          <span className="flex items-center gap-1">
+            <Check className="h-3 w-3" />
+            Análisis con IA
+          </span>
+          <span className="flex items-center gap-1">
+            <Check className="h-3 w-3" />
+            Sin costo
+          </span>
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <button
+            onClick={onNext}
+            className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-sm font-medium text-background shadow-[0_8px_32px_-8px_oklch(0.65_0.19_265/0.5)] transition-all hover:translate-y-[-1px] hover:opacity-95 active:scale-[0.98]"
           >
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground">
-                Nombre de empresa
-              </label>
-              <input
-                name="empresa"
-                required
-                value={form.empresa}
-                onChange={(e) => setForm((s) => ({ ...s, empresa: e.target.value }))}
-                className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                aria-label="Nombre de empresa"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground">
-                Sector o rubro
-              </label>
-              <input
-                name="sector"
-                required
-                value={form.sector}
-                onChange={(e) => setForm((s) => ({ ...s, sector: e.target.value }))}
-                className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                aria-label="Sector o rubro"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground">
-                Problema principal
-              </label>
-              <textarea
-                name="problema"
-                required
-                value={form.problema}
-                onChange={(e) => setForm((s) => ({ ...s, problema: e.target.value }))}
-                rows={6}
-                className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                aria-label="Problema principal"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground">
-                Resultado esperado
-              </label>
-              <input
-                name="objetivo"
-                required
-                value={form.objetivo}
-                onChange={(e) => setForm((s) => ({ ...s, objetivo: e.target.value }))}
-                className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                aria-label="Resultado esperado"
-              />
-            </div>
-
-            {error ? (
-              <p id="form-error" className="text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="mt-4 flex items-center gap-4">
-              <button
-                type="submit"
-                className="inline-flex h-10 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background"
-                disabled={submitting}
-              >
-                {submitting ? "Enviando…" : "Enviar"}
-              </button>
-
-              <Link
-                to="/"
-                className="inline-flex h-10 items-center rounded-full border border-border bg-transparent px-4 text-sm font-medium text-foreground"
-              >
-                Volver
-              </Link>
-            </div>
-          </form>
+            Comenzar
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
         </div>
       </div>
+    </StepShell>
+  );
+}
+
+/* ─────────── Step 1 — Nombre del negocio ─────────── */
+
+function StepNombre({
+  value,
+  onChange,
+  onNext,
+  onBack,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  function handleKey(e: React.KeyboardEvent) {
+    if (e.key === "Enter" && value.trim()) onNext();
+  }
+
+  return (
+    <StepShell>
+      <StepEyebrow label="Tu negocio" />
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+        ¿Cómo se llama tu emprendimiento o negocio?
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Escribe el nombre con el que lo conocen.
+      </p>
+
+      <div className="mt-7">
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKey}
+          placeholder="Ej: Panadería El Sol, Taller Méndez…"
+          maxLength={120}
+          aria-label="Nombre del negocio"
+          className="w-full rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/50 outline-none ring-offset-background transition-colors focus:border-foreground/40 focus:ring-2 focus:ring-foreground/20"
+        />
+      </div>
+
+      <StepNav onBack={onBack} onNext={onNext} nextDisabled={!value.trim()} />
+    </StepShell>
+  );
+}
+
+/* ─────────── Step 2 — Tipo de organización ─────────── */
+
+function StepTipoOrg({
+  value,
+  onChange,
+  onNext,
+  onBack,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <StepShell>
+      <StepEyebrow label="Tipo de organización" />
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+        ¿Qué tipo de organización eres?
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Selecciona la opción que mejor te describe.
+      </p>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {ORG_TYPES.map(({ id, label, Icon }) => {
+          const selected = value === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                onChange(id);
+              }}
+              aria-pressed={selected}
+              className={cn(
+                "group relative flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-center text-sm font-medium transition-all",
+                selected
+                  ? "border-foreground/60 bg-foreground/8 text-foreground shadow-sm ring-1 ring-foreground/20"
+                  : "border-border/70 bg-card/40 text-muted-foreground hover:border-border hover:text-foreground",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "h-5 w-5 transition-colors",
+                  selected ? "text-foreground" : "text-muted-foreground/70 group-hover:text-foreground/70",
+                )}
+              />
+              <span className="leading-tight">{label}</span>
+              {selected && (
+                <span className="absolute right-2 top-2">
+                  <Check className="h-3 w-3 text-foreground" />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <StepNav onBack={onBack} onNext={onNext} nextDisabled={!value} />
+    </StepShell>
+  );
+}
+
+/* ─────────── Step 3 — Rubro ─────────── */
+
+function StepRubro({
+  value,
+  onChange,
+  onNext,
+  onBack,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const suggestions = [
+    "Alimentos y bebidas",
+    "Comercio minorista",
+    "Salud y bienestar",
+    "Tecnología",
+    "Educación",
+    "Moda y textil",
+    "Construcción",
+    "Transporte",
+    "Servicios profesionales",
+    "Turismo y hospitalidad",
+  ];
+
+  function handleKey(e: React.KeyboardEvent) {
+    if (e.key === "Enter" && value.trim()) onNext();
+  }
+
+  return (
+    <StepShell>
+      <StepEyebrow label="Rubro del negocio" />
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+        ¿En qué sector o rubro opera tu negocio?
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Escríbelo libremente o elige una sugerencia.
+      </p>
+
+      <div className="mt-7">
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKey}
+          placeholder="Ej: Restaurante, Consultoría, E-commerce…"
+          maxLength={120}
+          aria-label="Rubro del negocio"
+          className="w-full rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/50 outline-none ring-offset-background transition-colors focus:border-foreground/40 focus:ring-2 focus:ring-foreground/20"
+        />
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onChange(s)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                value === s
+                  ? "border-foreground/50 bg-foreground/10 text-foreground"
+                  : "border-border/60 bg-card/30 text-muted-foreground hover:border-border hover:text-foreground",
+              )}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <StepNav onBack={onBack} onNext={onNext} nextDisabled={!value.trim()} />
+    </StepShell>
+  );
+}
+
+/* ─────────── Step 4 — Problema principal ─────────── */
+
+function StepProblema({
+  value,
+  onChange,
+  onNext,
+  onBack,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const MIN_CHARS = 20;
+
+  useEffect(() => {
+    taRef.current?.focus();
+  }, []);
+
+  const isValid = value.trim().length >= MIN_CHARS;
+
+  return (
+    <StepShell>
+      <StepEyebrow label="Problema principal" />
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+        ¿Cuál es el problema más importante que enfrentas hoy?
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Descríbelo con tus propias palabras. Sin tecnicismos.
+      </p>
+
+      <div className="relative mt-7">
+        <textarea
+          ref={taRef}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={6}
+          maxLength={2000}
+          placeholder="Ej: No logro conseguir clientes nuevos. Tengo muchas consultas en Instagram pero casi nadie compra. No sé cómo hacer seguimiento después del primer contacto…"
+          aria-label="Problema principal"
+          className="w-full resize-none rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 outline-none ring-offset-background transition-colors focus:border-foreground/40 focus:ring-2 focus:ring-foreground/20"
+        />
+        <span
+          className={cn(
+            "absolute bottom-3 right-3 font-mono text-[10px] transition-colors",
+            value.length > 1800 ? "text-destructive" : "text-muted-foreground/40",
+          )}
+        >
+          {value.length}/2000
+        </span>
+      </div>
+
+      {!isValid && value.length > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Escribe al menos {MIN_CHARS} caracteres para continuar.
+        </p>
+      )}
+
+      <StepNav onBack={onBack} onNext={onNext} nextDisabled={!isValid} />
+    </StepShell>
+  );
+}
+
+/* ─────────── Step 5 — Contexto adicional (opcional) ─────────── */
+
+function StepContexto({
+  value,
+  onChange,
+  onNext,
+  onBack,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const taRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    taRef.current?.focus();
+  }, []);
+
+  return (
+    <StepShell>
+      <StepEyebrow label="Contexto adicional" />
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+        ¿Hay algo más que quieras agregar?
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Este campo es opcional. Puedes incluir intentos previos, recursos
+        disponibles, restricciones de tiempo o presupuesto.
+      </p>
+
+      <div className="relative mt-7">
+        <textarea
+          ref={taRef}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={5}
+          maxLength={1000}
+          placeholder="Ej: Ya probé publicar en redes pero no tuve resultados. Tengo un equipo de 2 personas y presupuesto limitado…"
+          aria-label="Contexto adicional"
+          className="w-full resize-none rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 outline-none ring-offset-background transition-colors focus:border-foreground/40 focus:ring-2 focus:ring-foreground/20"
+        />
+        {value.length > 0 && (
+          <span className="absolute bottom-3 right-3 font-mono text-[10px] text-muted-foreground/40">
+            {value.length}/1000
+          </span>
+        )}
+      </div>
+
+      <StepNav
+        onBack={onBack}
+        onNext={onNext}
+        nextLabel={value.trim() ? "Continuar" : "Omitir"}
+      />
+    </StepShell>
+  );
+}
+
+/* ─────────── Step 6 — Resumen editable ─────────── */
+
+function StepResumen({
+  data,
+  onChangeResumen,
+  onNext,
+  onBack,
+  error,
+}: {
+  data: WizardData;
+  onChangeResumen: (v: string) => void;
+  onNext: () => void;
+  onBack: () => void;
+  error: string | null;
+}) {
+  const taRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    taRef.current?.focus();
+  }, []);
+
+  return (
+    <StepShell>
+      <StepEyebrow label="Resumen" />
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+        Revisa y edita tu diagnóstico
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Este texto se usará para generar tu análisis. Puedes ajustarlo.
+      </p>
+
+      {/* Mini resumen de datos capturados */}
+      <div className="mt-6 grid gap-2 rounded-xl border border-border/50 bg-card/30 p-4 text-sm">
+        <SummaryRow label="Negocio" value={data.nombre} />
+        <SummaryRow label="Tipo" value={data.tipoOrganizacion} />
+        <SummaryRow label="Rubro" value={data.rubro} />
+      </div>
+
+      <div className="relative mt-4">
+        <label className="mb-2 block text-xs font-medium text-muted-foreground">
+          Descripción del problema (editable)
+        </label>
+        <textarea
+          ref={taRef}
+          value={data.resumen}
+          onChange={(e) => onChangeResumen(e.target.value)}
+          rows={7}
+          maxLength={3000}
+          aria-label="Resumen editable del diagnóstico"
+          className="w-full resize-none rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-sm text-foreground outline-none ring-offset-background transition-colors focus:border-foreground/40 focus:ring-2 focus:ring-foreground/20"
+        />
+        <span className="absolute bottom-3 right-3 font-mono text-[10px] text-muted-foreground/40">
+          {data.resumen.length}/3000
+        </span>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      <StepNav
+        onBack={onBack}
+        onNext={onNext}
+        nextLabel="Enviar diagnóstico"
+        nextDisabled={!data.resumen.trim()}
+      />
+    </StepShell>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline gap-3">
+      <span className="w-16 shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      <span className="text-foreground/80">{value}</span>
     </div>
+  );
+}
+
+/* ─────────── Step 7 — Analizando… ─────────── */
+
+function StepAnalizando({
+  submitting,
+  error,
+}: {
+  submitting: boolean;
+  error: string | null;
+}) {
+  return (
+    <StepShell>
+      <div className="flex flex-col items-center py-8 text-center">
+        {/* Pulsing ring */}
+        <div className="relative mb-8 flex h-24 w-24 items-center justify-center">
+          <div className="absolute inset-0 animate-ping rounded-full border border-foreground/20" />
+          <div className="absolute inset-2 animate-pulse rounded-full border border-foreground/15" />
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-border/60 bg-card/60">
+            {error ? (
+              <span className="text-destructive text-xl">✕</span>
+            ) : (
+              <Sparkles className="h-7 w-7 text-foreground/60" />
+            )}
+          </div>
+        </div>
+
+        {error ? (
+          <>
+            <h2 className="text-xl font-semibold tracking-tight">
+              Ocurrió un error
+            </h2>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">{error}</p>
+          </>
+        ) : submitting ? (
+          <>
+            <h2 className="text-xl font-semibold tracking-tight">
+              Guardando tu diagnóstico…
+            </h2>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+              Estamos registrando tu caso. Un momento.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="text-2xl font-semibold tracking-tight">
+              ¡Diagnóstico registrado!
+            </h2>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+              Estamos preparando tu análisis personalizado. Te redirigimos en
+              un momento…
+            </p>
+            <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Preparando resultados
+            </div>
+          </>
+        )}
+      </div>
+    </StepShell>
   );
 }
