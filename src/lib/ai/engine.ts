@@ -18,6 +18,7 @@
 import type { AIEngineRequest, AIEngineResponse, DiagnosticInput } from "./types";
 import { aiResultStorageKey } from "./types";
 import { AIGateway } from "./gateway";
+import { safeParseAIResponse } from "./schema";
 
 class AIEngine {
   private static instance: AIEngine | null = null;
@@ -79,13 +80,25 @@ class AIEngine {
     }
   }
 
-  /** Convenience helper — retrieve a persisted result from sessionStorage. */
+  /** Convenience helper — retrieve a persisted result from sessionStorage.
+   *  Runs the result through safeParseAIResponse to guarantee schema conformance. */
   static getPersistedResult(problemId: string): AIEngineResponse["result"] | null {
     try {
       const key = aiResultStorageKey(problemId);
       const raw = sessionStorage.getItem(key);
       if (!raw) return null;
-      return JSON.parse(raw) as AIEngineResponse["result"];
+      const parsed = JSON.parse(raw) as AIEngineResponse["result"];
+      if (!parsed) return null;
+      // Validate the stored schema field so stale/malformed sessionStorage
+      // never reaches the Results page.
+      if (parsed.schema) {
+        const validation = safeParseAIResponse(parsed.schema);
+        if (!validation.success) {
+          console.warn("[AIEngine] Persisted schema had issues; using normalized fallback:", validation.errors);
+        }
+        return { ...parsed, schema: validation.schema };
+      }
+      return parsed;
     } catch {
       return null;
     }

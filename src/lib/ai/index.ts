@@ -1,37 +1,67 @@
 /**
  * @/lib/ai — Public barrel export
  *
- * This is the ONLY import path pages should use:
+ * This is the ONLY import path pages and components should use:
  *
- *   import { aiEngine, AIEngine } from '@/lib/ai';
- *   import type { DiagnosticInput, AIEngineResponse } from '@/lib/ai';
+ *   import { aiEngine } from '@/lib/ai';
+ *   import type { AIResponseSchema, DiagnosticInput } from '@/lib/ai';
  *
- * Internal modules (gateway, providers/*) are NOT re-exported here intentionally.
- * If a page needs them, that's an architecture smell — route the call through the Engine.
+ * Internal modules (gateway, providers/*, schema/*) are intentionally
+ * NOT re-exported here. If a page tries to import them directly, that
+ * is an architecture violation — route everything through the Engine.
  */
 
-// ── Engine (use this in pages) ────────────────────────────────
+// ── Engine (use this in pages) ─────────────────────────────────
 export { aiEngine, AIEngine } from "./engine";
 
-// ── Public types ──────────────────────────────────────────────
+// ── Engine request/response types ──────────────────────────────
 export type {
-  // Input
   DiagnosticInput,
-  // Engine API
   AIEngineRequest,
   AIEngineResponse,
   AIRequestType,
-  // Analysis output
-  DiagnosticAnalysis,
-  Recommendation,
-  RoadmapPhase,
+  AIProviderResponse,
+  ProviderName,
   Priority,
   SolutionType,
   EffortLevel,
-  // Provider metadata
-  AIProviderResponse,
-  ProviderName,
 } from "./types";
 
-// ── Utilities ─────────────────────────────────────────────────
+// ── Canonical AI Response Schema ───────────────────────────────
+// Pages import these types to consume AI results.
+export type {
+  AIResponseSchema,
+  ProblemCategory,
+  RootCause,
+  RecommendedSolution,
+  ImplementationPlan,
+  ImplementationPhase,
+  BudgetRange,
+  RecommendedTool,
+  ExpectedBenefit,
+  FollowUpQuestion,
+  ToolCost,
+  SafeParseResult,
+  ValidationResult,
+} from "./schema";
+
+export {
+  // Labels
+  PROBLEM_CATEGORY_LABELS,
+  // Factories
+  createDefaultSchema,
+  createPendingSchema,
+  // Validators
+  isValidAIResponseSchema,
+  validateAIResponseSchema,
+  // Normalizer
+  normalizeAIResponse,
+  // Parser
+  ParseError,
+  parseAIResponse,
+  safeParseAIResponse,
+  safeParseAIResponseFromJSON,
+} from "./schema";
+
+// ── Session storage helper ─────────────────────────────────────
 export { aiResultStorageKey } from "./types";

@@ -1,13 +1,13 @@
 /**
- * AI Engine — Type Definitions
+ * AI Engine — Core Types
  *
- * This file is the single source of truth for all AI-related contracts.
+ * Primitive types used across the AI module.
+ * The canonical analysis contract lives in schema/types.ts.
+ *
  * Adding a new provider ONLY requires:
  *   1. Adding its name to `ProviderName`
- *   2. Creating an adapter class that implements `AIProvider`
- *   3. Registering it in `providers/index.ts`
- *
- * The Wizard, Engine, Gateway, and Results page NEVER change.
+ *   2. Creating an adapter in providers/<name>.ts
+ *   3. Registering it in providers/index.ts
  */
 
 /* ── Input contract ──────────────────────────────────────────── */
@@ -30,8 +30,9 @@ export interface DiagnosticInput {
   problemId?: string;
 }
 
-/* ── Analysis output ─────────────────────────────────────────── */
+/* ── Analysis output ──────────────────────────────────────────── */
 
+// Primitive types kept here so schema/types.ts can import them without cycles.
 export type Priority = "Alta" | "Media" | "Baja";
 
 export type SolutionType =
@@ -44,36 +45,11 @@ export type SolutionType =
 
 export type EffortLevel = "Bajo" | "Medio" | "Alto";
 
-export interface Recommendation {
-  id: string;
-  title: string;
-  description: string;
-  type: SolutionType;
-  effort: EffortLevel;
-  impact: EffortLevel;
-}
-
-export interface RoadmapPhase {
-  phase: number;
-  title: string;
-  description: string;
-  duration: string;
-  actions: string[];
-}
-
-/** Structured analysis returned by any provider. */
-export interface DiagnosticAnalysis {
-  /** One-paragraph diagnosis summary */
-  summary: string;
-  /** Urgency level assigned by the AI */
-  priority: Priority;
-  /** Root cause identified */
-  mainCause: string;
-  /** Ordered list of actionable recommendations */
-  recommendations: Recommendation[];
-  /** Step-by-step implementation roadmap */
-  roadmap: RoadmapPhase[];
-}
+/**
+ * @deprecated Use AIResponseSchema from '@/lib/ai/schema' instead.
+ * Kept temporarily as a compatibility alias while the migration completes.
+ */
+export type DiagnosticAnalysis = import("./schema/types").AIResponseSchema;
 
 /* ── Provider contract ───────────────────────────────────────── */
 
@@ -91,7 +67,8 @@ export type ProviderName =
 export interface AIProviderResponse {
   status: "success" | "error";
   provider: ProviderName;
-  analysis: DiagnosticAnalysis;
+  /** The canonical AI Response Schema — the official platform contract */
+  schema: import("./schema/types").AIResponseSchema;
   /** Wall-clock time in milliseconds for the provider call */
   durationMs: number;
   /** Populated only when status === 'error' */
