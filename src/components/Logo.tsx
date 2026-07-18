@@ -12,12 +12,7 @@ type LogoProps = {
  * Usa el SVG original sin modificaciones (public/logo.svg).
  * Reutilizable en Navbar, Landing, Footer, Login, Dashboards, Wizard, Admin, etc.
  */
-export function Logo({
-  size = 32,
-  className,
-  priority = false,
-  alt = "Hi COWORKER",
-}: LogoProps) {
+export function Logo({ size = 32, className, priority = false, alt = "Hi COWORKER" }: LogoProps) {
   return (
     <img
       src="/logo.svg"

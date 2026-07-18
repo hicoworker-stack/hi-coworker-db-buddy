@@ -40,9 +40,15 @@ function Header() {
           <span className="text-sm font-semibold tracking-tight">Hi COWORKER</span>
         </Link>
         <nav className="hidden items-center gap-8 text-sm text-muted-foreground sm:flex">
-          <a href="#como-funciona" className="transition-colors hover:text-foreground">Cómo funciona</a>
-          <a href="#ejemplos" className="transition-colors hover:text-foreground">Ejemplos</a>
-          <a href="#builders" className="transition-colors hover:text-foreground">Builders</a>
+          <a href="#como-funciona" className="transition-colors hover:text-foreground">
+            Cómo funciona
+          </a>
+          <a href="#ejemplos" className="transition-colors hover:text-foreground">
+            Ejemplos
+          </a>
+          <a href="#builders" className="transition-colors hover:text-foreground">
+            Builders
+          </a>
         </nav>
         <Link
           to="/diagnostico"
@@ -72,7 +78,9 @@ function Hero() {
       <div
         aria-hidden
         className="pointer-events-none absolute left-1/2 top-[-20%] h-[520px] w-[820px] -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.25), transparent)" }}
+        style={{
+          background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.25), transparent)",
+        }}
       />
 
       <div className="relative mx-auto max-w-4xl px-6 pb-24 pt-24 text-center sm:pt-32">
@@ -86,7 +94,8 @@ function Hero() {
           <span className="text-muted-foreground">Nosotros lo resolvemos.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
-          Cuéntanos qué te frena. En minutos recibirás un diagnóstico con IA y una hoja de ruta clara para avanzar.
+          Cuéntanos qué te frena. En minutos recibirás un diagnóstico con IA y una hoja de ruta
+          clara para avanzar.
         </p>
         <div className="mt-9 flex justify-center">
           <Link
@@ -94,7 +103,10 @@ function Hero() {
             className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_10px_40px_-10px_oklch(0.65_0.19_265/0.6)] transition-all hover:translate-y-[-1px] hover:opacity-95"
           >
             Cuéntanos tu problema
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            <ArrowRight
+              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden
+            />
           </Link>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">Gratis · sin registro para empezar</p>
@@ -211,8 +223,8 @@ function Builders() {
               ¿Sabes construir soluciones? Únete como Builder.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Los Builders son creadores independientes que resuelven solicitudes personalizadas de empresas.
-              Tú eliges qué proyectos tomar y trabajas con casos reales.
+              Los Builders son creadores independientes que resuelven solicitudes personalizadas de
+              empresas. Tú eliges qué proyectos tomar y trabajas con casos reales.
             </p>
           </div>
           <Link
@@ -240,9 +252,15 @@ function Footer() {
           © {new Date().getFullYear()} Hi COWORKER. Hecho para MYPES.
         </p>
         <nav className="flex items-center gap-6 text-xs text-muted-foreground">
-          <a href="#como-funciona" className="hover:text-foreground">Cómo funciona</a>
-          <a href="#ejemplos" className="hover:text-foreground">Ejemplos</a>
-          <a href="#builders" className="hover:text-foreground">Builders</a>
+          <a href="#como-funciona" className="hover:text-foreground">
+            Cómo funciona
+          </a>
+          <a href="#ejemplos" className="hover:text-foreground">
+            Ejemplos
+          </a>
+          <a href="#builders" className="hover:text-foreground">
+            Builders
+          </a>
         </nav>
       </div>
     </footer>
