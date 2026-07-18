@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
+import { aiEngine } from "@/lib/ai";
 import {
   ArrowRight,
   ArrowLeft,
@@ -135,6 +136,7 @@ function Diagnostico() {
     setSubmitError(null);
     setSubmitting(true);
     try {
+      // ── 1. Auth check ────────────────────────────────────────────
       const { data: sd } = await supabase.auth.getSession();
       const userId = sd.session?.user?.id;
       if (!userId) {
@@ -142,6 +144,7 @@ function Diagnostico() {
         return;
       }
 
+      // ── 2. Save to Supabase via server endpoint ───────────────────
       const res = await fetch("/api/submit", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -161,10 +164,32 @@ function Diagnostico() {
       const payload = await res.json();
       if (!res.ok) {
         setSubmitError(payload?.error ?? "Error al guardar el diagnóstico");
-        setStep(6); // back to summary on error
+        setStep(6);
         return;
       }
-      setCreatedId(payload?.id ?? null);
+
+      const problemId: string | null = payload?.id ?? null;
+
+      // ── 3. Call AI Engine (Gateway → Mock provider) ───────────────
+      //    The Engine persists the result to sessionStorage keyed by problemId.
+      //    The Results page reads it from there — no prop drilling, no extra DB call.
+      if (problemId) {
+        await aiEngine.process({
+          type: "diagnostic",
+          payload: {
+            nombre: data.nombre,
+            tipoOrganizacion: data.tipoOrganizacion,
+            rubro: data.rubro,
+            problema: data.problema,
+            contexto: data.contexto,
+            resumen: data.resumen,
+            problemId,
+          },
+        });
+      }
+
+      // ── 4. Trigger redirect (via createdId state) ─────────────────
+      setCreatedId(problemId);
     } catch (err) {
       setSubmitError((err as Error)?.message ?? String(err));
       setStep(6);
