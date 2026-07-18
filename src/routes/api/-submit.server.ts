@@ -1,3 +1,5 @@
+import type { PostgrestSingleResponse } from "@supabase/supabase-js";
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -34,11 +36,21 @@ export async function POST(request: Request) {
       creado_en: new Date().toISOString(),
     } as Record<string, unknown>;
 
-    const { data, error } = await (supabaseAdmin as any)
+    const { data, error } = (await (
+      supabaseAdmin as {
+        from: (table: string) => {
+          insert: (row: Record<string, unknown>) => {
+            select: (column: string) => {
+              limit: (count: number) => Promise<PostgrestSingleResponse<{ id: string | number }[]>>;
+            };
+          };
+        };
+      }
+    )
       .from("problemas")
       .insert(payload)
       .select("id")
-      .limit(1);
+      .limit(1)) as PostgrestSingleResponse<{ id: string | number }[]>;
     if (error) {
       return new Response(JSON.stringify({ error: error.message }), { status: 500 });
     }

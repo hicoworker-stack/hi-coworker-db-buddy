@@ -12,4 +12,8 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    // Ignore server-only API files so they are not treated as route tree entries.
+    routeFileIgnorePattern: "src/routes/api/.*\\.server\\.ts$",
+  },
 });
