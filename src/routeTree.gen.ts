@@ -11,9 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DiagnosticoRouteImport } from './routes/diagnostico'
-import { Route as DiagnosticoResultadosRouteImport } from './routes/diagnostico.resultados'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DiagnosticoResultadosRouteImport } from './routes/diagnostico.resultados'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -23,11 +23,6 @@ const LoginRoute = LoginRouteImport.update({
 const DiagnosticoRoute = DiagnosticoRouteImport.update({
   id: '/diagnostico',
   path: '/diagnostico',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DiagnosticoResultadosRoute = DiagnosticoResultadosRouteImport.update({
-  id: '/diagnostico/resultados',
-  path: '/diagnostico/resultados',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -40,42 +35,53 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiagnosticoResultadosRoute = DiagnosticoResultadosRouteImport.update({
+  id: '/resultados',
+  path: '/resultados',
+  getParentRoute: () => DiagnosticoRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
-  '/diagnostico': typeof DiagnosticoRoute
-  '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
+  '/diagnostico': typeof DiagnosticoRouteWithChildren
   '/login': typeof LoginRoute
+  '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
-  '/diagnostico': typeof DiagnosticoRoute
-  '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
+  '/diagnostico': typeof DiagnosticoRouteWithChildren
   '/login': typeof LoginRoute
+  '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
-  '/diagnostico': typeof DiagnosticoRoute
-  '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
+  '/diagnostico': typeof DiagnosticoRouteWithChildren
   '/login': typeof LoginRoute
+  '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/diagnostico' | '/diagnostico/resultados' | '/login'
+  fullPaths:
+    '/' | '/dashboard' | '/diagnostico' | '/login' | '/diagnostico/resultados'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/diagnostico' | '/diagnostico/resultados' | '/login'
-  id: '__root__' | '/' | '/dashboard' | '/diagnostico' | '/diagnostico/resultados' | '/login'
+  to: '/' | '/dashboard' | '/diagnostico' | '/login' | '/diagnostico/resultados'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/diagnostico'
+    | '/login'
+    | '/diagnostico/resultados'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
-  DiagnosticoRoute: typeof DiagnosticoRoute
-  DiagnosticoResultadosRoute: typeof DiagnosticoResultadosRoute
+  DiagnosticoRoute: typeof DiagnosticoRouteWithChildren
   LoginRoute: typeof LoginRoute
 }
 
@@ -95,13 +101,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiagnosticoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/diagnostico/resultados': {
-      id: '/diagnostico/resultados'
-      path: '/diagnostico/resultados'
-      fullPath: '/diagnostico/resultados'
-      preLoaderRoute: typeof DiagnosticoResultadosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -116,14 +115,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/diagnostico/resultados': {
+      id: '/diagnostico/resultados'
+      path: '/resultados'
+      fullPath: '/diagnostico/resultados'
+      preLoaderRoute: typeof DiagnosticoResultadosRouteImport
+      parentRoute: typeof DiagnosticoRoute
+    }
   }
 }
+
+interface DiagnosticoRouteChildren {
+  DiagnosticoResultadosRoute: typeof DiagnosticoResultadosRoute
+}
+
+const DiagnosticoRouteChildren: DiagnosticoRouteChildren = {
+  DiagnosticoResultadosRoute: DiagnosticoResultadosRoute,
+}
+
+const DiagnosticoRouteWithChildren = DiagnosticoRoute._addFileChildren(
+  DiagnosticoRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
-  DiagnosticoRoute: DiagnosticoRoute,
-  DiagnosticoResultadosRoute: DiagnosticoResultadosRoute,
+  DiagnosticoRoute: DiagnosticoRouteWithChildren,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
