@@ -33,87 +33,46 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
-    let SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
-    let SUPABASE_PUBLISHABLE_KEY =
-      process.env.VITE_SUPABASE_ANON_KEY ||
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.SUPABASE_ANON_KEY ||
-      process.env.SUPABASE_PUBLISHABLE_KEY ||
-      "";
+    const readEnvValue = (...values: Array<string | undefined>) => {
+      for (const value of values) {
+        if (typeof value === "string" && value.trim()) return value.trim();
+      }
+      return "";
+    };
 
-    // Filter out default placeholder values if present
-    if (
-      !SUPABASE_PUBLISHABLE_KEY ||
-      SUPABASE_PUBLISHABLE_KEY === "your-anon-key" ||
-      SUPABASE_PUBLISHABLE_KEY.includes("your-")
-    ) {
-      SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
-    }
+    const SUPABASE_URL = readEnvValue(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_URL);
+    let SUPABASE_PUBLISHABLE_KEY = readEnvValue(
+      process.env.VITE_SUPABASE_ANON_KEY,
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      process.env.SUPABASE_ANON_KEY,
+      process.env.SUPABASE_PUBLISHABLE_KEY,
+    );
 
-    // Overriding to the known working database with full table schema: lqqeunngaelrroeuthuv
-    const workingRef = "lqqeunngaelrroeuthuv";
-    const workingKey =
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxcWV1bm5nYWVscnJvZXV0aHV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjY0MTUsImV4cCI6MjA5OTgwMjQxNX0.i9G6zo00ziV9CAfs5Cx4tWZbBAzIrCXZYkyZEtule8U";
-
-    // Force override if the environment points to the broken ehoafupilnnktoztberd database
-    if (
-      SUPABASE_PUBLISHABLE_KEY.includes("ehoafupilnnktoztberd") ||
-      SUPABASE_URL.includes("ehoafupilnnktoztberd") ||
-      !SUPABASE_PUBLISHABLE_KEY
-    ) {
-      console.log(
-        "[Supabase Auth Middleware] Redirecting Supabase client to working database 'lqqeunngaelrroeuthuv'...",
+    const isPlaceholderValue = (value: string) => {
+      if (!value) return true;
+      return (
+        value === "your-anon-key" ||
+        value === "your-supabase-anon-key" ||
+        value.includes("your-") ||
+        value.includes("example")
       );
-      SUPABASE_URL = `https://${workingRef}.supabase.co`;
-      SUPABASE_PUBLISHABLE_KEY = workingKey;
+    };
+
+    if (isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)) {
+      SUPABASE_PUBLISHABLE_KEY = readEnvValue(
+        process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        process.env.SUPABASE_PUBLISHABLE_KEY,
+      );
     }
 
-    if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {
-      const projectId = process.env.VITE_SUPABASE_PROJECT_ID || process.env.SUPABASE_PROJECT_ID;
-      if (projectId && projectId !== "your-project-id") {
-        SUPABASE_URL = `https://${projectId}.supabase.co`;
-      } else if (SUPABASE_PUBLISHABLE_KEY && SUPABASE_PUBLISHABLE_KEY.includes(".")) {
-        try {
-          const parts = SUPABASE_PUBLISHABLE_KEY.split(".");
-          if (parts.length === 3) {
-            const payload = JSON.parse(atob(parts[1]));
-            if (payload && payload.ref) {
-              SUPABASE_URL = `https://${payload.ref}.supabase.co`;
-            }
-          }
-        } catch (e) {
-          // ignore
-        }
-      }
-    }
-
-    // Ensure URL matches Key's project ref even if SUPABASE_URL was pre-set
-    if (SUPABASE_PUBLISHABLE_KEY && SUPABASE_PUBLISHABLE_KEY.includes(".")) {
-      try {
-        const parts = SUPABASE_PUBLISHABLE_KEY.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          if (payload && payload.ref) {
-            const expectedUrl = `https://${payload.ref}.supabase.co`;
-            if (SUPABASE_URL !== expectedUrl) {
-              console.log(
-                `[Supabase Auth Middleware] Correcting URL ref mismatch from ${SUPABASE_URL} to ${expectedUrl}`,
-              );
-              SUPABASE_URL = expectedUrl;
-            }
-          }
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-
-    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-      const missing = [
-        ...(!SUPABASE_URL ? ["SUPABASE_URL"] : []),
-        ...(!SUPABASE_PUBLISHABLE_KEY ? ["SUPABASE_PUBLISHABLE_KEY"] : []),
-      ];
-      const message = `Missing Supabase environment variable(s): ${missing.join(", ")}. Connect Supabase in Lovable Cloud.`;
+    if (
+      !SUPABASE_URL ||
+      isPlaceholderValue(SUPABASE_URL) ||
+      !SUPABASE_PUBLISHABLE_KEY ||
+      isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)
+    ) {
+      const message =
+        "Missing real Supabase environment variables for authenticated server middleware.";
       console.error(`[Supabase] ${message}`);
       throw new Error(message);
     }

@@ -33,42 +33,55 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  let SUPABASE_URL =
-    import.meta.env.VITE_SUPABASE_URL ||
-    process.env.VITE_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    "";
-  let SUPABASE_PUBLISHABLE_KEY =
-    import.meta.env.VITE_SUPABASE_ANON_KEY ||
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_PUBLISHABLE_KEY ||
-    "";
+  const readEnvValue = (...values: Array<string | undefined>) => {
+    for (const value of values) {
+      if (typeof value === "string" && value.trim()) return value.trim();
+    }
+    return "";
+  };
 
-  // Filter out default placeholder values if present
-  if (SUPABASE_PUBLISHABLE_KEY === "your-anon-key" || SUPABASE_PUBLISHABLE_KEY.includes("your-")) {
-    SUPABASE_PUBLISHABLE_KEY =
-      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.SUPABASE_PUBLISHABLE_KEY ||
-      "";
+  let SUPABASE_URL = readEnvValue(
+    import.meta.env.VITE_SUPABASE_URL,
+    process.env.VITE_SUPABASE_URL,
+    process.env.SUPABASE_URL,
+  );
+  let SUPABASE_PUBLISHABLE_KEY = readEnvValue(
+    import.meta.env.VITE_SUPABASE_ANON_KEY,
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    process.env.VITE_SUPABASE_ANON_KEY,
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    process.env.SUPABASE_ANON_KEY,
+    process.env.SUPABASE_PUBLISHABLE_KEY,
+  );
+
+  const isPlaceholderValue = (value: string) => {
+    if (!value) return true;
+    return (
+      value === "your-anon-key" ||
+      value === "your-supabase-anon-key" ||
+      value === "your-supabase-url" ||
+      value === "your-project-id" ||
+      value.includes("your-") ||
+      value.includes("example")
+    );
+  };
+
+  if (isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)) {
+    SUPABASE_PUBLISHABLE_KEY = readEnvValue(
+      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      process.env.SUPABASE_PUBLISHABLE_KEY,
+    );
   }
 
-  // Overriding to the known working database with full table schema: lqqeunngaelrroeuthuv
-  const workingRef = "lqqeunngaelrroeuthuv";
-  const workingKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxcWV1bm5nYWVscnJvZXV0aHV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjY0MTUsImV4cCI6MjA5OTgwMjQxNX0.i9G6zo00ziV9CAfs5Cx4tWZbBAzIrCXZYkyZEtule8U";
+  if (!SUPABASE_URL || isPlaceholderValue(SUPABASE_URL)) {
+    console.warn("[Supabase Client] No valid Supabase URL was configured. Falling back to demo/offline mode.");
+    return createMockSupabaseClient();
+  }
 
-  // Force override if the environment points to the broken ehoafupilnnktoztberd database
-  if (
-    SUPABASE_PUBLISHABLE_KEY.includes("ehoafupilnnktoztberd") || 
-    SUPABASE_URL.includes("ehoafupilnnktoztberd") ||
-    !SUPABASE_PUBLISHABLE_KEY
-  ) {
-    console.log("[Supabase Client] Redirecting client-side Supabase client to working database 'lqqeunngaelrroeuthuv'...");
-    SUPABASE_URL = `https://${workingRef}.supabase.co`;
-    SUPABASE_PUBLISHABLE_KEY = workingKey;
+  if (!SUPABASE_PUBLISHABLE_KEY || isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)) {
+    console.warn("[Supabase Client] No valid Supabase publishable key was configured. Falling back to demo/offline mode.");
+    return createMockSupabaseClient();
   }
 
   if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {

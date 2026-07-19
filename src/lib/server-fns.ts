@@ -4,9 +4,19 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { normalizeAIResponse } from "@/lib/ai/schema/normalizer";
 import type { DiagnosticInput } from "@/lib/ai/types";
 
+function resolveGeminiApiKey() {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.VITE_GEMINI_API_KEY,
+    typeof import.meta !== "undefined" ? import.meta.env?.VITE_GEMINI_API_KEY : undefined,
+  ];
+
+  return candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
+}
+
 // Setup Gemini client
 const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+  apiKey: resolveGeminiApiKey(),
   httpOptions: {
     headers: {
       "User-Agent": "aistudio-build",
@@ -23,10 +33,14 @@ export const aiAnalyzeFn = createServerFn({ method: "POST" })
     const { payload } = data;
     const startMs = Date.now();
 
-    if (!process.env.GEMINI_API_KEY) {
-      console.warn("[aiAnalyzeFn] GEMINI_API_KEY is not configured.");
+    const geminiApiKey = resolveGeminiApiKey();
+
+    if (!geminiApiKey) {
+      console.warn(
+        "[aiAnalyzeFn] No Gemini API key is configured. Set GEMINI_API_KEY or VITE_GEMINI_API_KEY.",
+      );
       return {
-        error: "GEMINI_API_KEY is not configured on the server.",
+        error: "No Gemini API key is configured. Set GEMINI_API_KEY or VITE_GEMINI_API_KEY.",
         schema: null,
         durationMs: 0,
       };

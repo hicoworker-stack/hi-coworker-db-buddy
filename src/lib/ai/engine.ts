@@ -56,9 +56,9 @@ class AIEngine {
 
       const result = await this.gateway.route(request.payload);
 
-      // Persist result to sessionStorage so the results page can access it
-      // without prop-drilling or a global state manager.
-      if (result.status === "success" && request.payload.problemId) {
+      // Persist the result whenever we have a valid schema so the results page
+      // can render a useful response even if the provider returned a fallback/error schema.
+      if (result?.schema && request.payload.problemId) {
         try {
           const key = aiResultStorageKey(request.payload.problemId);
           sessionStorage.setItem(key, JSON.stringify(result));

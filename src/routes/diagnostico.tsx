@@ -362,7 +362,7 @@ function Diagnostico() {
       }
 
       // ── 4. Save the AI Analysis result to the database ────────────
-      if (problemId && aiResult?.success && aiResult.result?.schema) {
+      if (problemId && aiResult?.result?.schema) {
         const schema = aiResult.result.schema;
 
         // Guardar siempre una copia local de respaldo en localStorage para resiliencia total (offline/fallbacks)

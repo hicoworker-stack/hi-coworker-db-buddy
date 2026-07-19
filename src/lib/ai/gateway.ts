@@ -26,7 +26,14 @@ function resolveProviderName(): ProviderName {
     typeof import.meta !== "undefined"
       ? (import.meta.env?.VITE_AI_PROVIDER as ProviderName | undefined)
       : undefined;
-  return env ?? "gemini";
+  if (env) return env;
+
+  const geminiApiKey =
+    (typeof process !== "undefined" && process.env?.GEMINI_API_KEY) ||
+    (typeof process !== "undefined" && process.env?.VITE_GEMINI_API_KEY) ||
+    (typeof import.meta !== "undefined" ? import.meta.env?.VITE_GEMINI_API_KEY : undefined);
+
+  return geminiApiKey ? "gemini" : "mock";
 }
 
 export class AIGateway {
