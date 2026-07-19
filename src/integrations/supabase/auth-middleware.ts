@@ -33,8 +33,36 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
-    const SUPABASE_URL = process.env.SUPABASE_URL;
-    const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+    let SUPABASE_URL = process.env.SUPABASE_URL || "";
+    let SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "";
+
+    // Filter out default placeholder values if present
+    if (
+      !SUPABASE_PUBLISHABLE_KEY ||
+      SUPABASE_PUBLISHABLE_KEY === "your-anon-key" ||
+      SUPABASE_PUBLISHABLE_KEY.includes("your-")
+    ) {
+      SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+    }
+
+    if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {
+      const projectId = process.env.VITE_SUPABASE_PROJECT_ID || process.env.SUPABASE_PROJECT_ID;
+      if (projectId && projectId !== "your-project-id") {
+        SUPABASE_URL = `https://${projectId}.supabase.co`;
+      } else if (SUPABASE_PUBLISHABLE_KEY && SUPABASE_PUBLISHABLE_KEY.includes(".")) {
+        try {
+          const parts = SUPABASE_PUBLISHABLE_KEY.split(".");
+          if (parts.length === 3) {
+            const payload = JSON.parse(atob(parts[1]));
+            if (payload && payload.ref) {
+              SUPABASE_URL = `https://${payload.ref}.supabase.co`;
+            }
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+    }
 
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
       const missing = [

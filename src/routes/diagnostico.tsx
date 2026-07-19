@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import { aiEngine } from "@/lib/ai";
+import { submitDiagnosticFn } from "@/lib/server-fns";
 import {
   ArrowRight,
   ArrowLeft,
@@ -149,34 +150,111 @@ function Diagnostico() {
         return;
       }
 
-      // ── 2. Save to Supabase via server endpoint ───────────────────
-      const res = await fetch("/api/submit", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          empresa: d.nombre,
-          sector: `${d.tipoOrganizacion} · ${d.rubro}`,
-          problema:
-            d.problema + (d.contexto?.trim() ? `\n\nContexto adicional: ${d.contexto.trim()}` : ""),
-          objetivo: d.resumen,
-          userId,
-        }),
-      });
+      // ── 2. Save to Supabase ──────────────────────────────────────
+      let problemId: string | null = null;
 
-      const payload = await res.json();
-      if (!res.ok) {
-        setSubmitError(payload?.error ?? "Error al guardar el diagnóstico");
+      try {
+        console.log("Intentando guardar diagnóstico a través de la función del servidor...");
+        const serverResult = await submitDiagnosticFn({
+          userId,
+          nombreCompleto: sd.session?.user?.user_metadata?.nombre_completo || sd.session?.user?.email || "Usuario",
+          nombreEmpresa: d.nombre,
+          sector: `${d.tipoOrganizacion} · ${d.rubro}`,
+          descripcionOriginal: d.problema + (d.contexto?.trim() ? `\n\nContexto adicional: ${d.contexto.trim()}` : ""),
+          titulo: d.resumen,
+        });
+
+        if (serverResult?.success && serverResult?.problemId) {
+          problemId = serverResult.problemId;
+          console.log("Guardado exitoso en el servidor. ID del problema:", problemId);
+        } else {
+          console.warn("La función del servidor no pudo guardar, intentando fallback en el cliente...", serverResult?.error);
+        }
+      } catch (serverErr) {
+        console.warn("Error al llamar a la función del servidor, usando fallback en el cliente:", serverErr);
+      }
+
+      // Fallback: Save client-side if server function didn't return a problemId
+      if (!problemId) {
+        console.log("Ejecutando guardado directo en el cliente (fallback)...");
+        
+        // 1. Ensure the profile exists and update details safely without relying on upsert (which can trigger RLS on_conflict restrictions)
+        let profileError: { message: string } | null = null;
+        try {
+          const { data: existingProfile, error: selectError } = await supabase
+            .from("perfiles")
+            .select("id")
+            .eq("id", userId)
+            .maybeSingle();
+
+          if (selectError) {
+            console.warn("No se pudo consultar la existencia del perfil, intentando inserción directa:", selectError);
+          }
+
+          if (existingProfile) {
+            console.log("Perfil existente encontrado, actualizando detalles de empresa y sector...");
+            const { error: updateError } = await supabase
+              .from("perfiles")
+              .update({
+                nombre_empresa: d.nombre,
+                sector: `${d.tipoOrganizacion} · ${d.rubro}`,
+              })
+              .eq("id", userId);
+            profileError = updateError;
+          } else {
+            console.log("No se encontró un perfil existente, creando nuevo perfil...");
+            const { error: insertError } = await supabase
+              .from("perfiles")
+              .insert({
+                id: userId,
+                nombre_completo: sd.session?.user?.user_metadata?.nombre_completo || sd.session?.user?.email || "Usuario",
+                nombre_empresa: d.nombre,
+                sector: `${d.tipoOrganizacion} · ${d.rubro}`,
+              });
+            profileError = insertError;
+          }
+        } catch (err) {
+          console.error("Error crítico al procesar el perfil en el cliente:", err);
+          profileError = err instanceof Error ? err : { message: String(err) };
+        }
+
+        if (profileError) {
+          console.error("Error al hacer upsert del perfil en el cliente:", profileError);
+          // Intenta continuar por si acaso el perfil ya existía o se creó por el trigger
+        }
+
+        // 2. Insert problem on the client
+        const { data: insertedData, error: problemError } = await supabase
+          .from("problemas")
+          .insert({
+            empresa_id: userId,
+            descripcion_original:
+              d.problema + (d.contexto?.trim() ? `\n\nContexto adicional: ${d.contexto.trim()}` : ""),
+            titulo: d.resumen,
+            estado: "en_progreso",
+          })
+          .select("id")
+          .single();
+
+        if (problemError) {
+          console.error("Error al insertar el problema en el cliente:", problemError);
+          throw new Error(problemError.message || "Error al guardar el diagnóstico en la base de datos.");
+        }
+
+        problemId = insertedData?.id ?? null;
+      }
+
+      if (!problemId) {
+        setSubmitError("Error al guardar el diagnóstico: No se pudo obtener un ID de problema válido.");
         setStep(6);
         return;
       }
 
-      const problemId: string | null = payload?.id ?? null;
-
-      // ── 3. Call AI Engine (Gateway → Mock provider) ───────────────
+      // ── 3. Call AI Engine (Gateway → Gemini server function) ──────
       //    The Engine persists the result to sessionStorage keyed by problemId.
-      //    The Results page reads it from there — no prop drilling, no extra DB call.
+      let aiResult = null;
       if (problemId) {
-        await aiEngine.process({
+        aiResult = await aiEngine.process({
           type: "diagnostic",
           payload: {
             nombre: d.nombre,
@@ -190,7 +268,26 @@ function Diagnostico() {
         });
       }
 
-      // ── 4. Trigger redirect (via createdId state) ─────────────────
+      // ── 4. Save the AI Analysis result to the database ────────────
+      if (problemId && aiResult?.success && aiResult.result?.schema) {
+        const schema = aiResult.result.schema;
+        const { error: updateError } = await supabase
+          .from("problemas")
+          .update({
+            resumen_ia: schema.summary,
+            hoja_de_ruta_ia: JSON.stringify(schema),
+            categoria: schema.problemCategory,
+            estado: "completado",
+            completado_en: new Date().toISOString(),
+          })
+          .eq("id", problemId);
+
+        if (updateError) {
+          console.error("Error saving AI analysis to DB:", updateError);
+        }
+      }
+
+      // ── 5. Trigger redirect (via createdId state) ─────────────────
       setCreatedId(problemId);
     } catch (err) {
       setSubmitError((err as Error)?.message ?? String(err));

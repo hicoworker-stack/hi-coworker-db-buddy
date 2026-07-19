@@ -18,6 +18,7 @@
 import type { AIProvider, DiagnosticInput, AIProviderResponse } from "../types";
 import { normalizeAIResponse } from "../schema/normalizer";
 import { createDefaultSchema } from "../schema/defaults";
+import { aiAnalyzeFn } from "@/lib/server-fns";
 
 /** Maximum wait time for the /api/ai-analyze server route response */
 const CLIENT_TIMEOUT_MS = 30_000;
@@ -29,31 +30,8 @@ export class GeminiProvider implements AIProvider {
     const startMs = Date.now();
 
     try {
-      /* ── 1. Call the server route ── */
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
-
-      let response: Response;
-      try {
-        response = await fetch("/api/ai-analyze", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ payload: input }),
-          signal: controller.signal,
-        });
-      } finally {
-        clearTimeout(timer);
-      }
-
-      /* ── 2. Parse the server response ── */
-      let data: { schema?: unknown; durationMs?: number; error?: string };
-      try {
-        data = (await response.json()) as typeof data;
-      } catch {
-        throw new Error(
-          `[GeminiProvider] Could not parse server response (HTTP ${response.status})`,
-        );
-      }
+      /* ── 1 & 2. Call our secure Server Function ── */
+      const data = await aiAnalyzeFn({ data: { payload: input } });
 
       /* ── 3. Normalize the schema (tolerates partial / missing fields) ── */
       //    The server always returns { schema } even on internal errors,

@@ -90,19 +90,55 @@ function ResultadosDiagnostico() {
       }
 
       const persisted = AIEngine.getPersistedResult(problemId);
-      if (mounted) {
-        if (persisted?.schema) {
+      if (persisted?.schema) {
+        if (mounted) {
           setSchema(persisted.schema);
           setProvider(persisted.provider);
           setDurationMs(persisted.durationMs);
           setPageState("ready");
-        } else {
-          setErrorMsg(
-            "No se encontraron resultados para este diagnóstico. " +
-              "Es posible que la sesión haya expirado. Vuelve a completar el diagnóstico.",
-          );
-          setPageState("error");
         }
+      } else {
+        // Fallback: load from Supabase database
+        (async () => {
+          try {
+            const { data: dbData, error: dbErr } = await supabase
+              .from("problemas")
+              .select("hoja_de_ruta_ia, estado")
+              .eq("id", problemId)
+              .single();
+
+            if (dbErr || !dbData) {
+              throw new Error(dbErr?.message || "Diagnóstico no encontrado en base de datos.");
+            }
+
+            if (dbData.estado !== "completado" || !dbData.hoja_de_ruta_ia) {
+              if (mounted) {
+                setErrorMsg(
+                  "El diagnóstico aún se está procesando. Por favor, espera unos segundos y recarga la página.",
+                );
+                setPageState("error");
+              }
+              return;
+            }
+
+            const parsedSchema = JSON.parse(dbData.hoja_de_ruta_ia);
+            if (mounted) {
+              setSchema(parsedSchema);
+              setProvider("gemini");
+              setDurationMs(0);
+              setPageState("ready");
+            }
+          } catch (err) {
+            console.error("[Resultados] Fallback load error:", err);
+            if (mounted) {
+              setErrorMsg(
+                "No se encontraron resultados para este diagnóstico. " +
+                  "Es posible que la sesión haya expirado o el enlace sea incorrecto.",
+              );
+              setPageState("error");
+            }
+          }
+        })();
       }
     })();
 

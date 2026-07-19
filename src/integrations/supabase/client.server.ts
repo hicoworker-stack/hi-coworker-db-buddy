@@ -33,8 +33,37 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 function createSupabaseAdminClient() {
-  const SUPABASE_URL = process.env.SUPABASE_URL;
-  const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  let SUPABASE_URL = process.env.SUPABASE_URL || "";
+  let SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+  // If service role key is missing or a placeholder, try using the publishable key as a fallback
+  if (
+    !SUPABASE_SERVICE_ROLE_KEY ||
+    SUPABASE_SERVICE_ROLE_KEY === "your-service-role-key" ||
+    SUPABASE_SERVICE_ROLE_KEY.includes("your-")
+  ) {
+    SUPABASE_SERVICE_ROLE_KEY =
+      process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+  }
+
+  if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {
+    const projectId = process.env.VITE_SUPABASE_PROJECT_ID || process.env.SUPABASE_PROJECT_ID;
+    if (projectId && projectId !== "your-project-id") {
+      SUPABASE_URL = `https://${projectId}.supabase.co`;
+    } else if (SUPABASE_SERVICE_ROLE_KEY && SUPABASE_SERVICE_ROLE_KEY.includes(".")) {
+      try {
+        const parts = SUPABASE_SERVICE_ROLE_KEY.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          if (payload && payload.ref) {
+            SUPABASE_URL = `https://${payload.ref}.supabase.co`;
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  }
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     const missing = [

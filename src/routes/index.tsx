@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
 import {
   ArrowRight,
   MessageSquare,
@@ -9,29 +10,68 @@ import {
   Users,
   Workflow,
   Hammer,
+  UserCheck,
+  LogIn,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { supabase } from "@/integrations/supabase/client";
+import { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/")({
   component: Landing,
 });
 
 function Landing() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted) {
+        setSession(session);
+        setLoading(false);
+      }
+    });
+
+    // Listen for auth state changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) {
+        setSession(session);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Header />
+      <Header session={session} loading={loading} />
       <main>
-        <Hero />
+        <Hero session={session} loading={loading} />
         <HowItWorks />
         <Examples />
-        <Builders />
+        <Builders session={session} loading={loading} />
       </main>
       <Footer />
     </div>
   );
 }
 
-function Header() {
+interface AuthProps {
+  session: Session | null;
+  loading: boolean;
+}
+
+function Header({ session, loading }: AuthProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
@@ -50,18 +90,54 @@ function Header() {
             Builders
           </a>
         </nav>
-        <Link
-          to="/diagnostico"
-          className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
-        >
-          Empezar
-        </Link>
+
+        <div className="flex items-center gap-4">
+          {!loading && (
+            <div className="flex items-center gap-2">
+              {session ? (
+                <div className="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1 text-xs text-emerald-400">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  <span className="hidden sm:inline font-medium max-w-[150px] truncate">
+                    {session.user?.email}
+                  </span>
+                  <span className="sm:hidden font-medium">Conectado</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-full border border-border bg-muted/30 px-3 py-1 text-xs text-muted-foreground">
+                  <span className="h-2 w-2 rounded-full bg-muted-foreground/30"></span>
+                  <span className="font-medium">No conectado</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {session && (
+            <button
+              onClick={() => {
+                supabase.auth.signOut();
+              }}
+              className="inline-flex h-9 items-center rounded-full border border-border bg-transparent px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              Cerrar Sesión
+            </button>
+          )}
+
+          <Link
+            to={session ? "/diagnostico" : "/login"}
+            className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
+          >
+            {session ? "Ir al Diagnóstico" : "Iniciar Sesión"}
+          </Link>
+        </div>
       </div>
     </header>
   );
 }
 
-function Hero() {
+function Hero({ session, loading }: AuthProps) {
   return (
     <section className="relative overflow-hidden border-b border-border/60">
       {/* subtle grid + glow */}
@@ -99,17 +175,27 @@ function Hero() {
         </p>
         <div className="mt-9 flex justify-center">
           <Link
-            to="/diagnostico"
+            to={session ? "/diagnostico" : "/login"}
             className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_10px_40px_-10px_oklch(0.65_0.19_265/0.6)] transition-all hover:translate-y-[-1px] hover:opacity-95"
           >
-            Cuéntanos tu problema
+            {session ? "Empezar diagnóstico" : "Iniciar Sesión para Empezar"}
             <ArrowRight
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
               aria-hidden
             />
           </Link>
         </div>
-        <p className="mt-4 text-xs text-muted-foreground">Gratis · sin registro para empezar</p>
+        <p className="mt-4 text-xs text-muted-foreground">
+          {loading ? (
+            "Cargando estado de sesión..."
+          ) : session ? (
+            <span className="text-emerald-400 font-medium">
+              Sesión activa como {session.user?.email}
+            </span>
+          ) : (
+            "Inicia sesión de forma rápida para guardar y ver tus resultados"
+          )}
+        </p>
       </div>
     </section>
   );
@@ -209,7 +295,7 @@ function Examples() {
   );
 }
 
-function Builders() {
+function Builders({ session, loading }: AuthProps) {
   return (
     <section id="builders" className="border-b border-border/60">
       <div className="mx-auto max-w-6xl px-6 py-24">
@@ -228,7 +314,7 @@ function Builders() {
             </p>
           </div>
           <Link
-            to="/diagnostico"
+            to={session ? "/diagnostico" : "/login"}
             className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-full border border-border bg-transparent px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary md:self-auto"
           >
             Quiero ser Builder
