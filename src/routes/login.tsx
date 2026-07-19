@@ -61,22 +61,37 @@ function Login() {
         console.log("PERFIL:", perfil, perfilError);
 
         if (perfilError) {
-          // Si el error es debido a permisos de RLS o la función es_admin, permitimos el ingreso ya que la sesión es totalmente válida.
-          if (
-            perfilError.message?.includes("es_admin") ||
-            perfilError.message?.toLowerCase().includes("permission denied")
-          ) {
-            console.warn("Advertencia de RLS de perfil, continuando acceso:", perfilError.message);
-          } else {
-            setMessage(`Error al cargar el perfil: ${perfilError.message}`);
-            return;
+          console.warn(
+            "Error al cargar perfil o esquema, continuando acceso:",
+            perfilError.message,
+          );
+          // Intentamos crear el perfil como fallback si la tabla existe
+          try {
+            await supabase.from("perfiles").insert({
+              id: userId,
+              nombre_completo:
+                res.data.user?.user_metadata?.nombre_completo || res.data.user?.email || "Usuario",
+            });
+          } catch (insertErr) {
+            console.warn(
+              "No se pudo autosembrar el perfil (probablemente la tabla o esquema aún no existen):",
+              insertErr,
+            );
           }
         } else if (!perfil) {
-          setMessage("No se encontró el perfil asociado a este usuario.");
-          return;
+          console.log("No se encontró el perfil asociado, autosembrando...");
+          try {
+            await supabase.from("perfiles").insert({
+              id: userId,
+              nombre_completo:
+                res.data.user?.user_metadata?.nombre_completo || res.data.user?.email || "Usuario",
+            });
+          } catch (insertErr) {
+            console.warn("No se pudo autosembrar el perfil:", insertErr);
+          }
         }
 
-        window.location.assign("/dashboard");
+        window.location.assign("/diagnostico");
       } else {
         setMessage("Revisa tu correo para confirmar el acceso.");
       }

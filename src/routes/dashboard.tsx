@@ -1,9 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/dashboard")({
+  beforeLoad: () => {
+    throw redirect({ to: "/diagnostico" });
+  },
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  return <div>Hello "/dashboard"!</div>;
+  return <div>Redirigiendo al diagnóstico...</div>;
 }

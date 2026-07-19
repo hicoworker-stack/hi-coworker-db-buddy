@@ -14,7 +14,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConnected } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/")({
@@ -54,6 +54,13 @@ function Landing() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {!isSupabaseConnected && (
+        <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-600 dark:text-amber-400 py-2 px-4 text-center text-xs font-medium">
+          ⚠️ Modo Demostración Activo: Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en tus
+          variables de entorno para usar una base de datos real. Puedes interactuar y probar el
+          diagnóstico completamente usando el almacenamiento local.
+        </div>
+      )}
       <Header session={session} loading={loading} />
       <main>
         <Hero session={session} loading={loading} />

@@ -26,7 +26,7 @@ function resolveProviderName(): ProviderName {
     typeof import.meta !== "undefined"
       ? (import.meta.env?.VITE_AI_PROVIDER as ProviderName | undefined)
       : undefined;
-  return env ?? "mock";
+  return env ?? "gemini";
 }
 
 export class AIGateway {

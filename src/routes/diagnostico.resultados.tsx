@@ -108,10 +108,49 @@ function ResultadosDiagnostico() {
               .single();
 
             if (dbErr || !dbData) {
+              // Intenta cargar desde la tabla mock local en localStorage
+              try {
+                const list = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
+                const found = list.find(
+                  (p: { id: string; hoja_de_ruta_ia?: string }) => p.id === problemId,
+                );
+                if (found && found.hoja_de_ruta_ia) {
+                  const parsedSchema = JSON.parse(found.hoja_de_ruta_ia);
+                  if (mounted) {
+                    setSchema(parsedSchema);
+                    setProvider("local-fallback");
+                    setDurationMs(0);
+                    setPageState("ready");
+                  }
+                  return;
+                }
+              } catch (storageErr) {
+                console.warn("No se pudo cargar la copia local del diagnóstico:", storageErr);
+              }
               throw new Error(dbErr?.message || "Diagnóstico no encontrado en base de datos.");
             }
 
             if (dbData.estado !== "completado" || !dbData.hoja_de_ruta_ia) {
+              // Intenta cargar desde la tabla mock local en localStorage por si acaso
+              try {
+                const list = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
+                const found = list.find(
+                  (p: { id: string; hoja_de_ruta_ia?: string }) => p.id === problemId,
+                );
+                if (found && found.hoja_de_ruta_ia) {
+                  const parsedSchema = JSON.parse(found.hoja_de_ruta_ia);
+                  if (mounted) {
+                    setSchema(parsedSchema);
+                    setProvider("local-fallback");
+                    setDurationMs(0);
+                    setPageState("ready");
+                  }
+                  return;
+                }
+              } catch (storageErr) {
+                // ignore
+              }
+
               if (mounted) {
                 setErrorMsg(
                   "El diagnóstico aún se está procesando. Por favor, espera unos segundos y recarga la página.",

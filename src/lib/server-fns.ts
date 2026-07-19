@@ -169,29 +169,35 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
  * Server function to safely submit the diagnostic data:
  * 1. Upserts the user's profile in "perfiles" table
  * 2. Inserts the problem in "problemas" table
- * 
+ *
  * Uses supabaseAdmin (service_role) if available to bypass RLS policies and function execute permissions completely,
  * preventing any database-level RLS violations or permission errors for the user.
  */
 export const submitDiagnosticFn = createServerFn({ method: "POST" })
-  .validator((data: {
-    userId: string;
-    nombreCompleto: string;
-    nombreEmpresa: string;
-    sector: string;
-    descripcionOriginal: string;
-    titulo: string;
-  }) => data)
+  .validator(
+    (data: {
+      userId: string;
+      nombreCompleto: string;
+      nombreEmpresa: string;
+      sector: string;
+      descripcionOriginal: string;
+      titulo: string;
+    }) => data,
+  )
   .handler(async ({ data }) => {
-    const hasRealServiceRole = 
-      process.env.SUPABASE_SERVICE_ROLE_KEY && 
-      process.env.SUPABASE_SERVICE_ROLE_KEY !== "your-service-role-key" && 
+    const hasRealServiceRole =
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY !== "your-service-role-key" &&
       !process.env.SUPABASE_SERVICE_ROLE_KEY.includes("your-");
 
-    console.log(`[submitDiagnosticFn] Submitting for user ${data.userId}. Has real service role: ${hasRealServiceRole}`);
+    console.log(
+      `[submitDiagnosticFn] Submitting for user ${data.userId}. Has real service role: ${hasRealServiceRole}`,
+    );
 
     if (!hasRealServiceRole) {
-      console.log("[submitDiagnosticFn] No real service role key available on server. Delegating to client-side fallback.");
+      console.log(
+        "[submitDiagnosticFn] No real service role key available on server. Delegating to client-side fallback.",
+      );
       return {
         success: false,
         error: "No real service role key available on server.",
@@ -227,14 +233,12 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
         }
       } else {
         console.log("[submitDiagnosticFn] Profile does not exist, creating profile...");
-        const { error: insertError } = await supabaseAdmin
-          .from("perfiles")
-          .insert({
-            id: data.userId,
-            nombre_completo: data.nombreCompleto || "Usuario",
-            nombre_empresa: data.nombreEmpresa,
-            sector: data.sector,
-          });
+        const { error: insertError } = await supabaseAdmin.from("perfiles").insert({
+          id: data.userId,
+          nombre_completo: data.nombreCompleto || "Usuario",
+          nombre_empresa: data.nombreEmpresa,
+          sector: data.sector,
+        });
 
         if (insertError) {
           console.error("[submitDiagnosticFn] Error inserting profile:", insertError);
