@@ -28,12 +28,10 @@ function resolveProviderName(): ProviderName {
       : undefined;
   if (env) return env;
 
-  const geminiApiKey =
-    (typeof process !== "undefined" && process.env?.GEMINI_API_KEY) ||
-    (typeof process !== "undefined" && process.env?.VITE_GEMINI_API_KEY) ||
-    (typeof import.meta !== "undefined" ? import.meta.env?.VITE_GEMINI_API_KEY : undefined);
-
-  return geminiApiKey ? "gemini" : "mock";
+  // Default to "gemini": the server function `aiAnalyzeFn` holds the API key
+  // and gracefully returns a fallback schema if it is missing, so the client
+  // does not need to know whether the key is configured.
+  return "gemini";
 }
 
 export class AIGateway {
