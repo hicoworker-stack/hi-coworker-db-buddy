@@ -13,8 +13,6 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    // Ignore server-only API files so they are not treated as route tree entries.
-    routeFileIgnorePattern: "src/routes/api/.*\\.server\\.ts$",
     resolve: {
       tsconfigPaths: true,
     },
