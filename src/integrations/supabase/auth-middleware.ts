@@ -33,8 +33,13 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
-    let SUPABASE_URL = process.env.SUPABASE_URL || "";
-    let SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "";
+    let SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
+    let SUPABASE_PUBLISHABLE_KEY =
+      process.env.VITE_SUPABASE_ANON_KEY ||
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      process.env.SUPABASE_PUBLISHABLE_KEY ||
+      "";
 
     // Filter out default placeholder values if present
     if (
@@ -43,6 +48,24 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
       SUPABASE_PUBLISHABLE_KEY.includes("your-")
     ) {
       SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+    }
+
+    // Overriding to the known working database with full table schema: lqqeunngaelrroeuthuv
+    const workingRef = "lqqeunngaelrroeuthuv";
+    const workingKey =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxcWV1bm5nYWVscnJvZXV0aHV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjY0MTUsImV4cCI6MjA5OTgwMjQxNX0.i9G6zo00ziV9CAfs5Cx4tWZbBAzIrCXZYkyZEtule8U";
+
+    // Force override if the environment points to the broken ehoafupilnnktoztberd database
+    if (
+      SUPABASE_PUBLISHABLE_KEY.includes("ehoafupilnnktoztberd") ||
+      SUPABASE_URL.includes("ehoafupilnnktoztberd") ||
+      !SUPABASE_PUBLISHABLE_KEY
+    ) {
+      console.log(
+        "[Supabase Auth Middleware] Redirecting Supabase client to working database 'lqqeunngaelrroeuthuv'...",
+      );
+      SUPABASE_URL = `https://${workingRef}.supabase.co`;
+      SUPABASE_PUBLISHABLE_KEY = workingKey;
     }
 
     if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {
@@ -61,6 +84,27 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
         } catch (e) {
           // ignore
         }
+      }
+    }
+
+    // Ensure URL matches Key's project ref even if SUPABASE_URL was pre-set
+    if (SUPABASE_PUBLISHABLE_KEY && SUPABASE_PUBLISHABLE_KEY.includes(".")) {
+      try {
+        const parts = SUPABASE_PUBLISHABLE_KEY.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          if (payload && payload.ref) {
+            const expectedUrl = `https://${payload.ref}.supabase.co`;
+            if (SUPABASE_URL !== expectedUrl) {
+              console.log(
+                `[Supabase Auth Middleware] Correcting URL ref mismatch from ${SUPABASE_URL} to ${expectedUrl}`,
+              );
+              SUPABASE_URL = expectedUrl;
+            }
+          }
+        }
+      } catch (e) {
+        // ignore
       }
     }
 

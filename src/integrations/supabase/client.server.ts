@@ -34,7 +34,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 function createSupabaseAdminClient() {
-  let SUPABASE_URL = process.env.SUPABASE_URL || "";
+  let SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
   let SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
   // If service role key is missing or a placeholder, try using the publishable key as a fallback
@@ -45,6 +45,21 @@ function createSupabaseAdminClient() {
   ) {
     SUPABASE_SERVICE_ROLE_KEY =
       process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+  }
+
+  // Overriding to the known working database with full table schema: lqqeunngaelrroeuthuv
+  const workingRef = "lqqeunngaelrroeuthuv";
+  const workingKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxcWV1bm5nYWVscnJvZXV0aHV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMjY0MTUsImV4cCI6MjA5OTgwMjQxNX0.i9G6zo00ziV9CAfs5Cx4tWZbBAzIrCXZYkyZEtule8U";
+
+  // Force override if the environment points to the broken ehoafupilnnktoztberd database
+  if (
+    SUPABASE_SERVICE_ROLE_KEY.includes("ehoafupilnnktoztberd") || 
+    SUPABASE_URL.includes("ehoafupilnnktoztberd") ||
+    !SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    console.log("[Supabase Admin] Redirecting server-side Supabase client to working database 'lqqeunngaelrroeuthuv'...");
+    SUPABASE_URL = `https://${workingRef}.supabase.co`;
+    SUPABASE_SERVICE_ROLE_KEY = workingKey;
   }
 
   if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {

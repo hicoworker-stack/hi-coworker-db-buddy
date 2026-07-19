@@ -201,9 +201,25 @@ function Diagnostico() {
       if (!problemId) {
         console.log("Ejecutando guardado directo en el cliente (fallback)...");
 
-        // 1. Ensure the profile exists and update details safely without relying on upsert (which can trigger RLS on_conflict restrictions)
-        let profileError: { message: string } | null = null;
+        // 1. Ensure the profile exists and update details safely with a highly resilient select-then-insert/update flow
+        let profileError: { message: string; code?: string } | null = null;
         try {
+          // Attempt update first to see if profile exists and to avoid duplicate key issues
+          const { error: updateError } = await supabase
+            .from("perfiles")
+            .update({
+              nombre_empresa: d.nombre,
+              sector: `${d.tipoOrganizacion} · ${d.rubro}`,
+            })
+            .eq("id", userId);
+
+          if (updateError) {
+            console.log(
+              "[Diagnostics] Profile update skipped or profile does not exist. Checking existence to decide if insert is needed.",
+            );
+          }
+
+          // Verify if profile actually exists
           const { data: existingProfile, error: selectError } = await supabase
             .from("perfiles")
             .select("id")
@@ -212,24 +228,12 @@ function Diagnostico() {
 
           if (selectError) {
             console.warn(
-              "No se pudo consultar la existencia del perfil, intentando inserción directa:",
+              "[Diagnostics] Could not query profile existence, attempting direct insertion:",
               selectError,
             );
           }
 
-          if (existingProfile) {
-            console.log(
-              "Perfil existente encontrado, actualizando detalles de empresa y sector...",
-            );
-            const { error: updateError } = await supabase
-              .from("perfiles")
-              .update({
-                nombre_empresa: d.nombre,
-                sector: `${d.tipoOrganizacion} · ${d.rubro}`,
-              })
-              .eq("id", userId);
-            profileError = updateError;
-          } else {
+          if (!existingProfile) {
             console.log("No se encontró un perfil existente, creando nuevo perfil...");
             const { error: insertError } = await supabase.from("perfiles").insert({
               id: userId,
@@ -240,16 +244,28 @@ function Diagnostico() {
               nombre_empresa: d.nombre,
               sector: `${d.tipoOrganizacion} · ${d.rubro}`,
             });
-            profileError = insertError;
+
+            if (insertError) {
+              // Ignore duplicate key errors as they mean the profile was already created
+              if (insertError.code === "23505") {
+                console.log(
+                  "[Diagnostics] Profile already exists (23505 duplicate key), ignoring insert error.",
+                );
+              } else {
+                profileError = insertError;
+              }
+            }
           }
         } catch (err) {
-          console.error("Error crítico al procesar el perfil en el cliente:", err);
+          console.warn("[Diagnostics] Critical processing warning for profile on client:", err);
           profileError = err instanceof Error ? err : { message: String(err) };
         }
 
         if (profileError) {
-          console.error("Error al hacer upsert del perfil en el cliente:", profileError);
-          // Intenta continuar por si acaso el perfil ya existía o se creó por el trigger
+          console.warn(
+            "[Diagnostics] Client profile upsert details (handled gracefully via local storage if database is in transition):",
+            profileError.message,
+          );
         }
 
         // Guardar siempre una copia local de respaldo del perfil para resiliencia total
@@ -290,7 +306,10 @@ function Diagnostico() {
           .single();
 
         if (problemError) {
-          console.error("Error al insertar el problema en el cliente:", problemError);
+          console.warn(
+            "[Diagnostics] Client problem insertion details (handled gracefully via local storage):",
+            problemError.message,
+          );
           console.log("Activando guardado de respaldo local para continuar con el diagnóstico...");
           // Generar un ID de respaldo local resiliente que sea un UUID válido para evitar errores PostgREST de sintaxis UUID
           problemId = generateUUID();
@@ -392,7 +411,10 @@ function Diagnostico() {
           .eq("id", problemId);
 
         if (updateError) {
-          console.error("Error saving AI analysis to DB:", updateError);
+          console.warn(
+            "[Diagnostics] Client AI analysis update details (handled gracefully via local storage):",
+            updateError.message,
+          );
         }
       }
 

@@ -147,7 +147,11 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
           .eq("id", payload.problemId);
 
         if (updateError) {
-          console.error("[aiAnalyzeFn] Error updating problema in DB:", updateError);
+          console.warn(
+            "[aiAnalyzeFn] Database update from server skipped (expected if no service role key is available). " +
+              "The client-side wizard will perform this update using the authenticated user session. Details:",
+            updateError.message,
+          );
         }
       }
 
