@@ -29,9 +29,9 @@ function Landing() {
     let mounted = true;
 
     // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
       if (mounted) {
-        setSession(session);
+        setSession(data.session);
         setLoading(false);
       }
     });
@@ -39,9 +39,9 @@ function Landing() {
     // Listen for auth state changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event: string, newSession: Session | null) => {
       if (mounted) {
-        setSession(session);
+        setSession(newSession);
         setLoading(false);
       }
     });

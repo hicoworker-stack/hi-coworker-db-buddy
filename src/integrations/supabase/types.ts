@@ -131,6 +131,13 @@ export type Database = {
             referencedRelation: "chatbots"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "chatbot_mensajes_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots_publicos"
+            referencedColumns: ["id"]
+          },
         ]
       }
       chatbots: {
@@ -515,7 +522,27 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      chatbots_publicos: {
+        Row: {
+          activo: boolean | null
+          id: string | null
+          nombre: string | null
+          tono: string | null
+        }
+        Insert: {
+          activo?: boolean | null
+          id?: string | null
+          nombre?: string | null
+          tono?: string | null
+        }
+        Update: {
+          activo?: boolean | null
+          id?: string | null
+          nombre?: string | null
+          tono?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       es_admin: { Args: never; Returns: boolean }

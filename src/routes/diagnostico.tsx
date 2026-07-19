@@ -118,7 +118,7 @@ function Diagnostico() {
   }, []);
 
   /* ── Auto-submit when reaching step 7 ── */
-  const handleSubmitRef = useRef<() => Promise<void>>();
+  const handleSubmitRef = useRef<(() => Promise<void>) | undefined>(undefined);
   handleSubmitRef.current = handleSubmit;
 
   useEffect(() => {
@@ -169,16 +169,19 @@ function Diagnostico() {
       try {
         console.log("Intentando guardar diagnóstico a través de la función del servidor...");
         const serverResult = await submitDiagnosticFn({
-          userId,
-          nombreCompleto:
-            sd.session?.user?.user_metadata?.nombre_completo ||
-            sd.session?.user?.email ||
-            "Usuario",
-          nombreEmpresa: d.nombre,
-          sector: `${d.tipoOrganizacion} · ${d.rubro}`,
-          descripcionOriginal:
-            d.problema + (d.contexto?.trim() ? `\n\nContexto adicional: ${d.contexto.trim()}` : ""),
-          titulo: d.resumen,
+          data: {
+            userId,
+            nombreCompleto:
+              sd.session?.user?.user_metadata?.nombre_completo ||
+              sd.session?.user?.email ||
+              "Usuario",
+            nombreEmpresa: d.nombre,
+            sector: `${d.tipoOrganizacion} · ${d.rubro}`,
+            descripcionOriginal:
+              d.problema +
+              (d.contexto?.trim() ? `\n\nContexto adicional: ${d.contexto.trim()}` : ""),
+            titulo: d.resumen,
+          },
         });
 
         if (serverResult?.success && serverResult?.problemId) {
