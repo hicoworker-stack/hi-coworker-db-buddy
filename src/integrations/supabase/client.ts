@@ -75,13 +75,15 @@ function createSupabaseClient() {
   }
 
   if (!SUPABASE_URL || isPlaceholderValue(SUPABASE_URL)) {
-    console.warn("[Supabase Client] No valid Supabase URL was configured. Falling back to demo/offline mode.");
-    return createMockSupabaseClient();
+    throw new Error(
+      "[Supabase Client] No valid Supabase URL was configured. Set VITE_SUPABASE_URL in your environment.",
+    );
   }
 
   if (!SUPABASE_PUBLISHABLE_KEY || isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)) {
-    console.warn("[Supabase Client] No valid Supabase publishable key was configured. Falling back to demo/offline mode.");
-    return createMockSupabaseClient();
+    throw new Error(
+      "[Supabase Client] No valid Supabase publishable key was configured. Set VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_ANON_KEY in your environment.",
+    );
   }
 
   if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {
@@ -106,7 +108,6 @@ function createSupabaseClient() {
     }
   }
 
-  // Ensure URL matches Key's project ref even if SUPABASE_URL was pre-set
   if (SUPABASE_PUBLISHABLE_KEY && SUPABASE_PUBLISHABLE_KEY.includes(".")) {
     try {
       const parts = SUPABASE_PUBLISHABLE_KEY.split(".");
@@ -130,11 +131,11 @@ function createSupabaseClient() {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [
       ...(!SUPABASE_URL ? ["VITE_SUPABASE_URL"] : []),
-      ...(!SUPABASE_PUBLISHABLE_KEY ? ["VITE_SUPABASE_ANON_KEY"] : []),
+      ...(!SUPABASE_PUBLISHABLE_KEY ? ["VITE_SUPABASE_PUBLISHABLE_KEY"] : []),
     ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(", ")}. Connect Supabase in Lovable Cloud. Falling back to Demo/Offline mode.`;
-    console.warn(`[Supabase] ${message}`);
-    return createMockSupabaseClient();
+    const message = `Missing Supabase environment variable(s): ${missing.join(", ")}.
+    Connect Supabase in Lovable Cloud.`;
+    throw new Error(`[Supabase] ${message}`);
   }
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -149,225 +150,17 @@ function createSupabaseClient() {
   });
 }
 
-function createMockSupabaseClient() {
-  const listeners: Array<(event: string, session: any) => void> = [];
-
-  const getMockSession = () => {
-    try {
-      if (typeof window !== "undefined") {
-        const raw = localStorage.getItem("sb-mock-session");
-        return raw ? JSON.parse(raw) : null;
-      }
-    } catch {
-      // ignore
-    }
-    return null;
-  };
-
-  const setMockSession = (session: any) => {
-    try {
-      if (typeof window !== "undefined") {
-        if (session) {
-          localStorage.setItem("sb-mock-session", JSON.stringify(session));
-        } else {
-          localStorage.removeItem("sb-mock-session");
-        }
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  const getMockTable = (tableName: string) => {
-    try {
-      if (typeof window !== "undefined") {
-        const raw = localStorage.getItem(`sb-mock-table-${tableName}`);
-        return raw ? JSON.parse(raw) : [];
-      }
-    } catch {
-      // ignore
-    }
-    return [];
-  };
-
-  const setMockTable = (tableName: string, data: any[]) => {
-    try {
-      if (typeof window !== "undefined") {
-        localStorage.setItem(`sb-mock-table-${tableName}`, JSON.stringify(data));
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  const auth = {
-    async getSession() {
-      return { data: { session: getMockSession() }, error: null };
-    },
-    onAuthStateChange(callback: (event: string, session: any) => void) {
-      listeners.push(callback);
-      const current = getMockSession();
-      // Ensure we run the callback asynchronously to match real Supabase behavior
-      setTimeout(() => callback(current ? "SIGNED_IN" : "SIGNED_OUT", current), 0);
-      return {
-        data: {
-          subscription: {
-            unsubscribe() {
-              const idx = listeners.indexOf(callback);
-              if (idx !== -1) listeners.splice(idx, 1);
-            },
-          },
-        },
-      };
-    },
-    async signInWithPassword({ email, password }: any) {
-      const user = {
-        id: "mock-user-" + btoa(email).replace(/=/g, ""),
-        email,
-        user_metadata: {
-          nombre_completo: email.split("@")[0],
-        },
-      };
-      const session = {
-        access_token: "mock-token",
-        token_type: "bearer",
-        expires_in: 3600,
-        refresh_token: "mock-refresh",
-        user,
-      };
-      setMockSession(session);
-      listeners.forEach((cb) => cb("SIGNED_IN", session));
-      return { data: { session, user }, error: null };
-    },
-    async signUp({ email, password }: any) {
-      const user = {
-        id: "mock-user-" + btoa(email).replace(/=/g, ""),
-        email,
-        user_metadata: {
-          nombre_completo: email.split("@")[0],
-        },
-      };
-      const session = {
-        access_token: "mock-token",
-        token_type: "bearer",
-        expires_in: 3600,
-        refresh_token: "mock-refresh",
-        user,
-      };
-      setMockSession(session);
-      listeners.forEach((cb) => cb("SIGNED_IN", session));
-      return { data: { session, user }, error: null };
-    },
-    async signOut() {
-      setMockSession(null);
-      listeners.forEach((cb) => cb("SIGNED_OUT", null));
-      return { error: null };
-    },
-    async signInWithOtp({ email }: any) {
-      return { data: null, error: null };
-    },
-  };
-
-  const from = (tableName: string) => {
-    let rows = getMockTable(tableName);
-    let filtered = [...rows];
-
-    const builder: any = {
-      select(columns?: string) {
-        return builder;
-      },
-      eq(column: string, value: any) {
-        filtered = filtered.filter((r) => r[column] === value);
-        return builder;
-      },
-      maybeSingle() {
-        return Promise.resolve({ data: filtered[0] || null, error: null });
-      },
-      single() {
-        return Promise.resolve({
-          data: filtered[0] || null,
-          error: filtered[0] ? null : new Error("No rows found"),
-        });
-      },
-      order(column: string, options?: any) {
-        return builder;
-      },
-      limit(n: number) {
-        filtered = filtered.slice(0, n);
-        return builder;
-      },
-      insert(data: any) {
-        const rowsToInsert = Array.isArray(data) ? data : [data];
-        const newRows = rowsToInsert.map((item) => ({
-          id: item.id || "mock-id-" + Math.random().toString(36).substring(2, 11),
-          created_at: new Date().toISOString(),
-          ...item,
-        }));
-        const updated = [...rows, ...newRows];
-        setMockTable(tableName, updated);
-        filtered = [...newRows];
-        return builder;
-      },
-      update(data: any) {
-        const updatedRows = rows.map((r: any) => {
-          const isMatch = filtered.some((f) => f.id === r.id);
-          if (isMatch) {
-            return { ...r, ...data, updated_at: new Date().toISOString() };
-          }
-          return r;
-        });
-        setMockTable(tableName, updatedRows);
-        filtered = filtered.map((f) => ({ ...f, ...data }));
-        return builder;
-      },
-      then(onfulfilled?: (value: any) => any, onrejected?: (reason: any) => any) {
-        return Promise.resolve({ data: filtered, error: null }).then(onfulfilled, onrejected);
-      },
-    };
-
-    return builder;
-  };
-
-  return {
-    auth,
-    from,
-    channel: () => ({ subscribe: () => {} }),
-    removeChannel: () => {},
-  } as any;
-}
-
-export const isSupabaseConnected = (() => {
-  const isServer = typeof window === "undefined";
-  const SUPABASE_URL =
-    (isServer ? process.env.SUPABASE_URL : "") || import.meta.env.VITE_SUPABASE_URL || "";
-  const SUPABASE_PUBLISHABLE_KEY =
-    (isServer ? process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY : "") ||
-    import.meta.env.VITE_SUPABASE_ANON_KEY ||
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    "";
-
-  const isConnected = !!(
-    SUPABASE_URL &&
-    SUPABASE_URL !== "your-supabase-url" &&
-    !SUPABASE_URL.includes("your-project-id") &&
-    SUPABASE_PUBLISHABLE_KEY &&
-    SUPABASE_PUBLISHABLE_KEY !== "your-supabase-anon-key" &&
-    SUPABASE_PUBLISHABLE_KEY !== "your-anon-key" &&
-    !SUPABASE_PUBLISHABLE_KEY.includes("your-")
+function isPlaceholderValue(value: string) {
+  if (!value) return true;
+  return (
+    value === "your-anon-key" ||
+    value === "your-supabase-anon-key" ||
+    value === "your-supabase-url" ||
+    value === "your-supabase-publishable-key" ||
+    value.includes("your-") ||
+    value.includes("example")
   );
-
-  console.log("[Supabase Diagnostic]", {
-    isServer,
-    hasUrl: !!SUPABASE_URL,
-    urlLength: SUPABASE_URL?.length || 0,
-    urlValueStart: SUPABASE_URL ? SUPABASE_URL.substring(0, 15) : "none",
-    hasKey: !!SUPABASE_PUBLISHABLE_KEY,
-    keyLength: SUPABASE_PUBLISHABLE_KEY?.length || 0,
-    isConnected,
-  });
-
-  return isConnected;
-})();
+}
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
 

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
@@ -81,6 +81,7 @@ function buildResumen(d: Partial<WizardData>): string {
 /* ═══════════════════════════ Root component ════════════════════ */
 
 function Diagnostico() {
+  const router = useRouter();
   const [authLoading, setAuthLoading] = useState(true);
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -458,6 +459,10 @@ function Diagnostico() {
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     );
+  }
+
+  if (router.state.location.pathname.startsWith("/diagnostico/resultados")) {
+    return <Outlet />;
   }
 
   const showProgress = step >= 1 && step <= FORM_STEPS;
