@@ -44,7 +44,13 @@ function Login() {
     try {
       const res = await supabase.auth.signInWithPassword({ email, password });
       if (res.error) {
-        setMessage(res.error.message);
+        if (res.error.code === "email_not_confirmed") {
+          setMessage(
+            "Tu cuenta todavía no está confirmada. Revisa tu correo o solicita un nuevo enlace de acceso.",
+          );
+        } else {
+          setMessage(res.error.message);
+        }
       } else if (res.data.session) {
         const userId = res.data.user?.id ?? res.data.session.user?.id;
         if (!userId) {
