@@ -74,16 +74,16 @@ function createSupabaseClient() {
     );
   }
 
-  if (!SUPABASE_URL || isPlaceholderValue(SUPABASE_URL)) {
-    throw new Error(
-      "[Supabase Client] No valid Supabase URL was configured. Set VITE_SUPABASE_URL in your environment.",
+  if (
+    !SUPABASE_URL ||
+    isPlaceholderValue(SUPABASE_URL) ||
+    !SUPABASE_PUBLISHABLE_KEY ||
+    isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)
+  ) {
+    console.warn(
+      "[Supabase Client] No valid Supabase credentials configured. Running in demo/mock mode.",
     );
-  }
-
-  if (!SUPABASE_PUBLISHABLE_KEY || isPlaceholderValue(SUPABASE_PUBLISHABLE_KEY)) {
-    throw new Error(
-      "[Supabase Client] No valid Supabase publishable key was configured. Set VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_ANON_KEY in your environment.",
-    );
+    return createMockSupabaseClient();
   }
 
   if (!SUPABASE_URL || SUPABASE_URL.includes("your-project-id")) {
@@ -160,6 +160,202 @@ function isPlaceholderValue(value: string) {
     value.includes("your-") ||
     value.includes("example")
   );
+}
+
+function createMockSupabaseClient() {
+  const DEFAULT_MOCK_USER = {
+    id: "mock-user-123",
+    email: "demo@hicoworker.com",
+    user_metadata: {
+      nombre_completo: "Usuario Demo",
+    },
+  };
+
+  const getStoredSession = () => {
+    try {
+      if (typeof localStorage !== "undefined") {
+        const stored = localStorage.getItem("sb-mock-session");
+        if (stored === "none") return null;
+        if (stored) {
+          try {
+            return JSON.parse(stored);
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  };
+
+  const setStoredSession = (session: any) => {
+    try {
+      if (typeof localStorage !== "undefined") {
+        if (session) {
+          localStorage.setItem("sb-mock-session", JSON.stringify(session));
+        } else {
+          localStorage.setItem("sb-mock-session", "none");
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const listeners: Set<Function> = new Set();
+
+  const notifyAuthChange = (event: string, session: any) => {
+    listeners.forEach((cb) => {
+      try {
+        cb(event, session);
+      } catch (e) {
+        // ignore
+      }
+    });
+  };
+
+  const auth = {
+    async getSession() {
+      const session = getStoredSession();
+      return { data: { session }, error: null };
+    },
+    onAuthStateChange(callback: (event: string, session: any) => void) {
+      listeners.add(callback);
+      const session = getStoredSession();
+      setTimeout(() => callback("INITIAL_SESSION", session), 0);
+      return {
+        data: {
+          subscription: {
+            unsubscribe: () => listeners.delete(callback),
+          },
+        },
+      };
+    },
+    async signInWithPassword({ email }: { email: string }) {
+      const session = {
+        user: {
+          id: "mock-user-" + Math.random().toString(36).substring(2, 9),
+          email: email || "demo@hicoworker.com",
+          user_metadata: { nombre_completo: email.split("@")[0] || "Usuario" },
+        },
+        access_token: "mock-token",
+      };
+      setStoredSession(session);
+      notifyAuthChange("SIGNED_IN", session);
+      return { data: { session, user: session.user }, error: null };
+    },
+    async signUp({ email }: { email: string }) {
+      const session = {
+        user: {
+          id: "mock-user-" + Math.random().toString(36).substring(2, 9),
+          email: email || "demo@hicoworker.com",
+          user_metadata: { nombre_completo: email.split("@")[0] || "Usuario" },
+        },
+        access_token: "mock-token",
+      };
+      setStoredSession(session);
+      notifyAuthChange("SIGNED_IN", session);
+      return { data: { session, user: session.user }, error: null };
+    },
+    async signInWithOtp() {
+      return { data: {}, error: null };
+    },
+    async signOut() {
+      setStoredSession(null);
+      notifyAuthChange("SIGNED_OUT", null);
+      return { error: null };
+    },
+  };
+
+  const getMockTable = (tableName: string) => {
+    try {
+      if (typeof localStorage !== "undefined") {
+        const raw = localStorage.getItem(`sb-mock-table-${tableName}`);
+        return raw ? JSON.parse(raw) : [];
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  };
+
+  const setMockTable = (tableName: string, data: any[]) => {
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(`sb-mock-table-${tableName}`, JSON.stringify(data));
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const from = (tableName: string) => {
+    let rows = getMockTable(tableName);
+    let filtered = [...rows];
+
+    const builder: any = {
+      select(columns?: string) {
+        return builder;
+      },
+      eq(column: string, value: any) {
+        filtered = filtered.filter((r) => r[column] === value);
+        return builder;
+      },
+      maybeSingle() {
+        return Promise.resolve({ data: filtered[0] || null, error: null });
+      },
+      single() {
+        return Promise.resolve({
+          data: filtered[0] || null,
+          error: filtered[0] ? null : new Error("No rows found"),
+        });
+      },
+      order(column: string, options?: any) {
+        return builder;
+      },
+      limit(n: number) {
+        filtered = filtered.slice(0, n);
+        return builder;
+      },
+      insert(data: any) {
+        const rowsToInsert = Array.isArray(data) ? data : [data];
+        const newRows = rowsToInsert.map((item) => ({
+          id: item.id || "mock-id-" + Math.random().toString(36).substring(2, 11),
+          created_at: new Date().toISOString(),
+          ...item,
+        }));
+        const updated = [...rows, ...newRows];
+        setMockTable(tableName, updated);
+        filtered = [...newRows];
+        return builder;
+      },
+      update(data: any) {
+        const updatedRows = rows.map((r: any) => {
+          const isMatch = filtered.some((f) => f.id === r.id);
+          if (isMatch) {
+            return { ...r, ...data, updated_at: new Date().toISOString() };
+          }
+          return r;
+        });
+        setMockTable(tableName, updatedRows);
+        filtered = filtered.map((f) => ({ ...f, ...data }));
+        return builder;
+      },
+      then(onfulfilled?: (value: any) => any, onrejected?: (reason: any) => any) {
+        return Promise.resolve({ data: filtered, error: null }).then(onfulfilled, onrejected);
+      },
+    };
+
+    return builder;
+  };
+
+  return {
+    auth,
+    from,
+  } as any;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;

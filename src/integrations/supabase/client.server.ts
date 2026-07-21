@@ -63,12 +63,16 @@ function createSupabaseAdminClient() {
   }
 
   if (!SUPABASE_URL || isPlaceholderValue(SUPABASE_URL)) {
-    console.warn("[Supabase Admin] No valid Supabase URL was configured. Falling back to demo/offline server mode.");
+    console.warn(
+      "[Supabase Admin] No valid Supabase URL was configured. Falling back to demo/offline server mode.",
+    );
     return createMockSupabaseAdminClient();
   }
 
   if (!SUPABASE_SERVICE_ROLE_KEY || isPlaceholderValue(SUPABASE_SERVICE_ROLE_KEY)) {
-    console.warn("[Supabase Admin] No valid service role key was configured. Falling back to demo/offline server mode.");
+    console.warn(
+      "[Supabase Admin] No valid service role key was configured. Falling back to demo/offline server mode.",
+    );
     return createMockSupabaseAdminClient();
   }
 

@@ -4,13 +4,19 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
+  useLocation,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SplashScreen } from "@/components/SplashScreen";
+import { DynamicBackground } from "@/components/DynamicBackground";
+import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 
 function NotFoundComponent() {
   return (
@@ -102,6 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
   shellComponent: RootShell,
   component: RootComponent,
+  pendingComponent: GlobalLoadingScreen,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
@@ -122,11 +129,56 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const location = useLocation();
+  const isPending = useRouterState({ select: (s) => s.status === "pending" });
+  const [showSplash, setShowSplash] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    // Show splash screen only on first entry per browser session
+    if (typeof window !== "undefined" && !sessionStorage.getItem("hicoworker_splash_shown")) {
+      setShowSplash(true);
+    }
+  }, []);
+
+  const handleSplashComplete = () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("hicoworker_splash_shown", "true");
+    }
+    setShowSplash(false);
+  };
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Dynamic nodes dark background */}
+      <DynamicBackground />
+
+      {/* Entry Splash Screen */}
+      {mounted && showSplash && (
+        <SplashScreen onComplete={handleSplashComplete} maxDurationMs={1800} />
+      )}
+
+      {/* Global Router Loading Overlay when route loaders or server transitions are pending */}
+      <AnimatePresence mode="wait">
+        {mounted && isPending && !showSplash && (
+          <GlobalLoadingScreen key="global-loading-overlay" fullScreen />
+        )}
+      </AnimatePresence>
+
+      {/* Smooth page transition between routes (180-250ms duration) */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: "easeInOut" }}
+          className="min-h-screen w-full relative z-10"
+        >
+          <Outlet />
+        </motion.div>
+      </AnimatePresence>
     </QueryClientProvider>
   );
 }

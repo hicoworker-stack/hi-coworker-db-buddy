@@ -86,25 +86,29 @@ function Header({ session, loading }: AuthProps) {
           <a href="#ejemplos" className="transition-colors hover:text-foreground">
             Ejemplos
           </a>
-          <a href="#builders" className="transition-colors hover:text-foreground">
+          <Link to="/builders" className="transition-colors hover:text-foreground">
             Builders
-          </a>
+          </Link>
         </nav>
 
         <div className="flex items-center gap-4">
           {!loading && (
             <div className="flex items-center gap-2">
               {session ? (
-                <div className="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1 text-xs text-emerald-400">
+                <Link
+                  to="/dashboard"
+                  className="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-xs text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/30 transition-colors cursor-pointer"
+                  title="Ir a Mi Dashboard"
+                >
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                   </span>
-                  <span className="hidden sm:inline font-medium max-w-[150px] truncate">
+                  <span className="hidden sm:inline font-medium max-w-[160px] truncate">
                     {session.user?.email}
                   </span>
-                  <span className="sm:hidden font-medium">Conectado</span>
-                </div>
+                  <span className="sm:hidden font-medium">Dashboard</span>
+                </Link>
               ) : (
                 <div className="flex items-center gap-2 rounded-full border border-border bg-muted/30 px-3 py-1 text-xs text-muted-foreground">
                   <span className="h-2 w-2 rounded-full bg-muted-foreground/30"></span>
@@ -116,10 +120,13 @@ function Header({ session, loading }: AuthProps) {
 
           {session && (
             <button
-              onClick={() => {
-                supabase.auth.signOut();
+              onClick={async () => {
+                await supabase.auth.signOut();
+                localStorage.removeItem("hi_coworker_local_user_id");
+                localStorage.setItem("sb-mock-session", "none");
+                window.location.assign("/login");
               }}
-              className="inline-flex h-9 items-center rounded-full border border-border bg-transparent px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="inline-flex h-9 items-center rounded-full border border-border bg-transparent px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
             >
               Cerrar Sesión
             </button>
@@ -129,7 +136,7 @@ function Header({ session, loading }: AuthProps) {
             to={session ? "/diagnostico" : "/login"}
             className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
           >
-            {session ? "Ir al Diagnóstico" : "Iniciar Sesión"}
+            {session ? "Nuevo Diagnóstico" : "Iniciar Sesión"}
           </Link>
         </div>
       </div>
@@ -173,17 +180,38 @@ function Hero({ session, loading }: AuthProps) {
           Cuéntanos qué te frena. En minutos recibirás un diagnóstico con IA y una hoja de ruta
           clara para avanzar.
         </p>
-        <div className="mt-9 flex justify-center">
-          <Link
-            to={session ? "/diagnostico" : "/login"}
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_10px_40px_-10px_oklch(0.65_0.19_265/0.6)] transition-all hover:translate-y-[-1px] hover:opacity-95"
-          >
-            {session ? "Empezar diagnóstico" : "Iniciar Sesión para Empezar"}
-            <ArrowRight
-              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+          {session ? (
+            <>
+              <Link
+                to="/dashboard"
+                className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_10px_40px_-10px_oklch(0.65_0.19_265/0.6)] transition-all hover:translate-y-[-1px] hover:opacity-95"
+              >
+                Ir a Mi Dashboard
+                <ArrowRight
+                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+              <Link
+                to="/diagnostico"
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              >
+                Hacer un Diagnóstico
+              </Link>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              className="group inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_10px_40px_-10px_oklch(0.65_0.19_265/0.6)] transition-all hover:translate-y-[-1px] hover:opacity-95"
+            >
+              Iniciar Sesión para Empezar
+              <ArrowRight
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
+          )}
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
           {loading ? (
@@ -314,7 +342,7 @@ function Builders({ session, loading }: AuthProps) {
             </p>
           </div>
           <Link
-            to={session ? "/diagnostico" : "/login"}
+            to="/builders"
             className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-full border border-border bg-transparent px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary md:self-auto"
           >
             Quiero ser Builder

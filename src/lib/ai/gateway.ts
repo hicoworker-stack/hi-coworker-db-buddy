@@ -19,6 +19,7 @@ import type {
   ProviderName,
 } from "./types";
 import { createProvider } from "./providers";
+import { createDefaultSchema } from "./schema/defaults";
 
 /** Reads the active provider from the Vite env variable. */
 function resolveProviderName(): ProviderName {
@@ -47,11 +48,29 @@ export class AIGateway {
   }
 
   /**
-   * Routes the input to the active provider.
-   * In the future, add retry logic, circuit breakers, and caching here.
+   * Routes the input to the active provider with a strict safety timeout.
    */
   async route(input: DiagnosticInput): Promise<AIProviderResponse> {
-    return this.provider.analyze(input);
+    const timeoutPromise = new Promise<AIProviderResponse>((resolve) => {
+      setTimeout(() => {
+        console.warn(
+          `[AIGateway] Provider "${this.provider.name}" timed out after ${this.timeoutMs}ms; using fallback.`,
+        );
+        resolve({
+          status: "error",
+          provider: this.provider.name,
+          schema: createDefaultSchema(this.provider.name, {
+            summary:
+              "El análisis tardó más de lo esperado. Tu diagnóstico fue guardado y puedes consultarlo en cualquier momento.",
+            priority: "Media",
+          }),
+          durationMs: this.timeoutMs,
+          error: "Timeout de respuesta de IA",
+        });
+      }, this.timeoutMs);
+    });
+
+    return Promise.race([this.provider.analyze(input), timeoutPromise]);
   }
 
   /** Exposes the active provider name for logging / UI display. */

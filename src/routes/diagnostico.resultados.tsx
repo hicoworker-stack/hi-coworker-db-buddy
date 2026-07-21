@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
+import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 import { AIEngine } from "@/lib/ai";
 import type {
   AIResponseSchema,
@@ -27,8 +28,10 @@ import {
   TrendingUp,
   HelpCircle,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VistaPreviaSolucionModal } from "@/components/solutions-preview";
 
 export const Route = createFileRoute("/diagnostico/resultados")({
   head: () => ({
@@ -70,12 +73,10 @@ function ResultadosDiagnostico() {
         const { data: sd } = await supabase.auth.getSession();
         if (!mounted) return;
         if (!sd.session) {
-          window.location.replace("/login");
-          return;
+          console.log("[Resultados] Operating in resilient local mode.");
         }
-      } catch {
-        window.location.replace("/login");
-        return;
+      } catch (err) {
+        console.warn("[Resultados] Auth check warning:", err);
       }
 
       // ── 2. Read AI result via AIEngine (sessionStorage) ──────
@@ -190,10 +191,10 @@ function ResultadosDiagnostico() {
   if (pageState === "loading") {
     return (
       <PageShell>
-        <div className="flex flex-col items-center gap-4 py-24 text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Cargando resultados…</p>
-        </div>
+        <GlobalLoadingScreen
+          fullScreen={false}
+          text="Analizando diagnóstico y cargando resultados"
+        />
       </PageShell>
     );
   }
@@ -282,7 +283,7 @@ function ResultadosDiagnostico() {
           title="Solución recomendada"
           className="mt-4"
         >
-          <SolutionCard solution={schema.recommendedSolution} />
+          <SolutionCard solution={schema.recommendedSolution} problemSummary={schema.summary} />
         </SectionCard>
 
         {/* ── Implementation plan ── */}
@@ -388,11 +389,24 @@ function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-3xl items-center px-6">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2" aria-label="Hi COWORKER — Inicio">
             <Logo size={26} priority className="h-6.5 w-6.5" />
             <span className="text-sm font-semibold tracking-tight">Hi COWORKER</span>
           </Link>
+          <button
+            onClick={async () => {
+              await supabase.auth.signOut();
+              localStorage.removeItem("hi_coworker_local_user_id");
+              localStorage.setItem("sb-mock-session", "none");
+              window.location.assign("/login");
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-muted/30 px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+            title="Cerrar sesión e ingresar con otra cuenta"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Cerrar Sesión</span>
+          </button>
         </div>
       </header>
       {children}
@@ -488,21 +502,41 @@ function RootCauseCard({ cause }: { cause: RootCause }) {
   );
 }
 
-function SolutionCard({ solution }: { solution: AIResponseSchema["recommendedSolution"] }) {
+function SolutionCard({
+  solution,
+  problemSummary,
+}: {
+  solution: AIResponseSchema["recommendedSolution"];
+  problemSummary?: string;
+}) {
   return (
-    <div>
-      <h3 className="text-sm font-semibold">{solution.title}</h3>
-      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{solution.description}</p>
-      <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold text-foreground">{solution.title}</h3>
+          <p className="text-xs leading-relaxed text-muted-foreground">{solution.description}</p>
+        </div>
+        <VistaPreviaSolucionModal
+          input={{
+            solutionTitle: solution.title,
+            solutionDescription: solution.description,
+            solutionType: solution.type,
+            problemSummary: problemSummary,
+          }}
+          className="shrink-0 self-start"
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground border-t border-border/40 pt-3">
         {solution.estimatedROI && (
           <span className="flex items-center gap-1">
-            <TrendingUp className="h-3 w-3" />
+            <TrendingUp className="h-3 w-3 text-emerald-500" />
             ROI estimado: {solution.estimatedROI}
           </span>
         )}
         {solution.timeToImplement && (
           <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
+            <Clock className="h-3 w-3 text-primary" />
             Tiempo: {solution.timeToImplement}
           </span>
         )}

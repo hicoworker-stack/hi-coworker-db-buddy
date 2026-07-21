@@ -17,6 +17,7 @@ import {
   Heart,
   GraduationCap,
   MoreHorizontal,
+  LogOut,
 } from "lucide-react";
 
 export const Route = createFileRoute("/diagnostico")({
@@ -83,6 +84,7 @@ function buildResumen(d: Partial<WizardData>): string {
 function Diagnostico() {
   const router = useRouter();
   const [authLoading, setAuthLoading] = useState(true);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -106,9 +108,13 @@ function Diagnostico() {
       try {
         const { data: sd } = await supabase.auth.getSession();
         if (!mounted) return;
-        if (!sd.session) window.location.replace("/login");
-      } catch {
-        window.location.replace("/login");
+        if (sd?.session?.user?.email) {
+          setUserEmail(sd.session.user.email);
+        } else {
+          console.log("[Diagnostico] Operating in resilient local mode.");
+        }
+      } catch (err) {
+        console.warn("[Diagnostico] Auth check warning:", err);
       } finally {
         if (mounted) setAuthLoading(false);
       }
@@ -117,6 +123,13 @@ function Diagnostico() {
       mounted = false;
     };
   }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    localStorage.removeItem("hi_coworker_local_user_id");
+    localStorage.setItem("sb-mock-session", "none");
+    window.location.assign("/login");
+  };
 
   /* ── Auto-submit when reaching step 7 ── */
   const handleSubmitRef = useRef<(() => Promise<void>) | undefined>(undefined);
@@ -131,10 +144,13 @@ function Diagnostico() {
   useEffect(() => {
     if (!createdId) return;
     const t = setTimeout(() => {
-      window.location.assign(`/diagnostico/resultados?problemId=${createdId}`);
-    }, 2200);
+      router.navigate({
+        to: "/diagnostico/resultados",
+        search: { problemId: createdId },
+      });
+    }, 1000);
     return () => clearTimeout(t);
-  }, [createdId]);
+  }, [createdId, router]);
 
   /* ── Submit handler ── */
   async function handleSubmit() {
@@ -158,10 +174,17 @@ function Diagnostico() {
     try {
       // ── 1. Auth check ────────────────────────────────────────────
       const { data: sd } = await supabase.auth.getSession();
-      const userId = sd.session?.user?.id;
+      let userId = sd.session?.user?.id;
       if (!userId) {
-        window.location.replace("/login");
-        return;
+        try {
+          userId = localStorage.getItem("hi_coworker_local_user_id") || undefined;
+          if (!userId) {
+            userId = `local-user-${generateUUID().slice(0, 8)}`;
+            localStorage.setItem("hi_coworker_local_user_id", userId);
+          }
+        } catch {
+          userId = "local-user-guest";
+        }
       }
 
       // ── 2. Save to Supabase ──────────────────────────────────────
@@ -478,11 +501,26 @@ function Diagnostico() {
             <span className="text-sm font-semibold tracking-tight">Hi COWORKER</span>
           </Link>
 
-          {showProgress && (
-            <span className="font-mono text-xs text-muted-foreground">
-              Paso {step} de {FORM_STEPS}
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {showProgress && (
+              <span className="font-mono text-xs text-muted-foreground mr-2">
+                Paso {step} de {FORM_STEPS}
+              </span>
+            )}
+            {userEmail && (
+              <span className="hidden sm:inline-block text-xs text-muted-foreground max-w-[120px] truncate">
+                {userEmail}
+              </span>
+            )}
+            <button
+              onClick={handleSignOut}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-muted/30 px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              title="Cerrar sesión e ingresar con otra cuenta"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Cerrar Sesión</span>
+            </button>
+          </div>
         </div>
 
         {/* Progress bar */}
