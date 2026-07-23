@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Logo } from "@/components/Logo";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 import { supabase } from "@/integrations/supabase/client";
-import { evaluateBuilderFn, BuilderEvaluationResult } from "@/lib/server-fns";
+import { evaluateBuilderFn, type BuilderEvaluationResult } from "@/lib/server-fns";
 import {
   Sparkles,
   ArrowRight,

@@ -2,18 +2,17 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 
 const DEFAULT_PHRASES = [
-  "Impulsa tu negocio con Inteligencia Artificial.",
-  "Automatiza tareas. Multiplica resultados.",
-  "Creamos soluciones inteligentes para empresas innovadoras.",
-  "Convierte tus ideas en herramientas impulsadas por IA.",
-  "Evoluciona tu negocio con tecnología que trabaja por ti.",
-  "Desarrollamos software con IA para acelerar tu crecimiento.",
+  "Impulsa tu negocio con IA.",
+  "Automatiza tareas, multiplica ventas.",
+  "Soluciones inteligentes para tu empresa.",
+  "Convierte tus ideas en software con IA.",
+  "Tecnología que acelera tu crecimiento.",
 ];
 
 interface TypewriterHeadingProps {
   phrases?: string[];
-  typingSpeed?: number; // ms per char (default 45)
-  deletingSpeed?: number; // ms per char (default 25)
+  typingSpeed?: number; // ms per char (default 90)
+  deletingSpeed?: number; // ms per char (default 50)
   pauseEnd?: number; // ms pause after completed phrase (default 2000)
   pauseStart?: number; // ms pause before typing new phrase (default 500)
   className?: string;
@@ -21,8 +20,8 @@ interface TypewriterHeadingProps {
 
 export function TypewriterHeading({
   phrases = DEFAULT_PHRASES,
-  typingSpeed = 45,
-  deletingSpeed = 25,
+  typingSpeed = 90,
+  deletingSpeed = 50,
   pauseEnd = 2000,
   pauseStart = 500,
   className = "",
@@ -78,13 +77,13 @@ export function TypewriterHeading({
 
   return (
     <h1
-      className={`max-w-[520px] text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl leading-[1.12] mb-6 sm:mb-8 min-h-[4.2em] sm:min-h-[3.6em] md:min-h-[3.4em] flex flex-col justify-start text-foreground ${className}`}
+      className={`max-w-[480px] text-2xl xs:text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl leading-[1.18] sm:leading-[1.12] mb-3 sm:mb-6 min-h-[2.4em] sm:min-h-[3.2em] flex flex-col justify-start text-foreground text-left line-clamp-2 sm:line-clamp-none ${className}`}
     >
       <span className="inline">
         {displayedText}
         <motion.span
           animate={{ opacity: [1, 0, 1] }}
-          transition={{ repeat: Infinity, duration: 0.85, ease: "easeInOut" }}
+          transition={{ repeat: Infinity, duration: 1.7, ease: "easeInOut" }}
           className="inline-block text-primary ml-1 select-none font-light"
           aria-hidden="true"
         >

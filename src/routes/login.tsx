@@ -1,9 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FormEvent, useEffect, useState } from "react";
+import React, { type FormEvent, useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
+import { GoogleAuthButton } from "@/components/GoogleAuthButton";
+
+interface LoginSearch {
+  role?: string;
+  redirect?: string;
+}
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    role: typeof search.role === "string" ? search.role : undefined,
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Iniciar sesión — Hi COWORKER" },
@@ -20,13 +30,9 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const searchParams =
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search)
-      : new URLSearchParams();
-  const isBuilderRole = searchParams.get("role") === "builder";
-  const redirectUrl =
-    searchParams.get("redirect") || (isBuilderRole ? "/builder/dashboard" : "/dashboard");
+  const search = Route.useSearch();
+  const isBuilderRole = search.role === "builder";
+  const redirectUrl = search.redirect || (isBuilderRole ? "/builder/onboarding" : "/dashboard");
 
   useEffect(() => {
     let mounted = true;
@@ -86,7 +92,7 @@ function Login() {
     }
   }
 
-  async function handleSignUp(e: React.FormEvent) {
+  async function handleSignUp(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
@@ -118,7 +124,7 @@ function Login() {
     }
   }
 
-  async function handleRecover(e: React.FormEvent) {
+  async function handleRecover(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
@@ -146,11 +152,35 @@ function Login() {
       </header>
 
       <main className="flex min-h-[70vh] items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-border/70 bg-card/40 p-8">
-          <h1 className="text-2xl font-semibold">Inicia sesión</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Accede a tu cuenta para continuar.</p>
+        <div className="w-full max-w-md rounded-2xl border border-border/70 bg-card/40 p-8 shadow-xs">
+          <h1 className="text-2xl font-semibold">Inicia sesión o regístrate</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Accede a tu cuenta de Hi COWORKER para continuar.
+          </p>
 
-          <form className="mt-6 grid gap-3" onSubmit={handleSignIn}>
+          {/* Primary Action: Official Google GIS Auth */}
+          <div className="mt-6">
+            <GoogleAuthButton
+              redirectUrl={redirectUrl}
+              role={isBuilderRole ? "builder" : "mype"}
+              onError={(err) => setMessage(err)}
+            />
+          </div>
+
+          {/* Visual Separator */}
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border/60" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2.5 text-muted-foreground font-medium">
+                o continuar con
+              </span>
+            </div>
+          </div>
+
+          {/* Secondary Option: Email & Password */}
+          <form className="grid gap-3" onSubmit={handleSignIn}>
             <label className="text-sm">
               <span className="sr-only">Correo electrónico</span>
               <input
@@ -159,7 +189,7 @@ function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tunombre@empresa.com"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                 aria-label="Correo electrónico"
               />
             </label>
@@ -172,15 +202,15 @@ function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Contraseña"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                 aria-label="Contraseña"
               />
             </label>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 mt-1">
               <button
                 type="submit"
-                className="inline-flex h-10 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
+                className="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 cursor-pointer"
                 disabled={loading}
               >
                 {loading ? "Procesando…" : "Iniciar sesión"}
@@ -189,18 +219,18 @@ function Login() {
               <button
                 type="button"
                 onClick={handleSignUp}
-                className="inline-flex h-10 items-center rounded-full border border-border bg-transparent px-4 text-sm font-medium text-foreground"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-transparent px-4 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
                 disabled={loading}
               >
                 Crear cuenta
               </button>
             </div>
 
-            <div className="mt-2 flex justify-end">
+            <div className="mt-1 flex justify-end">
               <button
                 type="button"
                 onClick={handleRecover}
-                className="text-sm text-muted-foreground hover:text-foreground"
+                className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                 disabled={loading}
               >
                 ¿Olvidaste tu contraseña?
@@ -213,6 +243,19 @@ function Login() {
               {message}
             </p>
           ) : null}
+
+          {/* Subtext required by prompt */}
+          <p className="mt-6 text-center text-xs text-muted-foreground leading-relaxed">
+            Al continuar aceptas nuestros{" "}
+            <a href="#" className="underline hover:text-foreground transition-colors">
+              Términos
+            </a>{" "}
+            y{" "}
+            <a href="#" className="underline hover:text-foreground transition-colors">
+              Política de Privacidad
+            </a>
+            .
+          </p>
         </div>
       </main>
     </div>

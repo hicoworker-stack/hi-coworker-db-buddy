@@ -13,28 +13,28 @@ const DEFAULT_LOGOS: LogoItem[] = [
     id: "uncp",
     name: "UNCP",
     alt: "UNCP - Universidad Nacional del Centro del Perú",
-    src: "/logos/uncp.png",
+    src: "/logos/uncp.svg",
     darkBg: true,
   },
   {
     id: "senaju",
     name: "SENAJU",
     alt: "SENAJU - Secretaría Nacional de la Juventud",
-    src: "/logos/senaju.png",
+    src: "/logos/senaju.svg",
     darkBg: true,
   },
   {
     id: "mtpe",
     name: "MTPE",
     alt: "MTPE - Ministerio de Trabajo y Promoción del Empleo",
-    src: "/logos/mtpe.png",
+    src: "/logos/mtpe.svg",
     darkBg: false,
   },
   {
     id: "minedu",
     name: "MINEDU",
     alt: "MINEDU - Ministerio de Educación",
-    src: "/logos/minedu.png",
+    src: "/logos/minedu.svg",
     darkBg: false,
   },
 ];
@@ -49,22 +49,9 @@ export function InstitutionalLogosSection() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed) && parsed.length === 4) {
           setLogos(parsed);
           return;
-        }
-      }
-      // Check old key if user had uploaded custom logos before
-      const oldSaved = localStorage.getItem("custom_institutional_logos_v1");
-      if (oldSaved) {
-        const parsed = JSON.parse(oldSaved);
-        if (Array.isArray(parsed) && parsed.length >= 4) {
-          const swapped = [...parsed];
-          const temp = swapped[0];
-          swapped[0] = swapped[3];
-          swapped[3] = temp;
-          setLogos(swapped);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(swapped));
         }
       }
     } catch (e) {
@@ -79,19 +66,19 @@ export function InstitutionalLogosSection() {
         joven en el Perú.
       </p>
 
-      {/* Grid of Logos */}
+      {/* Permanent Grid of Institutional SVG Logos */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
         {logos.map((item) => (
           <div
             key={item.id}
             className={`flex h-20 items-center justify-center rounded-xl border border-border/60 ${
               item.darkBg ? "bg-slate-950 dark:bg-slate-950" : "bg-white dark:bg-slate-950"
-            } p-2.5 hover:border-primary/50 transition-all shadow-xs group overflow-hidden relative`}
+            } p-3 hover:border-primary/50 transition-all shadow-xs overflow-hidden`}
           >
             <img
               src={item.src}
               alt={item.alt}
-              className="h-full w-auto max-w-full object-contain transition-all group-hover:scale-105"
+              className="h-full w-auto max-w-full object-contain transition-transform hover:scale-105"
             />
           </div>
         ))}

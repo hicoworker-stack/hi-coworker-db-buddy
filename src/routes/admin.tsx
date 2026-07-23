@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
-import { updateBuilderStatusFn, BuilderEvaluationResult } from "@/lib/server-fns";
+import { updateBuilderStatusFn, type BuilderEvaluationResult } from "@/lib/server-fns";
 import {
   ShieldCheck,
   CheckCircle2,

@@ -47,7 +47,7 @@ export function HeroShowcase() {
 
   return (
     <div
-      className="lg:col-span-7 xl:col-span-7 relative mt-8 lg:mt-0 w-full lg:translate-x-3 xl:translate-x-6 justify-self-end"
+      className="lg:col-span-7 xl:col-span-7 relative mt-6 lg:mt-0 w-full lg:translate-x-3 xl:translate-x-6 justify-self-end"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -65,14 +65,14 @@ export function HeroShowcase() {
       <motion.div
         animate={{ y: [0, -6, 0] }}
         transition={{ duration: 7, ease: "easeInOut", repeat: Infinity }}
-        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-card/95 p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-[0_30px_75px_-15px_rgba(0,0,0,0.7)] shadow-sky-500/10 backdrop-blur-xl flex flex-col justify-between min-h-[510px] sm:min-h-[530px] lg:min-h-[560px]"
+        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-card/95 p-4 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-[0_30px_75px_-15px_rgba(0,0,0,0.7)] shadow-sky-500/10 backdrop-blur-xl flex flex-col justify-between min-h-[460px] sm:min-h-[530px] lg:min-h-[560px]"
       >
         {/* Top Solution Tabs / Selector */}
         <div className="flex items-center justify-between border-b border-border/60 pb-3 mb-4 gap-1">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/40 border border-border/50 text-xs w-full justify-between">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 p-1 rounded-xl bg-muted/40 border border-border/50 text-xs w-full">
             <button
               onClick={() => handleSelect(0)}
-              className={`flex-1 py-1.5 px-1 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
                 activeIndex === 0
                   ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-background/50"
@@ -84,7 +84,7 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(1)}
-              className={`flex-1 py-1.5 px-1 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
                 activeIndex === 1
                   ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-background/50"
@@ -96,7 +96,7 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(2)}
-              className={`flex-1 py-1.5 px-1 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
                 activeIndex === 2
                   ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-background/50"
@@ -108,14 +108,14 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(3)}
-              className={`flex-1 py-1.5 px-1 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
                 activeIndex === 3
                   ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-background/50"
               }`}
             >
               <Share2 className="h-3.5 w-3.5 text-purple-400 shrink-0" />
-              <span className="truncate">Ventas por Redes</span>
+              <span className="truncate">Ventas Redes</span>
             </button>
           </div>
         </div>
