@@ -188,7 +188,7 @@ function DashboardPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen bg-transparent text-foreground flex flex-col">
       {/* ── Top Header ── */}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
@@ -260,7 +260,7 @@ function DashboardPage() {
               </h1>
               <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
                 Gestiona tus diagnósticos con Inteligencia Artificial, monitorea la automatización
-                de tus procesos y conecta con Builders expertos.
+                de tus procesos y conecta con nuestros expertos.
               </p>
             </div>
 
@@ -307,7 +307,7 @@ function DashboardPage() {
             </div>
             <div className="text-2xl font-bold">{solicitudes.length}</div>
             <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3 w-3 text-amber-500" /> En seguimiento con Builder
+              <Clock className="h-3 w-3 text-amber-500" /> En seguimiento con Experto
             </p>
           </div>
 
@@ -485,7 +485,7 @@ function DashboardPage() {
                 ¿Necesitas una solución a medida?
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Nuestros Builders crean software, automatizaciones e IA adaptadas al 100% a tu
+                Nuestros expertos crean software, automatizaciones e IA adaptadas al 100% a tu
                 negocio.
               </p>
               <Link

@@ -4,7 +4,76 @@
 // Use this for admin operations in server functions and server routes only.
 // For user-authenticated queries (with RLS), use the auth middleware instead.
 import { createClient } from "@supabase/supabase-js";
+import { getRequest } from "@tanstack/react-start/server";
 import type { Database } from "./types";
+
+/**
+ * Extracts authenticated user identity directly from the HTTP request JWT token.
+ * Only callable in server-side context via client.server.ts.
+ */
+export async function getAuthenticatedUser(): Promise<{
+  user: { id: string; email?: string } | null;
+  error?: string;
+  statusCode?: 401 | 403;
+}> {
+  try {
+    const request = getRequest();
+    if (!request?.headers) {
+      return {
+        user: null,
+        error: "401 Unauthorized: No hay cabeceras HTTP disponibles en la solicitud del servidor.",
+        statusCode: 401,
+      };
+    }
+
+    const authHeader =
+      request.headers.get("authorization") || request.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return {
+        user: null,
+        error: "401 Unauthorized: Cabecera Authorization Bearer no proporcionada o formato inválido.",
+        statusCode: 401,
+      };
+    }
+
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    if (!token) {
+      return {
+        user: null,
+        error: "401 Unauthorized: Token JWT de sesión vacío.",
+        statusCode: 401,
+      };
+    }
+
+    if (!hasValidServiceRoleKey()) {
+      return {
+        user: { id: "mock-authenticated-user-id" },
+      };
+    }
+
+    const { data, error } = await supabaseAdmin.auth.getUser(token);
+    if (error || !data?.user) {
+      return {
+        user: null,
+        error: `401 Unauthorized: Token JWT inválido o sesión expirada (${error?.message || "Fallo de autenticación"}).`,
+        statusCode: 401,
+      };
+    }
+
+    return {
+      user: {
+        id: data.user.id,
+        email: data.user.email,
+      },
+    };
+  } catch (err: unknown) {
+    return {
+      user: null,
+      error: `401 Unauthorized: Error al validar token de sesión: ${err instanceof Error ? err.message : String(err)}.`,
+      statusCode: 401,
+    };
+  }
+}
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
@@ -33,6 +102,40 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
   };
 }
 
+export function hasValidServiceRoleKey(): boolean {
+  const readEnvValue = (...values: Array<string | undefined>) => {
+    for (const value of values) {
+      if (typeof value === "string" && value.trim()) return value.trim();
+    }
+    return "";
+  };
+
+  const serviceKey = readEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  if (!serviceKey) return false;
+
+  const isPlaceholder = (val: string) =>
+    val === "your-service-role-key" ||
+    val === "your-supabase-url" ||
+    val === "your-project-id" ||
+    val.includes("your-") ||
+    val.includes("example");
+
+  if (isPlaceholder(serviceKey)) return false;
+
+  const pubKey = readEnvValue(
+    process.env.SUPABASE_ANON_KEY,
+    process.env.SUPABASE_PUBLISHABLE_KEY,
+    process.env.VITE_SUPABASE_ANON_KEY,
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  );
+
+  if (pubKey && serviceKey === pubKey) {
+    return false;
+  }
+
+  return true;
+}
+
 function createSupabaseAdminClient() {
   const readEnvValue = (...values: Array<string | undefined>) => {
     for (const value of values) {
@@ -55,11 +158,12 @@ function createSupabaseAdminClient() {
     );
   };
 
-  if (!SUPABASE_SERVICE_ROLE_KEY || isPlaceholderValue(SUPABASE_SERVICE_ROLE_KEY)) {
-    SUPABASE_SERVICE_ROLE_KEY = readEnvValue(
-      process.env.SUPABASE_PUBLISHABLE_KEY,
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  // Strictly enforce SUPABASE_SERVICE_ROLE_KEY validation without fallback to publishable key
+  if (!hasValidServiceRoleKey()) {
+    console.warn(
+      "[Supabase Admin] No valid SUPABASE_SERVICE_ROLE_KEY configured. Admin operations will fallback to demo/mock server mode.",
     );
+    return createMockSupabaseAdminClient();
   }
 
   if (!SUPABASE_URL || isPlaceholderValue(SUPABASE_URL)) {

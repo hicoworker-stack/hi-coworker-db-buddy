@@ -19,11 +19,7 @@ export interface SolicitudData {
   responsable?: string;
 }
 
-export function getProjectStatusDetails(
-  estado: string,
-  creadoEn?: string,
-  fechaLimite?: string | null,
-) {
+function getProjectStatusDetails(estado: string, creadoEn?: string, fechaLimite?: string | null) {
   const normalized = (estado || "recibido").toLowerCase().replace(/ /g, "_");
 
   let progress = 20;

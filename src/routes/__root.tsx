@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => {
     const title = "Hi COWORKER";
     const description =
-      "Plataforma que transforma problemas reales de pequeñas empresas en soluciones tecnológicas mediante Inteligencia Artificial y una comunidad de Builders.";
+      "Plataforma que transforma problemas reales de pequeñas empresas en soluciones tecnológicas mediante Inteligencia Artificial y una comunidad de Expertos.";
     return {
       meta: [
         { charSet: "utf-8" },

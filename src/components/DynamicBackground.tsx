@@ -5,8 +5,11 @@ interface NodeParticle {
   y: number;
   vx: number;
   vy: number;
-  radius: number;
+  baseRadius: number;
   alpha: number;
+  // Tech color theme: 'blue' (#3b82f6) or 'magenta' (#d946ef)
+  techColor: "blue" | "magenta";
+  flashIntensity: number; // 0 to 1, decays rapidly when triggered by cursor
 }
 
 export function DynamicBackground() {
@@ -19,48 +22,111 @@ export function DynamicBackground() {
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     let animationFrameId: number;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
 
-    // Keep particle count low (18-24) for zero performance impact
-    const particleCount = Math.min(Math.floor((width * height) / 45000), 22);
-    const particles: NodeParticle[] = [];
-
-    for (let i = 0; i < Math.max(particleCount, 12); i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.3, // slow drift
-        vy: (Math.random() - 0.5) * 0.3,
-        radius: Math.random() * 1.5 + 1, // small subtle digital nodes
-        alpha: Math.random() * 0.35 + 0.15,
-      });
-    }
-
-    const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+    // Track cursor position globally across the viewport
+    const mouse = {
+      x: -1000,
+      y: -1000,
+      active: false,
     };
 
-    window.addEventListener("resize", handleResize);
+    let mouseTimeout: ReturnType<typeof setTimeout> | null = null;
 
-    const render = () => {
+    const handleMouseMove = (e: MouseEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+
+      if (mouseTimeout) clearTimeout(mouseTimeout);
+      mouseTimeout = setTimeout(() => {
+        mouse.active = false;
+      }, 1500);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+
+    let particles: NodeParticle[] = [];
+
+    const initCanvas = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      ctx.scale(dpr, dpr);
+
+      // Optimal density for intelligent network nodes: 1 particle per 22,000 px^2 (between 35 and 80 nodes)
+      const count = Math.min(Math.max(Math.floor((width * height) / 22000), 35), 80);
+      particles = [];
+
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.35, // extremely slow organic drift
+          vy: (Math.random() - 0.5) * 0.35,
+          baseRadius: Math.random() * 0.8 + 1.2, // crisp digital node size (1.2px - 2.0px)
+          alpha: Math.random() * 0.25 + 0.25, // crisp base opacity (0.25 - 0.50)
+          techColor: Math.random() > 0.45 ? "blue" : "magenta",
+          flashIntensity: 0,
+        });
+      }
+    };
+
+    initCanvas();
+
+    const handleResize = () => {
+      initCanvas();
+    };
+
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    // Handle Page Visibility API to suspend loop on inactive tab
+    let isTabVisible = true;
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible && !prefersReducedMotion) {
+        lastTime = performance.now();
+        animationFrameId = requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    let lastTime = performance.now();
+
+    const render = (time: number) => {
+      if (!isTabVisible) return;
+
+      const delta = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+
       ctx.clearRect(0, 0, width, height);
 
-      // Draw faint connections between nearby nodes
-      const maxDistance = 140;
+      const proximityRadius = 120; // Cursor interaction zone
+      const maxDistance = 130; // Neural connection range
+
+      // Draw faint interconnecting network lines between adjacent nodes
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+          const distSq = dx * dx + dy * dy;
 
-          if (dist < maxDistance) {
+          if (distSq < maxDistance * maxDistance) {
+            const dist = Math.sqrt(distSq);
             const lineAlpha = (1 - dist / maxDistance) * 0.12;
-            ctx.strokeStyle = `rgba(99, 102, 241, ${lineAlpha})`;
-            ctx.lineWidth = 0.75;
+            ctx.strokeStyle = `rgba(148, 163, 184, ${lineAlpha})`;
+            ctx.lineWidth = 0.6;
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
@@ -69,57 +135,100 @@ export function DynamicBackground() {
         }
       }
 
-      // Draw & update nodes
+      // Update & render digital network nodes
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
-        // Movement
-        p.x += p.vx;
-        p.y += p.vy;
+        if (!prefersReducedMotion) {
+          // Slow organic movement
+          p.x += p.vx * (delta * 60);
+          p.y += p.vy * (delta * 60);
 
-        // Bounce gently off boundaries
-        if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
+          // Wrap gently around viewport boundaries
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+          if (p.y < -10) p.y = height + 10;
+          if (p.y > height + 10) p.y = -10;
+        }
 
-        // Draw digital node
-        ctx.fillStyle = `rgba(147, 197, 253, ${p.alpha})`;
+        // Check cursor proximity
+        if (mouse.active) {
+          const mdx = p.x - mouse.x;
+          const mdy = p.y - mouse.y;
+          const mDistSq = mdx * mdx + mdy * mdy;
+
+          if (mDistSq < proximityRadius * proximityRadius) {
+            p.flashIntensity = Math.min(p.flashIntensity + 0.2, 0.7);
+          }
+        }
+
+        // Rapid decay of flash intensity (short duration pulse, no long trails)
+        if (p.flashIntensity > 0) {
+          p.flashIntensity = Math.max(0, p.flashIntensity - delta * 4.0);
+        }
+
+        const isBlue = p.techColor === "blue";
+        const currentAlpha = Math.min(p.alpha + p.flashIntensity * 0.3, 0.65);
+
+        // Draw soft glow aura when triggered (reduced brightness / 40% more transparency)
+        if (p.flashIntensity > 0.05) {
+          const glowRadius = p.baseRadius + p.flashIntensity * 5;
+          const glowColor = isBlue
+            ? `rgba(59, 130, 246, ${p.flashIntensity * 0.25})`
+            : `rgba(217, 70, 239, ${p.flashIntensity * 0.25})`;
+
+          ctx.fillStyle = glowColor;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, glowRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Draw central particle node
+        const coreColor =
+          p.flashIntensity > 0.1
+            ? isBlue
+              ? `rgba(96, 165, 250, ${currentAlpha})`
+              : `rgba(240, 171, 252, ${currentAlpha})`
+            : `rgba(186, 198, 218, ${p.alpha})`;
+
+        ctx.fillStyle = coreColor;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Subtle glow core
-        ctx.fillStyle = `rgba(99, 102, 241, ${p.alpha * 0.5})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius * 2, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.baseRadius + p.flashIntensity * 0.6, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (!prefersReducedMotion && isTabVisible) {
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
 
-    render();
+    if (prefersReducedMotion) {
+      render(performance.now());
+    } else {
+      animationFrameId = requestAnimationFrame(render);
+    }
 
     return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (mouseTimeout) clearTimeout(mouseTimeout);
       cancelAnimationFrame(animationFrameId);
     };
   }, []);
 
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#050505]"
-    >
-      {/* Radial dark gradient for depth */}
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050505]">
+      {/* Radial ambient glow vignette */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 80% 60% at 50% -10%, rgba(30, 41, 59, 0.4) 0%, rgba(12, 14, 22, 0.8) 50%, #050505 100%)",
+            "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30, 41, 59, 0.45) 0%, rgba(10, 12, 18, 0.8) 65%, #050505 100%)",
         }}
       />
-      {/* Dynamic node canvas */}
-      <canvas ref={canvasRef} className="block h-full w-full opacity-70" />
+      {/* Interactive network canvas */}
+      <canvas ref={canvasRef} className="block h-full w-full opacity-90" />
     </div>
   );
 }

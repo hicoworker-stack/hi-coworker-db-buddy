@@ -316,7 +316,7 @@ function BuilderDashboardPage() {
   // Not logged in UI
   if (!session) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col justify-center items-center p-6">
+      <div className="min-h-screen bg-transparent text-foreground flex flex-col justify-center items-center p-6">
         <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 text-center shadow-lg">
           <Logo className="h-8 w-auto mx-auto mb-4" />
           <h1 className="text-2xl font-bold tracking-tight">Acceso Exclusivo para Builders</h1>
@@ -343,7 +343,7 @@ function BuilderDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+    <div className="min-h-screen bg-transparent text-foreground flex flex-col font-sans">
       {/* Navigation Header */}
       <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">

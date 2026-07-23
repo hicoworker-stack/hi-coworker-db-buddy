@@ -44,7 +44,7 @@ function BuildersLandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-foreground selection:text-background">
+    <div className="min-h-screen bg-transparent text-foreground flex flex-col font-sans selection:bg-foreground selection:text-background">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,43 +28,46 @@ export function VistaPreviaSolucionModal({
   const [config, setConfig] = useState<DemoPreviewConfig | null>(null);
   const [selectedType, setSelectedType] = useState<DemoType | undefined>(input.requestedDemoType);
 
-  const fetchDemoConfig = async (typeToFetch?: DemoType) => {
-    setLoading(true);
-    const requestedType = typeToFetch || selectedType;
+  const fetchDemoConfig = useCallback(
+    async (typeToFetch?: DemoType) => {
+      setLoading(true);
+      const requestedType = typeToFetch || selectedType;
 
-    try {
-      const res = await generateSolutionPreviewFn({
-        data: {
-          solutionTitle: input.solutionTitle,
-          solutionDescription: input.solutionDescription,
-          solutionType: input.solutionType,
-          businessSector: input.businessSector,
-          problemSummary: input.problemSummary,
-          requestedDemoType: requestedType,
-        },
-      });
+      try {
+        const res = await generateSolutionPreviewFn({
+          data: {
+            solutionTitle: input.solutionTitle,
+            solutionDescription: input.solutionDescription,
+            solutionType: input.solutionType,
+            businessSector: input.businessSector,
+            problemSummary: input.problemSummary,
+            requestedDemoType: requestedType,
+          },
+        });
 
-      if (res?.config && res.config.tipo_demo && res.config.titulo) {
-        setConfig(res.config as DemoPreviewConfig);
-      } else {
-        // Fallback default
+        if (res?.config && res.config.tipo_demo && res.config.titulo) {
+          setConfig(res.config as DemoPreviewConfig);
+        } else {
+          // Fallback default
+          const defaultConfig = getDefaultDemoConfig(input, requestedType);
+          setConfig(defaultConfig);
+        }
+      } catch (err) {
+        console.warn("[VistaPreviaSolucionModal] Using fallback demo config:", err);
         const defaultConfig = getDefaultDemoConfig(input, requestedType);
         setConfig(defaultConfig);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.warn("[VistaPreviaSolucionModal] Using fallback demo config:", err);
-      const defaultConfig = getDefaultDemoConfig(input, requestedType);
-      setConfig(defaultConfig);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [input, selectedType],
+  );
 
   useEffect(() => {
     if (isOpen && !config) {
-      fetchDemoConfig();
+      void fetchDemoConfig();
     }
-  }, [isOpen]);
+  }, [isOpen, config, fetchDemoConfig]);
 
   const handleSelectType = (newType: DemoType) => {
     setSelectedType(newType);

@@ -1,8 +1,136 @@
 import { createServerFn } from "@tanstack/react-start";
 import { GoogleGenAI } from "@google/genai";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  supabaseAdmin,
+  hasValidServiceRoleKey,
+  getAuthenticatedUser,
+} from "@/integrations/supabase/client.server";
 import { normalizeAIResponse } from "@/lib/ai/schema/normalizer";
 import type { DiagnosticInput } from "@/lib/ai/types";
+
+/**
+ * Reusable authorization guard to verify user authenticated session & role
+ * directly from the request's JWT token session.
+ *
+ * Prevents identity impersonation by ignoring unverified payload user IDs
+ * or verifying that any provided payload user ID matches the authenticated JWT user.
+ */
+export async function requireUserRole(
+  allowedRoles?: Array<"admin" | "builder" | "mype" | "invitado">,
+  expectedUserId?: string,
+): Promise<{
+  authorized: boolean;
+  userId?: string;
+  role?: string;
+  error?: string;
+  statusCode?: 401 | 403;
+}> {
+  // If no real service role key is configured, fallback mode handles authorization client-side or mocked
+  if (!hasValidServiceRoleKey()) {
+    return {
+      authorized: true,
+      userId: expectedUserId || "mock-user-id",
+      role: "admin",
+    };
+  }
+
+  // 1. Obtain user identity exclusively from the authenticated JWT session
+  const authState = await getAuthenticatedUser();
+  if (!authState.user || authState.error) {
+    return {
+      authorized: false,
+      error: authState.error || "401 Unauthorized: Usuario no autenticado.",
+      statusCode: 401,
+    };
+  }
+
+  const authenticatedUserId = authState.user.id;
+
+  // 2. Prevent identity impersonation: if payload passed an expected user ID, verify it matches the JWT user ID
+  if (
+    expectedUserId &&
+    typeof expectedUserId === "string" &&
+    expectedUserId.trim() !== "" &&
+    expectedUserId.trim() !== authenticatedUserId
+  ) {
+    console.warn(
+      `[Security Guard] Impersonation attempt blocked! JWT User (${authenticatedUserId}) attempted operation as Payload User (${expectedUserId})`,
+    );
+    return {
+      authorized: false,
+      userId: authenticatedUserId,
+      error:
+        "403 Forbidden: El identificador solicitado no coincide con la identidad del token autenticado.",
+      statusCode: 403,
+    };
+  }
+
+  // 3. Query user role from database
+  try {
+    const { data: profile, error } = await supabaseAdmin
+      .from("perfiles")
+      .select("rol")
+      .eq("id", authenticatedUserId)
+      .maybeSingle();
+
+    if (error) {
+      console.warn("[requireUserRole] Error querying user profile:", error.message);
+      return {
+        authorized: false,
+        userId: authenticatedUserId,
+        error: "401 Unauthorized: Error al validar la sesión y perfil del usuario.",
+        statusCode: 401,
+      };
+    }
+
+    if (!profile) {
+      return {
+        authorized: false,
+        userId: authenticatedUserId,
+        error: "403 Forbidden: No se encontró perfil asociado al usuario autenticado.",
+        statusCode: 403,
+      };
+    }
+
+    const userRole = (profile.rol || "mype") as "admin" | "builder" | "mype" | "invitado";
+
+    // 4. Verify allowed roles
+    if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(userRole)) {
+      return {
+        authorized: false,
+        userId: authenticatedUserId,
+        role: userRole,
+        error: `403 Forbidden: Rol '${userRole}' insuficiente para esta operación. Permisos requeridos: ${allowedRoles.join(", ")}.`,
+        statusCode: 403,
+      };
+    }
+
+    return {
+      authorized: true,
+      userId: authenticatedUserId,
+      role: userRole,
+    };
+  } catch (err) {
+    console.error("[requireUserRole] System authorization error:", err);
+    return {
+      authorized: false,
+      userId: authenticatedUserId,
+      error: "500 Internal Error: Error del sistema al verificar la autorización del usuario.",
+    };
+  }
+}
+
+/**
+ * Reusable admin guard helper
+ */
+export async function requireAdminRole(expectedAdminUserId?: string): Promise<{
+  authorized: boolean;
+  userId?: string;
+  error?: string;
+  statusCode?: 401 | 403;
+}> {
+  return requireUserRole(["admin"], expectedAdminUserId);
+}
 
 function resolveGeminiApiKey() {
   const candidates = [
@@ -79,9 +207,17 @@ async function generateContentWithFallback(
     } catch (err: unknown) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED") || msg.includes("quota")) {
+      if (
+        msg.includes("429") ||
+        msg.includes("RESOURCE_EXHAUSTED") ||
+        msg.includes("quota") ||
+        msg.includes("404") ||
+        msg.includes("NOT_FOUND") ||
+        msg.includes("not found") ||
+        msg.includes("model")
+      ) {
         console.warn(
-          `[Gemini] Model ${model} rate-limited or quota exceeded, attempting fallback...`,
+          `[Gemini] Model ${model} unavailable or rate-limited (${msg}), trying next model...`,
         );
         continue;
       }
@@ -281,10 +417,7 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
-    const hasRealServiceRole =
-      process.env.SUPABASE_SERVICE_ROLE_KEY &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY !== "your-service-role-key" &&
-      !process.env.SUPABASE_SERVICE_ROLE_KEY.includes("your-");
+    const hasRealServiceRole = hasValidServiceRoleKey();
 
     console.log(
       `[submitDiagnosticFn] Submitting for user ${data.userId}. Has real service role: ${hasRealServiceRole}`,
@@ -300,13 +433,25 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
       };
     }
 
+    // Authorization & user session validation guard (extracts identity from JWT session & compares with payload data.userId)
+    const authResult = await requireUserRole(undefined, data.userId);
+    if (!authResult.authorized) {
+      console.warn(`[submitDiagnosticFn] Auth failure for user ${data.userId}:`, authResult.error);
+      return {
+        success: false,
+        error: authResult.error || "401 Unauthorized: No autorizado para realizar esta acción.",
+      };
+    }
+
+    const verifiedUserId = authResult.userId || data.userId;
+
     try {
-      // Since we have a real service role key, we can safely perform operations bypassing RLS
+      // Since we have a real service role key and verified JWT user identity, perform operations bypassing RLS
       // 1. Check if profile exists
       const { data: existingProfile, error: selectError } = await supabaseAdmin
         .from("perfiles")
         .select("id")
-        .eq("id", data.userId)
+        .eq("id", verifiedUserId)
         .maybeSingle();
 
       if (selectError) {
@@ -321,7 +466,7 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
             nombre_empresa: data.nombreEmpresa,
             sector: data.sector,
           })
-          .eq("id", data.userId);
+          .eq("id", verifiedUserId);
 
         if (updateError) {
           console.error("[submitDiagnosticFn] Error updating profile:", updateError);
@@ -330,7 +475,7 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
       } else {
         console.log("[submitDiagnosticFn] Profile does not exist, creating profile...");
         const { error: insertError } = await supabaseAdmin.from("perfiles").insert({
-          id: data.userId,
+          id: verifiedUserId,
           nombre_completo: data.nombreCompleto || "Usuario",
           nombre_empresa: data.nombreEmpresa,
           sector: data.sector,
@@ -346,7 +491,7 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
       const { data: insertedData, error: problemError } = await supabaseAdmin
         .from("problemas")
         .insert({
-          empresa_id: data.userId,
+          empresa_id: verifiedUserId,
           descripcion_original: data.descripcionOriginal,
           titulo: data.titulo,
           estado: "en_progreso",
@@ -596,7 +741,7 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
       } catch (err) {
         console.warn(
           "[evaluateBuilderFn] Gemini evaluation fallback applied:",
-          err instanceof Error ? err.message : String(err)
+          err instanceof Error ? err.message : String(err),
         );
         evaluation = {
           resumen_profesional: `${data.nombreCompleto} ha completado la postulación con especialidad en ${data.especialidad}.`,
@@ -613,26 +758,44 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
       }
     }
 
-    // Attempt Supabase database update using admin client
-    try {
-      const { error: dbError } = await supabaseAdmin.from("builders").upsert({
-        id: data.builderId,
-        estado: "pendiente_revision",
-        habilidades: evaluation.tecnologias_detectadas,
-        portafolio_url: data.portafolioUrl || null,
-        motivacion: evaluation.resumen_profesional,
-        puntaje_reto: evaluation.puntaje,
-        resultado_reto: JSON.stringify(evaluation),
-      });
-
-      if (dbError) {
-        console.warn("[evaluateBuilderFn] Supabase DB update notice:", dbError.message);
+    // Attempt Supabase database update using admin client if service role key is configured
+    if (hasValidServiceRoleKey()) {
+      const authResult = await requireUserRole(undefined, data.builderId);
+      if (!authResult.authorized) {
+        console.warn(
+          `[evaluateBuilderFn] Auth failure for builder ${data.builderId}:`,
+          authResult.error,
+        );
+        return {
+          success: false,
+          evaluation: null as unknown as BuilderEvaluationResult,
+          status: "error",
+          message: authResult.error || "401 Unauthorized: Sesión no válida.",
+        };
       }
-    } catch (e) {
-      console.warn(
-        "[evaluateBuilderFn] Database update bypassed (mock fallback handled on client).",
-        e,
-      );
+
+      const verifiedBuilderId = authResult.userId || data.builderId;
+
+      try {
+        const { error: dbError } = await supabaseAdmin.from("builders").upsert({
+          id: verifiedBuilderId,
+          estado: "pendiente_revision",
+          habilidades: evaluation.tecnologias_detectadas,
+          portafolio_url: data.portafolioUrl || null,
+          motivacion: evaluation.resumen_profesional,
+          puntaje_reto: evaluation.puntaje,
+          resultado_reto: JSON.stringify(evaluation),
+        });
+
+        if (dbError) {
+          console.warn("[evaluateBuilderFn] Supabase DB update notice:", dbError.message);
+        }
+      } catch (e) {
+        console.warn(
+          "[evaluateBuilderFn] Database update bypassed (mock fallback handled on client).",
+          e,
+        );
+      }
     }
 
     // Simulate sending automatic notification email to Administrator
@@ -665,6 +828,7 @@ export const updateBuilderStatusFn = createServerFn({ method: "POST" })
       builderId: string;
       nuevoEstado: "aprobado" | "rechazado" | "pendiente_revision";
       notasAdmin?: string;
+      adminUserId?: string;
     }) => data,
   )
   .handler(async ({ data }) => {
@@ -672,20 +836,42 @@ export const updateBuilderStatusFn = createServerFn({ method: "POST" })
       `[updateBuilderStatusFn] Updating builder ${data.builderId} status to ${data.nuevoEstado}`,
     );
 
-    try {
-      const { error } = await supabaseAdmin
-        .from("builders")
-        .update({
+    if (hasValidServiceRoleKey()) {
+      const authResult = await requireAdminRole(data.adminUserId);
+      if (!authResult.authorized) {
+        console.warn(
+          `[updateBuilderStatusFn] Unauthorized status update attempt:`,
+          authResult.error,
+        );
+        return {
+          success: false,
+          builderId: data.builderId,
           estado: data.nuevoEstado,
-          aprobado_en: data.nuevoEstado === "aprobado" ? new Date().toISOString() : null,
-        })
-        .eq("id", data.builderId);
-
-      if (error) {
-        console.warn("[updateBuilderStatusFn] Supabase update warning:", error.message);
+          message: authResult.error || "Acceso denegado: Se requieren permisos de Administrador.",
+        };
       }
-    } catch (e) {
-      console.warn("[updateBuilderStatusFn] Client mock state fallback handled.", e);
+
+      try {
+        const { error } = await supabaseAdmin
+          .from("builders")
+          .update({
+            estado: data.nuevoEstado,
+            aprobado_en: data.nuevoEstado === "aprobado" ? new Date().toISOString() : null,
+          })
+          .eq("id", data.builderId);
+
+        if (error) {
+          console.warn("[updateBuilderStatusFn] Supabase update warning:", error.message);
+          return {
+            success: false,
+            builderId: data.builderId,
+            estado: data.nuevoEstado,
+            message: `Error al actualizar estado en base de datos: ${error.message}`,
+          };
+        }
+      } catch (e) {
+        console.warn("[updateBuilderStatusFn] Client mock state fallback handled.", e);
+      }
     }
 
     return {
