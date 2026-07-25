@@ -613,14 +613,124 @@ export interface BuilderEvaluationResult {
   nivel_tecnico: string;
   compatibilidad: string;
   puntaje: number;
+  score_general: number;
+  nivel_tecnico_score: number;
+  comunicacion_score: number;
+  resolucion_problemas_score: number;
+  potencial_aprendizaje_score: number;
+  compatibilidad_score: number;
+  nivel_confianza: number;
+  clasificacion_ia: "rechazado_automaticamente" | "pendiente_revision" | "aprobado_preliminarmente";
+  mensaje_candidato: string;
   recomendacion_final: "Aprobar" | "Revisión Manual Recomendada" | "Rechazar";
   informe_resumen_admin: string;
 }
 
 /**
+ * Normalizes scores and enforces strict automatic classification rules:
+ * - Score 0–29: Rechazo automático (rechazado_automaticamente)
+ * - Score 30–69: Pendiente de revisión por administrador (pendiente_revision)
+ * - Score 70–100: Aprobación automática preliminar (aprobado_preliminarmente)
+ */
+function processClassificationAndScores(
+  rawEval: Partial<BuilderEvaluationResult>,
+  dataContext: { nombreCompleto: string; especialidad: string; email: string },
+): BuilderEvaluationResult {
+  const score = Math.min(
+    100,
+    Math.max(0, Math.round(rawEval.score_general ?? rawEval.puntaje ?? 75)),
+  );
+
+  let clasificacion:
+    "rechazado_automaticamente" | "pendiente_revision" | "aprobado_preliminarmente";
+  let mensaje: string;
+  let recomendacion: "Aprobar" | "Revisión Manual Recomendada" | "Rechazar";
+
+  if (score < 30) {
+    clasificacion = "rechazado_automaticamente";
+    mensaje =
+      rawEval.mensaje_candidato ||
+      `Hola ${dataContext.nombreCompleto}, agradecemos sinceramente tu interés y el tiempo dedicado a postular a la red de expertos de Hi COWORKER. En este momento, el resultado de la evaluación técnica (${score}/100) no alcanza el umbral mínimo requerido para los proyectos actuales. Te invitamos a continuar profundizando tus conocimientos en ${dataContext.especialidad} y volver a postular en el futuro.`;
+    recomendacion = "Rechazar";
+  } else if (score >= 70) {
+    clasificacion = "aprobado_preliminarmente";
+    mensaje =
+      rawEval.mensaje_candidato ||
+      `¡Felicitaciones ${dataContext.nombreCompleto}! Tu perfil profesional y prueba técnica han obtenido un puntaje sobresaliente (${score}/100), logrando una APROBACIÓN PRELIMINAR AUTOMÁTICA. Tu postulación ingresa a la Red de Creadores y Expertos en IA de Hi COWORKER.`;
+    recomendacion = "Aprobar";
+  } else {
+    clasificacion = "pendiente_revision";
+    mensaje =
+      rawEval.mensaje_candidato ||
+      `Hola ${dataContext.nombreCompleto}, tu postulación ha registrado un puntaje promisorio (${score}/100) y ha superado el primer filtro automático. Tu perfil se encuentra PENDIENTE DE REVISIÓN por parte del Administrador para su auditoría final.`;
+    recomendacion = "Revisión Manual Recomendada";
+  }
+
+  const nivelTecnicoScore = Math.min(
+    100,
+    Math.max(0, Math.round(rawEval.nivel_tecnico_score ?? score)),
+  );
+  const comunicacionScore = Math.min(
+    100,
+    Math.max(0, Math.round(rawEval.comunicacion_score ?? Math.max(10, score - 5))),
+  );
+  const resolucionProblemasScore = Math.min(
+    100,
+    Math.max(0, Math.round(rawEval.resolucion_problemas_score ?? score)),
+  );
+  const potencialAprendizajeScore = Math.min(
+    100,
+    Math.max(0, Math.round(rawEval.potencial_aprendizaje_score ?? Math.min(100, score + 5))),
+  );
+  const compatibilidadScore = Math.min(
+    100,
+    Math.max(0, Math.round(rawEval.compatibilidad_score ?? score)),
+  );
+  const nivelConfianza = Math.min(100, Math.max(0, Math.round(rawEval.nivel_confianza ?? 92)));
+
+  return {
+    resumen_profesional:
+      rawEval.resumen_profesional ||
+      `${dataContext.nombreCompleto} ha completado la evaluación con especialidad en ${dataContext.especialidad}.`,
+    tecnologias_detectadas:
+      rawEval.tecnologias_detectadas && rawEval.tecnologias_detectadas.length > 0
+        ? rawEval.tecnologias_detectadas
+        : ["React", "TypeScript", "Node.js", "Python", "APIs"],
+    anos_experiencia_estimados: rawEval.anos_experiencia_estimados || 3,
+    fortalezas:
+      rawEval.fortalezas && rawEval.fortalezas.length > 0
+        ? rawEval.fortalezas
+        : [
+            "Comprensión práctica de desarrollo y herramientas de IA",
+            "Perfil activo en la plataforma",
+          ],
+    debilidades:
+      rawEval.debilidades && rawEval.debilidades.length > 0
+        ? rawEval.debilidades
+        : ["Ampliar documentación de arquitectura"],
+    nivel_tecnico: rawEval.nivel_tecnico || `${nivelTecnicoScore}/100 - Developer`,
+    compatibilidad: rawEval.compatibilidad || `Compatibilidad Hi COWORKER: ${compatibilidadScore}%`,
+    puntaje: score,
+    score_general: score,
+    nivel_tecnico_score: nivelTecnicoScore,
+    comunicacion_score: comunicacionScore,
+    resolucion_problemas_score: resolucionProblemasScore,
+    potencial_aprendizaje_score: potencialAprendizajeScore,
+    compatibilidad_score: compatibilidadScore,
+    nivel_confianza: nivelConfianza,
+    clasificacion_ia: clasificacion,
+    mensaje_candidato: mensaje,
+    recomendacion_final: recomendacion,
+    informe_resumen_admin:
+      rawEval.informe_resumen_admin ||
+      `Evaluación de ${dataContext.nombreCompleto} (${dataContext.email}). Score general: ${score}/100. Clasificación: ${clasificacion.toUpperCase()}. Nivel técnico: ${nivelTecnicoScore}/100, Comunicación: ${comunicacionScore}/100, Resolución de problemas: ${resolucionProblemasScore}/100.`,
+  };
+}
+
+/**
  * Server function for AI Builder Evaluation using Gemini.
  * Analyzes candidate CV, portfolio, and 7-question test answers.
- * Generates structured assessment and updates candidate status to 'pendiente_revision'.
+ * Generates structured assessment and updates candidate status to 'pendiente_revision', 'aprobado_preliminarmente', or 'rechazado_automaticamente'.
  */
 export const evaluateBuilderFn = createServerFn({ method: "POST" })
   .validator(
@@ -645,13 +755,13 @@ export const evaluateBuilderFn = createServerFn({ method: "POST" })
 
     const geminiApiKey = resolveGeminiApiKey();
 
-    let evaluation: BuilderEvaluationResult;
+    let rawEvaluation: Partial<BuilderEvaluationResult> = {};
 
     if (!geminiApiKey) {
       console.warn(
         "[evaluateBuilderFn] No Gemini API key configured. Generating smart fallback evaluation.",
       );
-      evaluation = {
+      rawEvaluation = {
         resumen_profesional: `${data.nombreCompleto} es un profesional especializado en ${data.especialidad} con aprox. ${data.anosExperiencia} de experiencia. Demuestra buen dominio técnico y motivación para integrarse a Hi COWORKER.`,
         tecnologias_detectadas: [
           "React",
@@ -660,18 +770,25 @@ export const evaluateBuilderFn = createServerFn({ method: "POST" })
           "Python",
           "APIs / Webhooks",
           "Supabase",
+          "Gemini API",
         ],
         anos_experiencia_estimados: parseInt(data.anosExperiencia) || 3,
         fortalezas: [
-          "Experiencia práctica relevante en desarrollo web y automatización",
+          "Experiencia práctica relevante en desarrollo web y automatizaciones de IA",
           "Claridad en comunicación y comprensión de necesidades de negocios MYPE",
-          "Manejo de arquitecturas modernas y herramientas de IA",
+          "Manejo de arquitecturas modernas y herramientas de desarrollo rápido",
         ],
         debilidades: ["Profundizar en manejo avanzado de timeouts y resiliencia de webhooks"],
-        nivel_tecnico: "Mid-Senior Developer",
+        nivel_tecnico: "Mid-Senior AI Developer",
         compatibilidad: "Alta (88%) - Excelente perfil para el modelo de desarrollo de Hi COWORKER",
         puntaje: 85,
-        recomendacion_final: "Aprobar",
+        score_general: 85,
+        nivel_tecnico_score: 86,
+        comunicacion_score: 84,
+        resolucion_problemas_score: 88,
+        potencial_aprendizaje_score: 90,
+        compatibilidad_score: 88,
+        nivel_confianza: 94,
         informe_resumen_admin: `El postulante ${data.nombreCompleto} (${data.email}) presenta un perfil equilibrado con sólidas capacidades en ${data.especialidad}. Sus respuestas al test demuestran alta orientación a resolución de problemas reales para pequeñas empresas.`,
       };
     } else {
@@ -714,7 +831,16 @@ ${testFormatted}
 =====================================
 INSTRUCCIONES DE EVALUACIÓN
 =====================================
-Analiza de manera holística la capacidad técnica, habilidades de resolución de problemas reales de negocio, experiencia con herramientas de IA/automatización, y habilidades de comunicación con clientes no técnicos.
+Analiza de manera holística la capacidad técnica, habilidades de resolución de problemas reales de negocio, experiencia con herramientas de IA/automatización, comunicación con clientes no técnicos y potencial de aprendizaje.
+
+Calcula y devuelve métricas numéricas precisas de 0 a 100 para cada dimensión:
+- score_general: Puntaje global de idoneidad (0-100).
+- nivel_tecnico_score: Capacidad técnica, código, herramientas y arquitectura (0-100).
+- comunicacion_score: Claridad de expresión y comunicación con clientes no técnicos (0-100).
+- resolucion_problemas_score: Capacidad pragmática para resolver problemas de negocio reales (0-100).
+- potencial_aprendizaje_score: Adaptabilidad y adopción de nuevas tecnologías e IA (0-100).
+- compatibilidad_score: Alineación con la cultura y entregables de Hi COWORKER (0-100).
+- nivel_confianza: Grado de certeza/confianza en esta evaluación de IA (0-100).
 
 Genera un informe estructurado en formato JSON EXACTO con las siguientes propiedades:
 {
@@ -724,9 +850,15 @@ Genera un informe estructurado en formato JSON EXACTO con las siguientes propied
   "fortalezas": ["(Lista de 3 a 5 fortalezas técnicas y profesionales clave)"],
   "debilidades": ["(Lista de 1 a 3 aspectos a mejorar o áreas de atención)"],
   "nivel_tecnico": "(Junior / Mid-Level / Senior / Tech Lead / Expert)",
-  "compatibilidad": "(Nivel de compatibilidad con Hi COWORKER, ej: 'Alta (92%) - Excelente enfoque pragmático y capacidad de ejecución')",
-  "puntaje": (Número entero de 0 a 100 representando la calificación global de idoneidad),
-  "recomendacion_final": "(Debe ser EXACTAMENTE uno de: 'Aprobar', 'Revisión Manual Recomendada', 'Rechazar')",
+  "compatibilidad": "(Nivel de compatibilidad con Hi COWORKER, ej: 'Alta (92%)')",
+  "score_general": (Número entero de 0 a 100),
+  "nivel_tecnico_score": (Número entero de 0 a 100),
+  "comunicacion_score": (Número entero de 0 a 100),
+  "resolucion_problemas_score": (Número entero de 0 a 100),
+  "potencial_aprendizaje_score": (Número entero de 0 a 100),
+  "compatibilidad_score": (Número entero de 0 a 100),
+  "nivel_confianza": (Número entero de 0 a 100),
+  "mensaje_candidato": "(Mensaje profesional directo para el postulante según su resultado)",
   "informe_resumen_admin": "(Párrafo detallado dirigido al Administrador con la recomendación final de contratación/aprobación y justificación)"
 }
 
@@ -740,13 +872,13 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
         });
 
         const rawText = response.text || "";
-        evaluation = cleanAndParseJson<BuilderEvaluationResult>(rawText);
+        rawEvaluation = cleanAndParseJson<Partial<BuilderEvaluationResult>>(rawText);
       } catch (err) {
         console.warn(
           "[evaluateBuilderFn] Gemini evaluation fallback applied:",
           err instanceof Error ? err.message : String(err),
         );
-        evaluation = {
+        rawEvaluation = {
           resumen_profesional: `${data.nombreCompleto} ha completado la postulación con especialidad en ${data.especialidad}.`,
           tecnologias_detectadas: ["Desarrollo Web", "Integración IA"],
           anos_experiencia_estimados: parseInt(data.anosExperiencia) || 2,
@@ -754,12 +886,24 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
           debilidades: ["Requiere revisión manual del administrador"],
           nivel_tecnico: "Mid Developer",
           compatibilidad: "Media-Alta (80%)",
-          puntaje: 80,
-          recomendacion_final: "Revisión Manual Recomendada",
+          score_general: 80,
+          nivel_tecnico_score: 80,
+          comunicacion_score: 78,
+          resolucion_problemas_score: 82,
+          potencial_aprendizaje_score: 85,
+          compatibilidad_score: 80,
+          nivel_confianza: 90,
           informe_resumen_admin: `Postulación de ${data.nombreCompleto} lista para revisión manual por el Administrador.`,
         };
       }
     }
+
+    // Process classification rules strictly (0-29 rechazo_automaticamente, 30-69 pendiente_revision, 70-100 aprobado_preliminarmente)
+    const evaluation = processClassificationAndScores(rawEvaluation, {
+      nombreCompleto: data.nombreCompleto,
+      especialidad: data.especialidad,
+      email: data.email,
+    });
 
     // Attempt Supabase database update using admin client if service role key is configured
     const { hasValidServiceRoleKey, supabaseAdmin } = await getServerSupabase();
@@ -783,11 +927,11 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
       try {
         const { error: dbError } = await supabaseAdmin.from("builders").upsert({
           id: verifiedBuilderId,
-          estado: "pendiente_revision",
+          estado: evaluation.clasificacion_ia,
           habilidades: evaluation.tecnologias_detectadas,
           portafolio_url: data.portafolioUrl || null,
           motivacion: evaluation.resumen_profesional,
-          puntaje_reto: evaluation.puntaje,
+          puntaje_reto: evaluation.score_general,
           resultado_reto: JSON.stringify(evaluation),
         });
 
@@ -806,10 +950,12 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
     console.log(
       `\n=======================================================\n` +
         `[EMAIL AUTOMÁTICO ENVIADO AL ADMINISTRADOR: hicoworker@gmail.com]\n` +
-        `Asunto: Nueva Postulación de Builder - ${data.nombreCompleto} (Puntaje: ${evaluation.puntaje}/100)\n` +
+        `Asunto: Postulación Builder Evaluada - ${data.nombreCompleto} (Score: ${evaluation.score_general}/100 | ${evaluation.clasificacion_ia.toUpperCase()})\n` +
         `Candidato: ${data.nombreCompleto} <${data.email}>\n` +
-        `Especialidad: ${data.especialidad} | Nivel: ${evaluation.nivel_tecnico}\n` +
-        `Puntaje IA: ${evaluation.puntaje}/100 | Recomendación: ${evaluation.recomendacion_final}\n` +
+        `Especialidad: ${data.especialidad} | Nivel Técnico: ${evaluation.nivel_tecnico} (${evaluation.nivel_tecnico_score}/100)\n` +
+        `Comunicación: ${evaluation.comunicacion_score}/100 | Resolución Problemas: ${evaluation.resolucion_problemas_score}/100\n` +
+        `Potencial Aprendizaje: ${evaluation.potencial_aprendizaje_score}/100 | Confianza IA: ${evaluation.nivel_confianza}%\n` +
+        `Clasificación IA: ${evaluation.clasificacion_ia.toUpperCase()} | Recomendación: ${evaluation.recomendacion_final}\n` +
         `Informe IA:\n${evaluation.informe_resumen_admin}\n` +
         `=======================================================\n`,
     );
@@ -817,9 +963,8 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
     return {
       success: true,
       evaluation,
-      status: "pendiente_revision",
-      message:
-        "Postulación enviada exitosamente. Tu perfil está PENDIENTE DE REVISIÓN por el Administrador.",
+      status: evaluation.clasificacion_ia,
+      message: evaluation.mensaje_candidato,
     };
   });
 
@@ -830,7 +975,12 @@ export const updateBuilderStatusFn = createServerFn({ method: "POST" })
   .validator(
     (data: {
       builderId: string;
-      nuevoEstado: "aprobado" | "rechazado" | "pendiente_revision";
+      nuevoEstado:
+        | "aprobado"
+        | "rechazado"
+        | "pendiente_revision"
+        | "aprobado_preliminarmente"
+        | "rechazado_automaticamente";
       notasAdmin?: string;
       adminUserId?: string;
     }) => data,

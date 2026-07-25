@@ -27,6 +27,8 @@ export const Route = createFileRoute("/login")({
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswordFields, setShowPasswordFields] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -63,20 +65,10 @@ function Login() {
             "Tu cuenta todavía no está confirmada. Revisa tu correo o solicita un nuevo enlace de acceso.",
           );
         } else if (res.error.message.includes("Invalid login credentials")) {
-          // Provide instant mock session for fast testing
-          console.log("[Login] Credentials mismatch, setting mock session for instant access");
-          localStorage.setItem(
-            "sb-mock-session",
-            JSON.stringify({
-              user: {
-                id: "mock-builder-" + Date.now(),
-                email,
-                user_metadata: { full_name: email.split("@")[0] },
-              },
-            }),
-          );
-          window.location.assign(redirectUrl);
-          return;
+          // SECURITY: Removed automatic mock session - this was a security risk
+          // In development, users should use proper test credentials
+          console.warn("[Login] Invalid credentials - please check your email and password");
+          setMessage("Credenciales inválidas. Por favor verifica tu correo y contraseña.");
         } else {
           setMessage(res.error.message);
         }
@@ -96,26 +88,31 @@ function Login() {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
+
+    // Validate password match
+    if (password !== confirmPassword) {
+      setMessage("Las contraseñas no coinciden. Por favor verifica.");
+      setLoading(false);
+      return;
+    }
+
+    // Validate password strength
+    if (password.length < 6) {
+      setMessage("La contraseña debe tener al menos 6 caracteres.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await supabase.auth.signUp({ email, password });
       if (res.error) {
-        // Fallback for mock signup
-        localStorage.setItem(
-          "sb-mock-session",
-          JSON.stringify({
-            user: {
-              id: "mock-builder-" + Date.now(),
-              email,
-              user_metadata: { full_name: email.split("@")[0] },
-            },
-          }),
-        );
-        window.location.assign(redirectUrl);
+        // SECURITY: Removed automatic mock session fallback
+        // Users should complete proper email verification flow
+        setMessage(res.error.message || "Error al crear la cuenta. Por favor intenta nuevamente.");
       } else if (res.data.session) {
         window.location.assign(redirectUrl);
       } else {
-        // Redirect directly to dashboard so builder can proceed
-        window.location.assign(redirectUrl);
+        setMessage("Revisa tu correo para confirmar el registro y activar tu cuenta.");
       }
     } catch (err) {
       setMessage((err as Error)?.message ?? String(err));
@@ -180,7 +177,7 @@ function Login() {
           </div>
 
           {/* Secondary Option: Email & Password */}
-          <form className="grid gap-3" onSubmit={handleSignIn}>
+          <form className="grid gap-3" onSubmit={showPasswordFields ? handleSignUp : handleSignIn}>
             <label className="text-sm">
               <span className="sr-only">Correo electrónico</span>
               <input
@@ -207,35 +204,55 @@ function Login() {
               />
             </label>
 
+            {showPasswordFields && (
+              <label className="text-sm">
+                <span className="sr-only">Confirmar contraseña</span>
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirmar contraseña"
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                  aria-label="Confirmar contraseña"
+                />
+              </label>
+            )}
+
             <div className="flex items-center justify-between gap-4 mt-1">
               <button
                 type="submit"
                 className="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 cursor-pointer"
                 disabled={loading}
               >
-                {loading ? "Procesando…" : "Iniciar sesión"}
+                {loading ? "Procesando…" : showPasswordFields ? "Crear cuenta" : "Iniciar sesión"}
               </button>
 
               <button
                 type="button"
-                onClick={handleSignUp}
+                onClick={() => {
+                  setShowPasswordFields(!showPasswordFields);
+                  setMessage(null);
+                }}
                 className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-transparent px-4 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
                 disabled={loading}
               >
-                Crear cuenta
+                {showPasswordFields ? "Volver a login" : "Crear cuenta"}
               </button>
             </div>
 
-            <div className="mt-1 flex justify-end">
-              <button
-                type="button"
-                onClick={handleRecover}
-                className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-                disabled={loading}
-              >
-                ¿Olvidaste tu contraseña?
-              </button>
-            </div>
+            {!showPasswordFields && (
+              <div className="mt-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleRecover}
+                  className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  disabled={loading}
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
+            )}
           </form>
 
           {message ? (

@@ -133,6 +133,11 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
   * {
     border-color: var(--color-border);
   }
@@ -142,3 +147,40 @@
     color: var(--color-foreground);
   }
 }
+
+@keyframes neural-dash {
+  0% {
+    stroke-dashoffset: 60;
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes neural-node {
+  0%, 100% {
+    transform: scale(0.7);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+.animate-neural-dash {
+  animation: neural-dash 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-neural-node {
+  animation: neural-node 2s ease-in-out infinite;
+}
+

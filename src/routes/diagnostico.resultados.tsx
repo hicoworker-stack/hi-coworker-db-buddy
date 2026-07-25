@@ -240,7 +240,7 @@ function ResultadosDiagnostico() {
 
       // 2. Update Supabase if available
       try {
-        await supabase.from("problemas").update({ estado: "publicado" }).eq("id", problemId);
+        await supabase.from("problemas").update({ estado: "completado" }).eq("id", problemId);
       } catch (err) {
         console.warn("Supabase update error (handled gracefully):", err);
       }

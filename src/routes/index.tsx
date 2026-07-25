@@ -79,21 +79,27 @@ interface AuthProps {
 function Header({ session, loading }: AuthProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 sm:h-18 max-w-6xl items-center justify-between px-5 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
         <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="Hi COWORKER — Inicio">
           <Logo size={26} priority className="h-6.5 w-6.5 sm:h-7 sm:w-7" />
           <span className="text-xs sm:text-sm font-semibold tracking-tight">Hi COWORKER</span>
         </Link>
-        <nav className="hidden items-center gap-8 text-sm text-muted-foreground sm:flex">
+        <nav className="hidden items-center gap-5 md:gap-7 text-sm text-muted-foreground sm:flex">
           <a href="#como-funciona" className="transition-colors hover:text-foreground">
             Cómo funciona
           </a>
           <a href="#ejemplos" className="transition-colors hover:text-foreground">
             Ejemplos
           </a>
-          <Link to="/builders" className="transition-colors hover:text-foreground">
+          <a href="#builders" className="transition-colors hover:text-foreground">
             Expertos
-          </Link>
+          </a>
+          <a href="#nosotros" className="transition-colors hover:text-foreground">
+            Qué somos
+          </a>
+          <a href="#comunidad" className="transition-colors hover:text-foreground">
+            Comunidad
+          </a>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -185,9 +191,9 @@ function Hero({ session, loading }: AuthProps) {
             <div className="mb-3 w-full sm:w-auto max-w-sm sm:max-w-none">
               <Link
                 to={session ? "/diagnostico" : "/login"}
-                className="group flex w-full sm:inline-flex h-12 sm:h-13 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm sm:text-base font-semibold text-background shadow-[0_10px_35px_-8px_oklch(0.65_0.19_265/0.5)] transition-all hover:translate-y-[-1px] hover:shadow-[0_15px_40px_-6px_oklch(0.65_0.19_265/0.65)] active:translate-y-[0px] cursor-pointer"
+                className="group flex w-full sm:inline-flex h-12 sm:h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 sm:px-6 text-xs xs:text-sm sm:text-base font-semibold text-background shadow-[0_10px_35px_-8px_oklch(0.65_0.19_265/0.5)] transition-all hover:translate-y-[-1px] hover:shadow-[0_15px_40px_-6px_oklch(0.65_0.19_265/0.65)] active:translate-y-[0px] cursor-pointer whitespace-nowrap"
               >
-                <span>Obtener Diagnóstico Gratis</span>
+                <span className="whitespace-nowrap text-center">Obtener Diagnóstico Gratis</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform group-hover:translate-x-1 shrink-0"
                   aria-hidden
@@ -269,24 +275,21 @@ function HowItWorks({ session }: { session?: Session | null }) {
           {/* Progress Connecting Line (Desktop) */}
           <div
             aria-hidden
-            className="hidden md:block absolute top-[36px] left-[15%] right-[15%] h-[2px] bg-border/80 z-0"
+            className="hidden md:block absolute top-[36px] left-[15%] right-[15%] h-[1px] bg-border/2 z-0"
           >
-            <div className="h-full w-full bg-border opacity-60 transition-all duration-500" />
+            <div className="h-full w-full bg-border opacity-[0.02] transition-all duration-500" />
           </div>
 
           <ol className="relative z-10 grid gap-6 md:grid-cols-3 md:gap-6 lg:gap-8">
             {steps.map((s, i) => (
               <li
                 key={s.title}
-                className="group relative flex flex-col items-center text-center rounded-2xl border border-border/70 bg-card/60 p-6 sm:p-7 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-border hover:bg-card/80 hover:shadow-xl hover:shadow-primary/5"
+                className="group relative flex flex-col items-center text-center rounded-2xl border border-border/50 bg-transparent p-6 sm:p-7 backdrop-blur-none transition-all duration-300 hover:border-border/80"
               >
                 {/* Step Icon Badge */}
                 <div className="relative flex items-center justify-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-background text-foreground shadow-xs transition-all duration-300 group-hover:scale-110 group-hover:border-primary/50">
-                    <s.icon
-                      className="h-7 w-7 transition-transform duration-300 group-hover:scale-110 text-foreground"
-                      aria-hidden
-                    />
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-background text-foreground shadow-xs">
+                    <s.icon className="h-7 w-7 text-foreground" aria-hidden />
                   </div>
                   {/* Step Number Badge */}
                   <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-border/80 bg-background text-[11px] font-bold text-muted-foreground shadow-xs">
@@ -295,7 +298,7 @@ function HowItWorks({ session }: { session?: Session | null }) {
                 </div>
 
                 {/* Title (max 4 words) */}
-                <h3 className="mt-5 text-base sm:text-lg font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                <h3 className="mt-5 text-base sm:text-lg font-bold tracking-tight text-foreground">
                   {s.title}
                 </h3>
 
@@ -738,7 +741,7 @@ function WhyWeExist() {
   return (
     <section
       id="nosotros"
-      className="relative border-b border-border/60 bg-card/25 py-16 sm:py-20 backdrop-blur-xs overflow-hidden"
+      className="relative border-b border-border/60 bg-transparent py-16 sm:py-20 overflow-hidden"
     >
       {/* Subtle glow accent */}
       <div
@@ -754,7 +757,7 @@ function WhyWeExist() {
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-8">
           {/* Left Block: Origin & Purpose */}
           <div className="flex flex-col items-start lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3.5 py-1 text-xs font-medium text-muted-foreground">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-transparent px-3.5 py-1 text-xs font-medium text-muted-foreground">
               <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden />
               <span>Nuestra Historia y Propósito</span>
             </div>
@@ -768,9 +771,9 @@ function WhyWeExist() {
               negocio o MYPE pueda acceder a soluciones tecnológicas sin importar su tamaño.
             </p>
 
-            <div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm font-medium text-foreground">
+            <div className="mt-5 rounded-xl border border-primary/20 bg-transparent p-4 text-sm font-medium text-foreground">
               <p className="italic text-foreground/90">
-                &ldquo;Soluciones innovadoras con tecnología al alcance de tu negocio.&rdquo;
+                &ldquo;Ponemos la IA de los grandes al servicio de cualquier negocio&rdquo;
               </p>
             </div>
           </div>
@@ -781,9 +784,9 @@ function WhyWeExist() {
               {achievements.map((item) => (
                 <div
                   key={item.title}
-                  className="group flex items-start gap-3 rounded-xl border border-border/60 bg-background/60 p-3.5 backdrop-blur-sm transition-all duration-300 hover:border-border hover:bg-background/90 hover:shadow-sm"
+                  className="group flex items-start gap-3 rounded-xl border border-border/60 bg-transparent p-3.5 transition-all duration-300 hover:border-border hover:bg-transparent hover:shadow-sm"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background text-foreground/80 group-hover:border-primary/40 group-hover:text-foreground transition-colors">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-transparent text-foreground/80 group-hover:border-primary/40 group-hover:text-foreground transition-colors">
                     <item.icon className="h-4 w-4" aria-hidden />
                   </div>
                   <p className="text-xs font-semibold leading-snug text-foreground/90 group-hover:text-foreground">
@@ -805,53 +808,102 @@ function WhyWeExist() {
 
 function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.99c-.002 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c-.001 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+      <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
     </svg>
   );
 }
 
 function FacebookIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
     </svg>
   );
 }
 
 function LinkedInIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect x="2" y="9" width="4" height="12" />
+      <circle cx="4" cy="4" r="2" />
     </svg>
   );
 }
 
 function YouTubeIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
+      <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" />
     </svg>
   );
 }
 
 function TikTokIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.82.57-1.31 1.56-1.3 2.56.01.81.39 1.6 1.03 2.1.84.66 1.98.81 2.99.52 1.08-.29 1.93-1.19 2.19-2.27.13-.6.12-1.22.12-1.84V.02z" />
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
     </svg>
   );
 }
 
 function ClosingMessage() {
   return (
-    <section className="border-b border-border/60 py-16 sm:py-20 bg-card/20 backdrop-blur-xs">
+    <section id="comunidad" className="border-b border-border/60 py-16 sm:py-20 bg-transparent">
       <div className="mx-auto max-w-6xl px-6">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 items-center">
           {/* Left Block: Existing Text Block */}
           <div className="lg:col-span-6 text-left">
             <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Creemos en los jóvenes que crean soluciones.
+              Comunidad
             </h3>
 
             <div className="mt-4 space-y-3.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
@@ -871,16 +923,8 @@ function ClosingMessage() {
           </div>
 
           {/* Right Block: Follow us & Join our community */}
-          <div className="relative lg:col-span-6 flex flex-col items-start rounded-2xl border border-border/80 bg-card/40 p-6 sm:p-8 backdrop-blur-md shadow-sm transition-all hover:border-border">
-            <div className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1 text-xs font-mono font-medium text-foreground/80 tracking-wide">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-foreground opacity-40"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-foreground/80"></span>
-              </span>
-              COMUNIDAD
-            </div>
-
-            <h4 className="mt-4 text-lg sm:text-xl font-bold tracking-tight text-foreground">
+          <div className="relative lg:col-span-6 flex flex-col items-start rounded-2xl border border-border/80 bg-transparent p-6 sm:p-8 shadow-sm transition-all hover:border-border">
+            <h4 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
               Síguenos y únete a nuestra comunidad
             </h4>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
@@ -910,7 +954,7 @@ function ClosingMessage() {
                   href="https://web.facebook.com/profile.php?id=61565529833095&locale=es_LA"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground hover:shadow-xs cursor-pointer"
+                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-transparent px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/30 hover:text-foreground hover:shadow-xs cursor-pointer"
                   title="Facebook"
                 >
                   <FacebookIcon className="h-4 w-4 shrink-0 text-foreground/70 group-hover:text-foreground transition-colors" />
@@ -921,7 +965,7 @@ function ClosingMessage() {
                   href="https://www.linkedin.com/company/104418684/admin/page-posts/published/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground hover:shadow-xs cursor-pointer"
+                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-transparent px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/30 hover:text-foreground hover:shadow-xs cursor-pointer"
                   title="LinkedIn"
                 >
                   <LinkedInIcon className="h-4 w-4 shrink-0 text-foreground/70 group-hover:text-foreground transition-colors" />
@@ -932,7 +976,7 @@ function ClosingMessage() {
                   href="https://www.youtube.com/@HiCOWORKER"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground hover:shadow-xs cursor-pointer"
+                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-transparent px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/30 hover:text-foreground hover:shadow-xs cursor-pointer"
                   title="YouTube"
                 >
                   <YouTubeIcon className="h-4 w-4 shrink-0 text-foreground/70 group-hover:text-foreground transition-colors" />
@@ -943,7 +987,7 @@ function ClosingMessage() {
                   href="https://www.tiktok.com/@hicoworker?is_from_webapp=1&sender_device=pc"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground hover:shadow-xs cursor-pointer"
+                  className="group flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-transparent px-3.5 py-2.5 text-xs font-medium text-foreground/90 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/30 hover:text-foreground hover:shadow-xs cursor-pointer"
                   title="TikTok"
                 >
                   <TikTokIcon className="h-4 w-4 shrink-0 text-foreground/70 group-hover:text-foreground transition-colors" />
@@ -977,7 +1021,8 @@ function Builders({ session, loading }: AuthProps) {
             </p>
           </div>
           <Link
-            to="/builders"
+            to={session ? "/builder/onboarding" : "/login"}
+            search={session ? undefined : { role: "builder", redirect: "/builder/onboarding" }}
             className="group inline-flex h-11 items-center justify-center gap-2 self-start rounded-full bg-white px-6 text-sm font-semibold text-black shadow-sm transition-all duration-200 hover:bg-zinc-100 hover:shadow-md active:scale-[0.99] md:self-auto cursor-pointer"
           >
             <span>Quiero ser Experto</span>

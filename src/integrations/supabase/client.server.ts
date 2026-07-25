@@ -26,12 +26,12 @@ export async function getAuthenticatedUser(): Promise<{
       };
     }
 
-    const authHeader =
-      request.headers.get("authorization") || request.headers.get("Authorization");
+    const authHeader = request.headers.get("authorization") || request.headers.get("Authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return {
         user: null,
-        error: "401 Unauthorized: Cabecera Authorization Bearer no proporcionada o formato inválido.",
+        error:
+          "401 Unauthorized: Cabecera Authorization Bearer no proporcionada o formato inválido.",
         statusCode: 401,
       };
     }

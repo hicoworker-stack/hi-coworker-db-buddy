@@ -5,11 +5,12 @@ const INITIAL_COUNT = 105863;
 const STORAGE_KEY = "solution_counter_value";
 
 export function LiveCounter() {
+  const [mounted, setMounted] = useState(false);
   const [count, setCount] = useState<number>(INITIAL_COUNT);
   const [isHighlight, setIsHighlight] = useState(false);
 
-  // Sync count from localStorage after client hydration
   useEffect(() => {
+    setMounted(true);
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -48,7 +49,8 @@ export function LiveCounter() {
     };
   }, []);
 
-  const formattedCount = count.toLocaleString("en-US");
+  const displayCount = mounted ? count : INITIAL_COUNT;
+  const formattedCount = displayCount.toLocaleString("en-US");
 
   return (
     <div className="w-full border-t border-border/30 pt-5 mt-2 transition-all">

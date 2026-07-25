@@ -65,16 +65,16 @@ function BuildersLandingPage() {
 
             {session ? (
               <Link
-                to="/builder/dashboard"
+                to="/builder/onboarding"
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
               >
-                Mi Dashboard Builder
+                Onboarding Experto
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
               <Link
                 to="/login"
-                search={{ role: "builder", redirect: "/builder/dashboard" }}
+                search={{ role: "builder", redirect: "/builder/onboarding" }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
               >
                 Iniciar Sesión / Registro
@@ -107,8 +107,8 @@ function BuildersLandingPage() {
 
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <Link
-                to="/login"
-                search={{ role: "builder", redirect: "/builder/dashboard" }}
+                to={session ? "/builder/onboarding" : "/login"}
+                search={session ? undefined : { role: "builder", redirect: "/builder/onboarding" }}
                 className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-sm font-semibold text-background shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98]"
               >
                 Quiero ser Builder
@@ -259,8 +259,10 @@ function BuildersLandingPage() {
               </p>
               <div className="mt-8">
                 <Link
-                  to="/login"
-                  search={{ role: "builder", redirect: "/builder/dashboard" }}
+                  to={session ? "/builder/onboarding" : "/login"}
+                  search={
+                    session ? undefined : { role: "builder", redirect: "/builder/onboarding" }
+                  }
                   className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-8 text-sm font-semibold text-background shadow-md transition-all hover:opacity-95"
                 >
                   Empezar Postulación

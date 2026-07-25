@@ -1,21 +1,20 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BarChart3,
-  CheckCircle2,
-  Zap,
-  Bot,
   MessageSquare,
-  MessageCircle,
-  Globe,
-  Sparkles,
+  Headphones,
+  Target,
+  Boxes,
+  Activity,
+  CheckCircle2,
   Clock,
-  Smartphone,
-  Search,
-  Star,
-  Send,
-  ExternalLink,
-  Share2,
+  Zap,
+  TrendingUp,
+  ArrowRight,
+  ShieldCheck,
+  AlertTriangle,
+  FileText,
+  ChevronRight,
 } from "lucide-react";
 
 export function HeroShowcase() {
@@ -23,9 +22,9 @@ export function HeroShowcase() {
   const [isHovered, setIsHovered] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const totalSlides = 4;
+  const totalSlides = 5;
 
-  // Auto-slide every 4.5 seconds unless hovered
+  // Auto-slide every 5 seconds unless hovered
   useEffect(() => {
     if (isHovered) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -34,7 +33,7 @@ export function HeroShowcase() {
 
     timerRef.current = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % totalSlides);
-    }, 4500);
+    }, 5000);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -51,601 +50,570 @@ export function HeroShowcase() {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Radial gradient + subtle ambient glow behind mockup */}
+      {/* Ambient glow behind mockup */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-sky-500/20 via-primary/10 to-transparent blur-3xl opacity-70"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-2 rounded-3xl bg-gradient-to-tr from-sky-500/15 via-primary/10 to-indigo-500/15 blur-xl opacity-60"
+        className="pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/15 via-primary/5 to-transparent blur-3xl opacity-60"
       />
 
-      {/* Floating Mockup Card with infinite subtle float (0 -> -6px -> 0) */}
+      {/* Floating SaaS Mockup Container */}
       <motion.div
         animate={{ y: [0, -6, 0] }}
         transition={{ duration: 7, ease: "easeInOut", repeat: Infinity }}
-        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-card/95 p-4 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-[0_30px_75px_-15px_rgba(0,0,0,0.7)] shadow-sky-500/10 backdrop-blur-xl flex flex-col justify-between min-h-[460px] sm:min-h-[530px] lg:min-h-[560px]"
+        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-zinc-950 text-zinc-100 p-4 sm:p-7 shadow-2xl backdrop-blur-xl flex flex-col justify-between min-h-[480px] sm:min-h-[530px] lg:min-h-[560px]"
       >
-        {/* Top Solution Tabs / Selector */}
-        <div className="flex items-center justify-between border-b border-border/60 pb-3 mb-4 gap-1">
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 p-1 rounded-xl bg-muted/40 border border-border/50 text-xs w-full">
+        {/* Top Solution Tabs / Navigation Bar */}
+        <div className="border-b border-zinc-800/80 pb-3 mb-4">
+          <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs w-full">
             <button
               onClick={() => handleSelect(0)}
-              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
+              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeIndex === 0
-                  ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                  ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
               }`}
             >
-              <BarChart3 className="h-3.5 w-3.5 text-primary shrink-0" />
-              <span className="truncate">Diagnóstico</span>
+              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline truncate">Vendedor IA</span>
+              <span className="sm:hidden truncate">Vendedor</span>
             </button>
 
             <button
               onClick={() => handleSelect(1)}
-              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
+              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeIndex === 1
-                  ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                  ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
               }`}
             >
-              <Bot className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-              <span className="truncate">Chatbot IA</span>
+              <Headphones className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline truncate">Atención IA</span>
+              <span className="sm:hidden truncate">Atención</span>
             </button>
 
             <button
               onClick={() => handleSelect(2)}
-              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
+              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeIndex === 2
-                  ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                  ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
               }`}
             >
-              <Globe className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate">Página Web</span>
+              <Target className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline truncate">Marketing IA</span>
+              <span className="sm:hidden truncate">Marketing</span>
             </button>
 
             <button
               onClick={() => handleSelect(3)}
-              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer sm:flex-1 ${
+              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeIndex === 3
-                  ? "bg-background text-foreground shadow-xs border border-border/80 font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                  ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
               }`}
             >
-              <Share2 className="h-3.5 w-3.5 text-purple-400 shrink-0" />
-              <span className="truncate">Ventas Redes</span>
+              <Boxes className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline truncate">Inventario</span>
+              <span className="sm:hidden truncate">Stock</span>
+            </button>
+
+            <button
+              onClick={() => handleSelect(4)}
+              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeIndex === 4
+                  ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
+              }`}
+            >
+              <Activity className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline truncate">Escáner</span>
+              <span className="sm:hidden truncate">Escáner</span>
             </button>
           </div>
         </div>
 
-        {/* Animated Slide Area */}
+        {/* Animated Slide Content Area */}
         <div className="flex-1 relative overflow-hidden flex flex-col justify-between">
           <AnimatePresence mode="wait">
+            {/* ---------------- SLIDE 1: VENDEDOR IA ---------------- */}
             {activeIndex === 0 && (
               <motion.div
-                key="slide-diagnostico"
+                key="slide-vendedor"
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="flex flex-col justify-between h-full space-y-4"
+                className="flex flex-col justify-between h-full space-y-3.5"
               >
-                {/* Card Header with simulated live status */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20">
-                      <BarChart3 className="h-4 w-4" aria-hidden />
-                    </div>
-                    <div>
-                      <h2 className="text-xs font-semibold text-foreground tracking-tight">
-                        Informe de Diagnóstico MYPE
-                      </h2>
-                      <p className="text-[11px] text-muted-foreground">Caso: Comercial E.I.R.L.</p>
-                    </div>
-                  </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>IA Completado</span>
-                  </div>
-                </div>
-
-                {/* Score / Overview Badge */}
-                <div className="rounded-xl border border-border/60 bg-muted/40 p-3 flex items-center justify-between">
+                {/* Product Name & Short Value Phrase */}
+                <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
                   <div>
-                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block">
-                      Nivel de Oportunidad
-                    </span>
-                    <span className="text-sm sm:text-base font-bold text-foreground">
-                      Eficiencia Operativa: 88%
-                    </span>
+                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
+                      <MessageSquare className="h-4 w-4 text-primary shrink-0" />
+                      <span>Vendedor IA</span>
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                      Ventas y cotizaciones automáticas 24/7 en canales de chat.
+                    </p>
                   </div>
-                  <div className="text-right">
-                    <span className="inline-block rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-semibold text-emerald-400">
-                      Alto Impacto
-                    </span>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                    <span>Lead Calificado</span>
                   </div>
                 </div>
 
-                {/* 3 Metric Mini-cards */}
+                {/* WhatsApp Style Conversation Mockup */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 space-y-2.5 text-xs">
+                  {/* Customer message */}
+                  <div className="flex justify-end">
+                    <div className="bg-zinc-800 border border-zinc-700 text-zinc-200 px-3 py-2 rounded-2xl rounded-tr-xs max-w-[85%] text-[11px]">
+                      <p>¿Tienen cupos disponibles para el Plan Pro y su costo?</p>
+                      <span className="text-[9px] text-zinc-400 block text-right mt-1">
+                        10:42 AM
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* AI Response */}
+                  <div className="flex justify-start gap-2 items-start">
+                    <div className="h-5 w-5 rounded-full border border-primary/40 bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                      <Zap className="h-3 w-3" />
+                    </div>
+                    <div className="bg-zinc-950 border border-zinc-800 text-zinc-100 px-3 py-2 rounded-2xl rounded-tl-xs max-w-[88%] text-[11px]">
+                      <p className="font-medium text-white mb-1">
+                        ¡Hola! Sí, tenemos disponibilidad. El Plan Pro incluye IA conversacional
+                        activa por $99/mes.
+                      </p>
+                      <div className="mt-2 inline-flex items-center gap-1.5 bg-primary/10 border border-primary/30 text-primary px-2.5 py-1 rounded-lg text-[10px] font-semibold">
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>Venta en Proceso • Link de Pago Enviado</span>
+                      </div>
+                      <span className="text-[9px] text-zinc-400 block text-left mt-1">
+                        10:42 AM • Respondido en 0.8s
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Conversion Indicator Bar */}
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-lg border border-border/50 bg-background/50 p-2 text-center">
-                    <span className="block text-[10px] font-medium text-muted-foreground">
-                      Retorno
-                    </span>
-                    <span className="text-xs font-bold text-emerald-400">+$1.4k/mes</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Conversiones</span>
+                    <span className="text-xs font-bold text-primary">+38% este mes</span>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-background/50 p-2 text-center">
-                    <span className="block text-[10px] font-medium text-muted-foreground">
-                      Entrega
-                    </span>
-                    <span className="text-xs font-bold text-sky-400">48 hrs</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Cierre Automático</span>
+                    <span className="text-xs font-bold text-white">24 / 7</span>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-background/50 p-2 text-center">
-                    <span className="block text-[10px] font-medium text-muted-foreground">
-                      Ejecución
-                    </span>
-                    <span className="text-xs font-bold text-amber-400">Sin Código</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Score Lead</span>
+                    <span className="text-xs font-bold text-white">96 / 100</span>
                   </div>
                 </div>
 
-                {/* Roadmap / Next Steps Teaser */}
-                <div className="space-y-2">
-                  <div className="text-[11px] font-medium text-muted-foreground flex items-center justify-between">
-                    <span>Hoja de ruta sugerida por la IA:</span>
-                    <span className="text-primary font-semibold">3 fases</span>
-                  </div>
-
-                  <div className="rounded-lg border border-border/50 bg-background/60 p-2 flex items-center gap-2.5">
-                    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 text-[11px] font-bold">
-                      1
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-foreground truncate">
-                        Atención WhatsApp 24/7 con IA
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Responde cotizaciones al instante
-                      </p>
-                    </div>
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden />
-                  </div>
-
-                  <div className="rounded-lg border border-border/50 bg-background/60 p-2 flex items-center gap-2.5">
-                    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-sky-400 text-[11px] font-bold">
-                      2
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-foreground truncate">
-                        Automatización de Citas
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Sincroniza agenda y recordatorios
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-medium text-sky-400 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.5 rounded">
-                      Listas
-                    </span>
-                  </div>
-                </div>
-
-                {/* Bottom Meta */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Zap className="h-3.5 w-3.5 text-amber-400" aria-hidden />
-                    Basado en +120 casos MYPE
+                {/* Footer status */}
+                <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span className="flex items-center gap-1.5 text-zinc-300">
+                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    Agente comercial autónomo integrado
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground/80">
-                    ID: DIAG-2026
-                  </span>
+                  <span className="font-mono text-[10px] text-zinc-400">ESTADO: ACTIVO</span>
                 </div>
               </motion.div>
             )}
 
+            {/* ---------------- SLIDE 2: ATENCIÓN IA ---------------- */}
             {activeIndex === 1 && (
               <motion.div
-                key="slide-chatbot"
+                key="slide-atencion"
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="flex flex-col justify-between h-full space-y-3"
+                className="flex flex-col justify-between h-full space-y-3.5"
               >
-                {/* Header Chatbot */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                      <Bot className="h-4 w-4" aria-hidden />
-                    </div>
-                    <div>
-                      <h2 className="text-xs font-semibold text-foreground tracking-tight">
-                        Asistente IA para tu negocio
-                      </h2>
-                      <p className="text-[11px] text-muted-foreground">
-                        Atención al Cliente • En línea
-                      </p>
-                    </div>
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
+                  <div>
+                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
+                      <Headphones className="h-4 w-4 text-primary shrink-0" />
+                      <span>Atención IA</span>
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                      Bandeja unificada con respuesta automatizada e instantánea.
+                    </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>IA En Vivo</span>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                    <Clock className="h-3 w-3" />
+                    <span>Respuesta &lt; 2s</span>
                   </div>
                 </div>
 
-                {/* Chat Simulated Window */}
-                <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-2 text-xs">
-                  {/* Message 1: Cliente */}
-                  <div className="flex justify-end">
-                    <div className="bg-primary/20 border border-primary/30 text-foreground px-3 py-1.5 rounded-2xl rounded-tr-xs max-w-[85%] text-[11px] shadow-xs">
-                      <p className="font-medium">Hola, quiero saber el precio.</p>
-                      <span className="text-[9px] text-muted-foreground block text-right mt-0.5">
-                        10:42 AM
-                      </span>
-                    </div>
+                {/* Unified Inbox Mockup */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2">
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">
+                    Bandeja Unificada de Chats
                   </div>
 
-                  {/* Message 2: IA */}
-                  <div className="flex justify-start gap-1.5 items-start">
-                    <div className="h-5 w-5 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5 text-[10px]">
-                      <Bot className="h-3 w-3" />
-                    </div>
-                    <div className="bg-background border border-border/70 text-foreground px-3 py-1.5 rounded-2xl rounded-tl-xs max-w-[85%] text-[11px] shadow-xs">
-                      <p>Claro. ¿Qué servicio te interesa?</p>
-                      <span className="text-[9px] text-muted-foreground block text-left mt-0.5">
-                        10:42 AM
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Message 3: Cliente */}
-                  <div className="flex justify-end">
-                    <div className="bg-primary/20 border border-primary/30 text-foreground px-3 py-1.5 rounded-2xl rounded-tr-xs max-w-[85%] text-[11px] shadow-xs">
-                      <p className="font-medium">Automatización de citas.</p>
-                      <span className="text-[9px] text-muted-foreground block text-right mt-0.5">
-                        10:43 AM
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Message 4: IA */}
-                  <div className="flex justify-start gap-1.5 items-start">
-                    <div className="h-5 w-5 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5 text-[10px]">
-                      <Bot className="h-3 w-3" />
-                    </div>
-                    <div className="bg-background border border-border/70 text-foreground px-3 py-2 rounded-2xl rounded-tl-xs max-w-[88%] text-[11px] shadow-xs">
-                      <p className="mb-1.5">Perfecto. Agenda una demostración aquí.</p>
-                      <div className="inline-flex items-center gap-1 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-400 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer">
-                        <Calendar className="h-3 w-3" />
-                        <span>Agendar Demostración</span>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <MessageSquare className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <div className="truncate">
+                          <p className="font-semibold text-white truncate">Soporte Técnico #4102</p>
+                          <p className="text-[10px] text-zinc-400 truncate">
+                            IA: &quot;Tu solicitud fue resuelta con éxito.&quot;
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-[9px] text-muted-foreground block text-left mt-1">
-                        10:43 AM
+                      <span className="text-[9px] bg-primary/10 border border-primary/30 text-primary px-2 py-0.5 rounded font-medium shrink-0">
+                        Resuelto
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/60 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <MessageSquare className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                        <div className="truncate">
+                          <p className="font-semibold text-zinc-200 truncate">
+                            Consulta de Horarios
+                          </p>
+                          <p className="text-[10px] text-zinc-400 truncate">
+                            IA: &quot;Atendemos de Lunes a Sábado de 8am a 8pm.&quot;
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[9px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded font-medium shrink-0">
+                        Auto
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* 3 Indicators requested */}
-                <div className="grid grid-cols-3 gap-1.5 pt-1">
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <Clock className="h-3 w-3 text-sky-400 shrink-0" />
-                    <span className="truncate">Disponible 24/7</span>
+                {/* Performance Metrics */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-zinc-400 block">
+                        Conversaciones Resueltas
+                      </span>
+                      <span className="text-sm font-bold text-white">1,420 tickets</span>
+                    </div>
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
                   </div>
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <Zap className="h-3 w-3 text-amber-400 shrink-0" />
-                    <span className="truncate">Respuesta inmediata</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <MessageCircle className="h-3 w-3 text-emerald-400 shrink-0" />
-                    <span className="truncate">WhatsApp</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-zinc-400 block">Tiempo Reducido</span>
+                      <span className="text-sm font-bold text-primary">-85% espera</span>
+                    </div>
+                    <Clock className="h-4 w-4 text-primary" />
                   </div>
                 </div>
 
                 {/* Footer */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Bot className="h-3.5 w-3.5 text-sky-400" aria-hidden />
-                    Atención omnicanal inteligente
+                <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span className="flex items-center gap-1.5 text-zinc-300">
+                    <Headphones className="h-3.5 w-3.5 text-primary" />
+                    Omnicanalidad inteligente activa
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground/80">
-                    STATUS: 24/7
-                  </span>
+                  <span className="font-mono text-[10px] text-zinc-400">DISPONIBLE: 24/7</span>
                 </div>
               </motion.div>
             )}
 
+            {/* ---------------- SLIDE 3: MARKETING IA ---------------- */}
             {activeIndex === 2 && (
               <motion.div
-                key="slide-web"
+                key="slide-marketing"
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="flex flex-col justify-between h-full space-y-3"
+                className="flex flex-col justify-between h-full space-y-3.5"
               >
-                {/* Header Web */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      <Globe className="h-4 w-4" aria-hidden />
-                    </div>
-                    <div>
-                      <h2 className="text-xs font-semibold text-foreground tracking-tight">
-                        Página Web Profesional
-                      </h2>
-                      <p className="text-[11px] text-muted-foreground">
-                        Landing Page de Alta Conversión
-                      </p>
-                    </div>
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
+                  <div>
+                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
+                      <Target className="h-4 w-4 text-primary shrink-0" />
+                      <span>Marketing IA</span>
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                      Dashboard de campañas y embudo de conversión automatizado.
+                    </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Diseño Premium</span>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                    <TrendingUp className="h-3 w-3" />
+                    <span>ROAS 4.8x</span>
                   </div>
                 </div>
 
-                {/* Website Mockup Preview */}
-                <div className="rounded-xl border border-border/70 bg-slate-950 text-slate-100 overflow-hidden shadow-inner">
-                  {/* Browser top bar */}
-                  <div className="bg-slate-900 border-b border-slate-800 px-3 py-1.5 flex items-center gap-2">
-                    <div className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-red-500/80 inline-block" />
-                      <span className="h-2 w-2 rounded-full bg-amber-500/80 inline-block" />
-                      <span className="h-2 w-2 rounded-full bg-emerald-500/80 inline-block" />
-                    </div>
-                    <div className="bg-slate-950 text-[10px] text-slate-400 px-2 py-0.5 rounded-md flex-1 truncate text-center border border-slate-800/80 font-mono">
-                      https://tunegocio.com
-                    </div>
+                {/* Campaign Funnel Mockup */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-medium">
+                    <span className="text-zinc-300">Embudo de Conversión Activo</span>
+                    <span className="text-primary font-bold">1,840 Leads Generados</span>
                   </div>
 
-                  {/* Browser content */}
-                  <div className="p-3.5 space-y-2.5">
-                    {/* Hero inside mockup */}
-                    <div className="text-center py-2 px-2 bg-gradient-to-b from-slate-900 to-slate-950 rounded-lg border border-slate-800/60">
-                      <span className="text-[9px] uppercase tracking-wider text-emerald-400 font-semibold block mb-0.5">
-                        Tu Empresa • Innovación 2026
-                      </span>
-                      <h3 className="text-xs font-bold text-white tracking-tight">
-                        Transforma tu Negocio con Tecnología
-                      </h3>
-                      <p className="text-[10px] text-slate-400 mt-1 max-w-[220px] mx-auto line-clamp-1">
-                        Atrae más clientes con una presencia web moderna.
-                      </p>
-                      <div className="mt-2 inline-flex items-center gap-1 bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded text-[10px] shadow-xs">
-                        <span>Contactar Ahora</span>
-                        <ExternalLink className="h-2.5 w-2.5" />
+                  {/* Visual Funnel Bar */}
+                  <div className="space-y-1.5 text-[10px]">
+                    <div className="flex items-center gap-2">
+                      <span className="w-16 text-zinc-400 truncate">Impresiones</span>
+                      <div className="flex-1 bg-zinc-800 rounded-full h-2 overflow-hidden">
+                        <div className="bg-zinc-500 h-full w-[90%]" />
                       </div>
+                      <span className="text-zinc-300 font-mono w-10 text-right">42.5k</span>
                     </div>
 
-                    {/* Service cards inside mockup */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="p-2 rounded bg-slate-900/90 border border-slate-800 text-[10px]">
-                        <p className="font-semibold text-slate-200">⚡ Carga Rápida</p>
-                        <p className="text-[9px] text-slate-400">Optimizada para móviles</p>
+                    <div className="flex items-center gap-2">
+                      <span className="w-16 text-zinc-400 truncate">Clics</span>
+                      <div className="flex-1 bg-zinc-800 rounded-full h-2 overflow-hidden">
+                        <div className="bg-zinc-400 h-full w-[60%]" />
                       </div>
-                      <div className="p-2 rounded bg-slate-900/90 border border-slate-800 text-[10px]">
-                        <p className="font-semibold text-slate-200">🎯 Alta Conversión</p>
-                        <p className="text-[9px] text-slate-400">Formularios e IA</p>
-                      </div>
+                      <span className="text-zinc-300 font-mono w-10 text-right">3.8k</span>
                     </div>
 
-                    {/* Testimonials snippet */}
-                    <div className="p-1.5 rounded bg-emerald-950/30 border border-emerald-500/20 text-[9px] text-emerald-200/90 flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <span className="text-amber-400 font-bold">★★★★★</span>
-                        <span className="truncate max-w-[170px]">
-                          &quot;Incrementamos ventas un 40%&quot;
-                        </span>
+                    <div className="flex items-center gap-2">
+                      <span className="w-16 text-zinc-400 truncate">Leads</span>
+                      <div className="flex-1 bg-zinc-800 rounded-full h-2 overflow-hidden">
+                        <div className="bg-primary h-full w-[40%]" />
                       </div>
-                      <span className="text-[8px] text-emerald-400 font-semibold shrink-0">
-                        Verificado
-                      </span>
+                      <span className="text-primary font-bold font-mono w-10 text-right">1.8k</span>
                     </div>
                   </div>
                 </div>
 
-                {/* 3 Badges requested: Responsive, SEO, Alto rendimiento */}
-                <div className="grid grid-cols-3 gap-1.5 pt-1">
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
-                    <span className="truncate">Responsive</span>
+                {/* Metrics Grid */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Automatizaciones</span>
+                    <span className="text-xs font-bold text-white">4 Activas</span>
                   </div>
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <CheckCircle2 className="h-3 w-3 text-sky-400 shrink-0" />
-                    <span className="truncate">SEO</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Costo por Lead</span>
+                    <span className="text-xs font-bold text-primary">-45% menor</span>
                   </div>
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <CheckCircle2 className="h-3 w-3 text-amber-400 shrink-0" />
-                    <span className="truncate">Alto rendimiento</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Tasa Clic</span>
+                    <span className="text-xs font-bold text-white">8.9%</span>
                   </div>
                 </div>
 
                 {/* Footer */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-                    Carga ultrarrápida & 100% Personalizable
+                <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span className="flex items-center gap-1.5 text-zinc-300">
+                    <Target className="h-3.5 w-3.5 text-primary" />
+                    Captación continua de prospectos
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground/80">WEB: 2026</span>
+                  <span className="font-mono text-[10px] text-zinc-400">CAMPAÑAS: OK</span>
                 </div>
               </motion.div>
             )}
 
+            {/* ---------------- SLIDE 4: INVENTARIO INTELIGENTE ---------------- */}
             {activeIndex === 3 && (
               <motion.div
-                key="slide-redes"
+                key="slide-inventario"
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="flex flex-col justify-between h-full space-y-3"
+                className="flex flex-col justify-between h-full space-y-3.5"
               >
-                {/* Header Redes */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                      <Share2 className="h-4 w-4" aria-hidden />
-                    </div>
-                    <div>
-                      <h2 className="text-xs font-semibold text-foreground tracking-tight">
-                        Automatización para WhatsApp, Instagram y TikTok
-                      </h2>
-                      <p className="text-[11px] text-muted-foreground">
-                        Vende y atiende en automático donde están tus clientes
-                      </p>
-                    </div>
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
+                  <div>
+                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
+                      <Boxes className="h-4 w-4 text-primary shrink-0" />
+                      <span>Inventario Inteligente</span>
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                      Control de stock, alertas de reposición y predicción de demanda.
+                    </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-[11px] font-medium text-purple-400 shrink-0">
-                    <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
-                    <span>Venta 24/7</span>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                    <Boxes className="h-3 w-3" />
+                    <span>Stock Sincronizado</span>
                   </div>
                 </div>
 
-                {/* Preview del link & Bloque central */}
-                <div className="rounded-xl border border-border/70 bg-slate-950 text-slate-100 overflow-hidden shadow-inner">
-                  {/* Browser / link preview bar */}
-                  <div className="bg-slate-900 border-b border-slate-800 px-3 py-1.5 flex items-center gap-2">
-                    <div className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-red-500/80 inline-block" />
-                      <span className="h-2 w-2 rounded-full bg-amber-500/80 inline-block" />
-                      <span className="h-2 w-2 rounded-full bg-emerald-500/80 inline-block" />
-                    </div>
-                    <div className="bg-slate-950 text-[10px] text-slate-400 px-2 py-0.5 rounded-md flex-1 truncate text-center border border-slate-800/80 font-mono">
-                      https://tu-negocio.com
-                    </div>
+                {/* Inventory Table Mockup */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                    <span>Producto</span>
+                    <span>Stock / Estado</span>
                   </div>
 
-                  {/* Browser content */}
-                  <div className="p-3.5 space-y-2.5">
-                    {/* Bloque central */}
-                    <div className="text-center py-2 px-2 bg-gradient-to-b from-slate-900 to-slate-950 rounded-lg border border-slate-800/60">
-                      <span className="text-[9px] uppercase tracking-wider text-purple-400 font-semibold block mb-0.5">
-                        TU NEGOCIO - SOCIAL COMMERCE 2026
-                      </span>
-                      <h3 className="text-xs font-bold text-white tracking-tight">
-                        Transforma tus redes en un canal de ventas
-                      </h3>
-                      <p className="text-[10px] text-slate-400 mt-1 max-w-[280px] mx-auto">
-                        Deja de responder manualmente y convierte comentarios y DMs en pedidos
-                        reales.
-                      </p>
-                      <div className="mt-2.5 inline-flex items-center gap-1 bg-purple-500 hover:bg-purple-600 text-white font-bold px-3 py-1.5 rounded text-[10px] shadow-xs cursor-pointer transition-colors">
-                        <span>Quiero Automatizar Mis Redes</span>
-                        <ExternalLink className="h-2.5 w-2.5" />
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-950 border border-zinc-800">
+                      <div>
+                        <p className="font-medium text-white text-[11px]">Servidor Cloud Pro</p>
+                        <p className="text-[9px] text-zinc-400">Más vendido este mes</p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[11px] font-bold text-white block">142 un.</span>
+                        <span className="text-[9px] text-primary">Stock Normal</span>
                       </div>
                     </div>
 
-                    {/* 2 features abajo */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="p-2 rounded bg-slate-900/90 border border-slate-800 text-[10px]">
-                        <p className="font-semibold text-slate-200">⚡ Respuesta Instantánea</p>
-                        <p className="text-[9px] text-slate-400">
-                          Atiende en WhatsApp, Messenger e Instagram 24/7
-                        </p>
+                    <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-950 border border-zinc-800">
+                      <div>
+                        <p className="font-medium text-zinc-200 text-[11px]">Licencia SaaS Plus</p>
+                        <p className="text-[9px] text-zinc-400">Predicción: +28% demanda</p>
                       </div>
-                      <div className="p-2 rounded bg-slate-900/90 border border-slate-800 text-[10px]">
-                        <p className="font-semibold text-slate-200">🛍️ Venta Directa</p>
-                        <p className="text-[9px] text-slate-400">
-                          Catálogo sincronizado y cierre de pedidos automático
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Testimonio abajo */}
-                    <div className="p-1.5 rounded bg-purple-950/30 border border-purple-500/20 text-[9px] text-purple-200/90 flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <span className="text-amber-400 font-bold">★★★★★</span>
-                        <span className="truncate max-w-[200px]">
-                          &quot;Duplicamos pedidos por WhatsApp en 15 días&quot;
+                      <div className="text-right">
+                        <span className="text-[11px] font-bold text-amber-400 block">12 un.</span>
+                        <span className="text-[9px] text-amber-400/90 flex items-center gap-0.5 justify-end">
+                          <AlertTriangle className="h-2.5 w-2.5" />
+                          <span>Reposición</span>
                         </span>
                       </div>
-                      <span className="text-[8px] text-purple-400 font-semibold shrink-0">
-                        Verificado
-                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* 3 Indicators */}
-                <div className="grid grid-cols-3 gap-1.5 pt-1">
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <CheckCircle2 className="h-3 w-3 text-purple-400 shrink-0" />
-                    <span className="truncate">WhatsApp API</span>
+                {/* Prediction Metrics */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5">
+                    <span className="text-[10px] text-zinc-400 block">Predicción IA</span>
+                    <span className="text-xs font-bold text-primary">
+                      +28% demanda próxima semana
+                    </span>
                   </div>
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <CheckCircle2 className="h-3 w-3 text-sky-400 shrink-0" />
-                    <span className="truncate">Instagram DMs</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1 rounded-lg border border-border/50 bg-background/60 p-1.5 text-[10px] font-medium text-foreground">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
-                    <span className="truncate">TikTok Auto</span>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5">
+                    <span className="text-[10px] text-zinc-400 block">Alertas Automáticas</span>
+                    <span className="text-xs font-bold text-white">Activas sin quiebres</span>
                   </div>
                 </div>
 
                 {/* Footer */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-purple-400" aria-hidden />
-                    Ventas automatizadas en redes sociales
+                <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span className="flex items-center gap-1.5 text-zinc-300">
+                    <Boxes className="h-3.5 w-3.5 text-primary" />
+                    Optimización operativa de inventario
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground/80">
-                    REDES: 2026
+                  <span className="font-mono text-[10px] text-zinc-400">ALERTA: OK</span>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ---------------- SLIDE 5: ESCÁNER EMPRESARIAL ---------------- */}
+            {activeIndex === 4 && (
+              <motion.div
+                key="slide-escaner"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+                className="flex flex-col justify-between h-full space-y-3.5"
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
+                  <div>
+                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-primary shrink-0" />
+                      <span>Escáner Empresarial</span>
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                      Diagnóstico integral con recomendaciones prioritarias.
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                    <FileText className="h-3 w-3" />
+                    <span>Informe Listo</span>
+                  </div>
+                </div>
+
+                {/* Score & Opportunity Card */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] uppercase text-zinc-400 font-semibold block">
+                        Puntaje General del Negocio
+                      </span>
+                      <span className="text-base font-bold text-white">
+                        88 / 100 • Salud Digital Alta
+                      </span>
+                    </div>
+                    <div className="h-9 w-9 rounded-full border border-primary/40 bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                      88%
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-2.5 space-y-1">
+                    <span className="text-[10px] text-primary font-medium block">
+                      Oportunidad Prioritaria Detectada
+                    </span>
+                    <p className="text-xs text-zinc-200 font-medium">
+                      Automatizar seguimiento de cotizaciones pendientes para incrementar ventas un
+                      25%.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Key Indicators */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Digitalización</span>
+                    <span className="text-xs font-bold text-white">92%</span>
+                  </div>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Operación</span>
+                    <span className="text-xs font-bold text-white">85%</span>
+                  </div>
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
+                    <span className="block text-[10px] text-zinc-400">Ventas</span>
+                    <span className="text-xs font-bold text-primary">87%</span>
+                  </div>
+                </div>
+
+                {/* Bottom CTA Button mockup */}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <button className="flex-1 py-2 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm hover:opacity-95 transition-opacity">
+                    <span>Ver diagnóstico</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Footer */}
+                <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
+                  <span className="flex items-center gap-1.5 text-zinc-300">
+                    <Activity className="h-3.5 w-3.5 text-primary" />
+                    Evaluación automatizada de 5 áreas clave
                   </span>
+                  <span className="font-mono text-[10px] text-zinc-400">ID: DIAG-MYPE</span>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* Bottom Pagination Dots & Auto-rotation state */}
-        <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between">
+        {/* Bottom Pagination Dots & Auto-rotation status */}
+        <div className="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            {[0, 1, 2, 3].map((idx) => (
+            {[0, 1, 2, 3, 4].map((idx) => (
               <button
                 key={idx}
                 onClick={() => handleSelect(idx)}
-                aria-label={`Ver solución ${idx + 1}`}
+                aria-label={`Ver producto ${idx + 1}`}
                 className={`transition-all duration-300 rounded-full cursor-pointer ${
                   activeIndex === idx
                     ? "w-6 h-2 bg-primary"
-                    : "w-2 h-2 bg-muted-foreground/30 hover:bg-muted-foreground/60"
+                    : "w-2 h-2 bg-zinc-700 hover:bg-zinc-500"
                 }`}
               />
             ))}
           </div>
 
-          <span className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
+          <span className="text-[10px] text-zinc-400 font-medium flex items-center gap-1">
             {isHovered ? (
-              <span className="text-amber-400/90 font-medium animate-pulse">
-                • Rotación pausada (Hover)
-              </span>
+              <span className="text-primary font-medium animate-pulse">• Rotación pausada</span>
             ) : (
-              <span>Solución {activeIndex + 1} de 4</span>
+              <span>Producto {activeIndex + 1} de 5</span>
             )}
           </span>
         </div>
       </motion.div>
     </div>
-  );
-}
-
-function Calendar({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M8 2v4" />
-      <path d="M16 2v4" />
-      <rect width="18" height="18" x="3" y="4" rx="2" />
-      <path d="M3 10h18" />
-    </svg>
   );
 }

@@ -43,7 +43,23 @@ function ExpertOnboardingPage() {
       try {
         const { data } = await supabase.auth.getSession();
         if (isMounted) {
-          if (!data?.session) {
+          let activeSession = data?.session;
+
+          if (!activeSession) {
+            const mockSaved = localStorage.getItem("sb-mock-session");
+            if (mockSaved && mockSaved !== "none") {
+              try {
+                const parsed = JSON.parse(mockSaved);
+                if (parsed?.user) {
+                  activeSession = parsed;
+                }
+              } catch (e) {
+                // ignore
+              }
+            }
+          }
+
+          if (!activeSession) {
             // Redirect to login with builder role and redirect query param
             navigate({
               to: "/login",
@@ -51,8 +67,8 @@ function ExpertOnboardingPage() {
             });
             return;
           }
-          setSession(data.session);
-          setUserEmail(data.session.user?.email || "Experto");
+          setSession(activeSession);
+          setUserEmail((activeSession as { user?: { email?: string } })?.user?.email || "Experto");
         }
       } catch (e) {
         console.warn("[ExpertOnboarding] Auth check error:", e);

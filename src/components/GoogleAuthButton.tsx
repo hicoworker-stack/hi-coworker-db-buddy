@@ -52,11 +52,16 @@ export function GoogleAuthButton({
   const [loading, setLoading] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
-  // Read Google Client ID from env or fallback to demo client id
+  // Read Google Client ID from env (without bogus fallback that triggers 401 invalid_client)
   const googleClientId =
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_GOOGLE_CLIENT_ID) ||
     (typeof process !== "undefined" && process.env?.VITE_GOOGLE_CLIENT_ID) ||
-    "1084203723321-gis-demo.apps.googleusercontent.com";
+    (typeof process !== "undefined" && process.env?.GOOGLE_CLIENT_ID) ||
+    "";
+
+  const isConfiguredClientId = Boolean(
+    googleClientId && !googleClientId.includes("demo") && !googleClientId.includes("your-"),
+  );
 
   // Handle GIS credential response
   const handleCredentialResponse = useCallback(
@@ -156,7 +161,7 @@ export function GoogleAuthButton({
   }, []);
 
   useEffect(() => {
-    if (!scriptLoaded || !window.google?.accounts?.id) return;
+    if (!scriptLoaded || !window.google?.accounts?.id || !isConfiguredClientId) return;
 
     try {
       // Initialize GIS
@@ -182,39 +187,39 @@ export function GoogleAuthButton({
         });
       }
 
-      // Trigger Google One Tap when possible
-      window.google.accounts.id.prompt((notification?: GisNotification) => {
-        if (notification && (notification.isNotDisplayed() || notification.isSkippedMoment())) {
-          // One tap was not shown or skipped - user can use the official button
-        }
-      });
+      // Only trigger Google One Tap prompt if not embedded in an iframe (FedCM requires top window or permission policy)
+      const isIframe = typeof window !== "undefined" && window.self !== window.top;
+      if (!isIframe) {
+        window.google.accounts.id.prompt((notification?: GisNotification) => {
+          if (notification && (notification.isNotDisplayed() || notification.isSkippedMoment())) {
+            // One tap was not shown or skipped - user can use the official button
+          }
+        });
+      }
     } catch (e) {
       console.warn("[GoogleAuth] GIS initialization warning:", e);
     }
-  }, [scriptLoaded, googleClientId, handleCredentialResponse]);
+  }, [scriptLoaded, googleClientId, isConfiguredClientId, handleCredentialResponse]);
 
-  // Simulated fallback handler for preview testing when GIS button isn't clicked
-  const handleFallbackClick = () => {
-    // Generate a valid mock JWT payload for GIS ID Token testing
-    const mockHeader = btoa(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-    const mockPayload = btoa(
-      JSON.stringify({
-        iss: "https://accounts.google.com",
-        sub: "11029384756201928374",
-        email: "usuario.demo@hicoworker.pe",
-        email_verified: true,
-        name: "Usuario Hi COWORKER",
-        picture: "https://lh3.googleusercontent.com/a/default-avatar",
-        given_name: "Usuario",
-        family_name: "Demo",
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    );
-    const mockSignature = "demo-signature";
-    const mockIdToken = `${mockHeader}.${mockPayload}.${mockSignature}`;
+  // Fallback handler for Google authentication
+  const handleFallbackClick = async () => {
+    setLoading(true);
+    try {
+      // 1. If GIS is initialized with a configured Client ID, trigger GIS prompt
+      if (isConfiguredClientId && window.google?.accounts?.id) {
+        window.google.accounts.id.prompt();
+        setLoading(false);
+        return;
+      }
+    } catch (err) {
+      console.warn("[GoogleAuth] GIS prompt notice:", err);
+    }
 
-    handleCredentialResponse({ credential: mockIdToken });
+    // SECURITY: Removed mock JWT token generation
+    // Google authentication requires proper OAuth configuration
+    // Users should configure VITE_GOOGLE_CLIENT_ID in environment
+    setLoading(false);
+    onError?.("La autenticación con Google no está configurada. Contacta al administrador.");
   };
 
   return (
@@ -229,12 +234,12 @@ export function GoogleAuthButton({
           {/* Official Google GIS Button Container */}
           <div ref={containerRef} className="w-full flex justify-center min-h-[44px]" />
 
-          {/* Styled CTA button fallback if GIS official button is initializing or blocked */}
-          {(!scriptLoaded || !window.google?.accounts?.id) && (
+          {/* Styled CTA button fallback if GIS official button is initializing, blocked or waiting for OAuth config */}
+          {(!scriptLoaded || !window.google?.accounts?.id || !isConfiguredClientId) && (
             <button
               type="button"
               onClick={handleFallbackClick}
-              className="w-full h-11 flex items-center justify-center gap-3 rounded-full border border-border/80 bg-background hover:bg-muted/60 text-sm font-medium text-foreground transition-all shadow-xs cursor-pointer px-4"
+              className="w-full h-11 flex items-center justify-center gap-3 rounded-full border border-border/80 bg-background hover:bg-muted/60 text-sm font-medium text-foreground transition-all shadow-xs cursor-pointer px-4 whitespace-nowrap"
               aria-label="Continuar con Google"
             >
               <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

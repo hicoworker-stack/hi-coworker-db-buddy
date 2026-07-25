@@ -103,7 +103,7 @@ function createSupabaseClient() {
           }
         }
       } catch (e) {
-        // ignore
+        console.warn("[Supabase Client] Error parsing JWT payload for URL extraction:", e);
       }
     }
   }
@@ -124,7 +124,7 @@ function createSupabaseClient() {
         }
       }
     } catch (e) {
-      // ignore
+      console.warn("[Supabase Client] Error parsing JWT payload for URL correction:", e);
     }
   }
 
@@ -179,14 +179,15 @@ function createMockSupabaseClient() {
         if (stored) {
           try {
             return JSON.parse(stored);
-          } catch {
+          } catch (e) {
+            console.warn("[Supabase Mock Client] Error parsing stored session:", e);
             return null;
           }
         }
         return null;
       }
-    } catch {
-      // ignore
+    } catch (e) {
+      console.warn("[Supabase Mock Client] localStorage access error:", e);
     }
     return null;
   };
@@ -200,8 +201,8 @@ function createMockSupabaseClient() {
           localStorage.setItem("sb-mock-session", "none");
         }
       }
-    } catch {
-      // ignore
+    } catch (e) {
+      console.warn("[Supabase Mock Client] localStorage write error:", e);
     }
   };
 
@@ -276,8 +277,8 @@ function createMockSupabaseClient() {
         const raw = localStorage.getItem(`sb-mock-table-${tableName}`);
         return raw ? JSON.parse(raw) : [];
       }
-    } catch {
-      // ignore
+    } catch (e) {
+      console.warn("[Supabase Mock Client] localStorage read error:", e);
     }
     return [];
   };
@@ -287,8 +288,8 @@ function createMockSupabaseClient() {
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(`sb-mock-table-${tableName}`, JSON.stringify(data));
       }
-    } catch {
-      // ignore
+    } catch (e) {
+      console.warn("[Supabase Mock Client] localStorage write error:", e);
     }
   };
 
