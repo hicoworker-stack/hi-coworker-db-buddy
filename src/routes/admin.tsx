@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,6 +57,11 @@ function AdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedBuilderId, setExpandedBuilderId] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const router = useRouter();
+  const [authChecking, setAuthChecking] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const fetchBuilders = async () => {
     setLoading(true);
@@ -104,67 +109,66 @@ function AdminPage() {
       console.warn("[AdminPage] DB fetch warning:", e);
     }
 
-    // If empty, populate 1 high-quality mock entry for demonstration so admin always has data to evaluate
-    if (allBuilders.length === 0) {
-      const mockCandidate: BuilderRecord = {
-        id: "mock-builder-101",
-        nombreCompleto: "Alejandro Morales",
-        email: "amorales.builder@gmail.com",
-        estado: "pendiente_revision",
-        habilidades: ["React", "TypeScript", "Python", "Supabase", "Gemini API", "FastAPI"],
-        portafolio_url: "https://github.com/amorales-dev",
-        puntaje_reto: 92,
-        creado_en: new Date().toISOString(),
-        resultado_reto: {
-          resumen_profesional:
-            "Alejandro es un Senior Fullstack AI Engineer con 4.5 años de experiencia en desarrollo de agentes y automatizaciones para clientes MYPE. Demuestra alta capacidad pragmática de entrega.",
-          tecnologias_detectadas: [
-            "React",
-            "TypeScript",
-            "Python",
-            "Supabase",
-            "Gemini API",
-            "FastAPI",
-            "N8N",
-          ],
-          anos_experiencia_estimados: 5,
-          fortalezas: [
-            "Excelente arquitectura modular de software en TypeScript y Python",
-            "Clara comunicación con clientes no técnicos y alcance MVP",
-            "Manejo avanzado de retries exponenciales y validación estricta de JSON en Gemini",
-          ],
-          debilidades: ["Probar integraciones avanzadas con mensajería distribuida"],
-          nivel_tecnico: "Senior AI Developer",
-          compatibilidad: "Alta (94%) - Calificación sobresaliente para el modelo Hi COWORKER",
-          puntaje: 92,
-          recomendacion_final: "Aprobar",
-          informe_resumen_admin:
-            "Candidato con perfil sobresaliente. Respuestas al test de 7 preguntas impecables con fuerte enfoque en resiliencia de código y satisfacción del cliente. Se recomienda su APROBACIÓN inmediata.",
-        },
-      };
-      allBuilders = [mockCandidate];
-      localStorage.setItem("sb-mock-table-builders", JSON.stringify(allBuilders));
-    }
-
     setBuilders(allBuilders);
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchBuilders();
+    let mounted = true;
+    (async () => {
+      try {
+        const { data: sd } = await supabase.auth.getSession();
+        if (!mounted) return;
+        if (!sd.session?.user) {
+          if (mounted) {
+            setAuthChecking(false);
+            setIsAuthorized(false);
+          }
+          return;
+        }
+        const { data: profile } = await supabase
+          .from("perfiles")
+          .select("rol")
+          .eq("id", sd.session.user.id)
+          .maybeSingle();
+        if (mounted) {
+          setAdminUserId(sd.session.user.id);
+          setIsAuthorized(profile?.rol === "admin");
+          setAuthChecking(false);
+        }
+      } catch {
+        if (mounted) {
+          setIsAuthorized(false);
+          setAuthChecking(false);
+        }
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
   }, []);
+
+  useEffect(() => {
+    if (isAuthorized) fetchBuilders();
+  }, [isAuthorized]);
 
   const handleUpdateStatus = async (builderId: string, nuevoEstado: "aprobado" | "rechazado") => {
     setProcessingId(builderId);
+    setStatusError(null);
     try {
-      await updateBuilderStatusFn({
+      const result = await updateBuilderStatusFn({
         data: {
           builderId,
           nuevoEstado,
+          adminUserId: adminUserId || undefined,
         },
       });
 
-      // Update state locally
+      if (result && !result.success) {
+        setStatusError(result.message || "No se pudo actualizar el estado del Builder.");
+        return;
+      }
+
       const updated = builders.map((b) => {
         if (b.id === builderId) {
           return {
@@ -177,9 +181,9 @@ function AdminPage() {
       });
 
       setBuilders(updated);
-      localStorage.setItem("sb-mock-table-builders", JSON.stringify(updated));
     } catch (err) {
       console.error("[AdminPage] Status update failed:", err);
+      setStatusError("Error de conexión al actualizar el estado. Inténtalo nuevamente.");
     } finally {
       setProcessingId(null);
     }
@@ -191,6 +195,35 @@ function AdminPage() {
     const matchesSearch = name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesStatus && matchesSearch;
   });
+
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-6">
+        <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 text-center shadow-lg">
+          <ShieldCheck className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
+          <h1 className="text-xl font-bold tracking-tight">Acceso Restringido</h1>
+          <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+            Esta área es exclusiva para administradores. Inicia sesión con una cuenta autorizada
+            para continuar.
+          </p>
+          <button
+            onClick={() => router.navigate({ to: "/login" })}
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
+          >
+            Ir a Iniciar Sesión
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-transparent text-foreground flex flex-col font-sans">
@@ -251,6 +284,12 @@ function AdminPage() {
               <span>Actualizar Lista</span>
             </button>
           </div>
+
+          {statusError && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-medium text-red-600 dark:text-red-400">
+              {statusError}
+            </div>
+          )}
 
           {/* Filters & Search Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">

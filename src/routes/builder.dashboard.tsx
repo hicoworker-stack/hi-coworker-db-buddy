@@ -302,8 +302,9 @@ function BuilderDashboardPage() {
       }
     } catch (err) {
       console.error("[BuilderDashboard] Error during evaluation:", err);
-      // Fallback
-      setBuilderStatus("pendiente_revision");
+      setEvaluationProgress(
+        "Ocurrió un error al evaluar tu postulación. Verifica tu conexión e inténtalo nuevamente.",
+      );
     } finally {
       setEvaluating(false);
     }
@@ -949,7 +950,7 @@ function BuilderDashboardPage() {
                 </p>
                 <div className="pt-2">
                   <Link
-                    to="/solicitudes"
+                    to="/solicitudes/"
                     className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-8 text-sm font-semibold text-background shadow-md hover:opacity-95"
                   >
                     Explorar Solicitudes de Clientes

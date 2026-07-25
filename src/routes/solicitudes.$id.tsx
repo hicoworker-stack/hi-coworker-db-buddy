@@ -93,29 +93,15 @@ function SolicitudDetallePage() {
           return;
         }
 
-        // Demo fallback data if ID is arbitrary
+        // No matching record in DB or local storage — show "not found"
         if (mounted) {
-          setSolicitud({
-            id: id || "demo-solicitud-123",
-            titulo: "Implementación de Asistente IA para MYPES",
-            descripcion: "Solicitud de desarrollo e integración de solución automatizada.",
-            estado: "en_desarrollo",
-            creado_en: new Date().toISOString(),
-            responsable: "Hi COWORKER",
-          });
+          setSolicitud(null);
           setLoading(false);
         }
       } catch (err) {
         console.warn("[SolicitudDetallePage] Error loading solicitud:", err);
         if (mounted) {
-          setSolicitud({
-            id: id || "demo-solicitud-123",
-            titulo: "Solicitud de Solución Personalizada",
-            descripcion: "Seguimiento en tiempo real de tu proyecto con Hi COWORKER.",
-            estado: "recibido",
-            creado_en: new Date().toISOString(),
-            responsable: "Hi COWORKER",
-          });
+          setSolicitud(null);
           setLoading(false);
         }
       }
@@ -153,11 +139,11 @@ function SolicitudDetallePage() {
         {/* Navigation / Header */}
         <div className="flex items-center justify-between">
           <Link
-            to="/diagnostico"
+            to="/solicitudes/"
             className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver a Diagnósticos
+            Volver a Solicitudes
           </Link>
           <span className="text-xs font-mono text-muted-foreground">ID Solicitud: {id}</span>
         </div>

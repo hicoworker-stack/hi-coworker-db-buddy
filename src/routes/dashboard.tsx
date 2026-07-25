@@ -60,11 +60,13 @@ function DashboardPage() {
       setLoading(true);
 
       // Check current user session
+      let userId: string | undefined;
       try {
         const { data: sd } = await supabase.auth.getSession();
         if (mounted && sd?.session?.user?.email) {
           setUserEmail(sd.session.user.email);
         }
+        userId = sd?.session?.user?.id;
       } catch (e) {
         console.warn("[Dashboard] Auth fetch error:", e);
       }
@@ -98,12 +100,14 @@ function DashboardPage() {
             });
           }
         } else {
-          // Attempt database fetch
-          const { data: dbProbs } = await supabase
+          // Attempt database fetch (scoped to current user)
+          let dbQuery = supabase
             .from("problemas")
             .select("id, descripcion_original, hoja_de_ruta_ia, creado_en")
             .order("creado_en", { ascending: false })
             .limit(1);
+          if (userId) dbQuery = dbQuery.eq("empresa_id", userId);
+          const { data: dbProbs } = await dbQuery;
 
           if (dbProbs && dbProbs.length > 0 && mounted) {
             const p = dbProbs[0];
@@ -132,13 +136,15 @@ function DashboardPage() {
         console.warn("[Dashboard] Error loading diagnosis:", err);
       }
 
-      // Load solicitudes
+      // Load solicitudes (scoped to current user)
       try {
-        const { data: solData } = await supabase
+        let solQuery = supabase
           .from("solicitudes_personalizadas")
           .select("id, descripcion, estado, creado_en")
           .order("creado_en", { ascending: false })
           .limit(3);
+        if (userId) solQuery = solQuery.eq("empresa_id", userId);
+        const { data: solData } = await solQuery;
 
         if (solData && solData.length > 0 && mounted) {
           setSolicitudes(
@@ -206,7 +212,7 @@ function DashboardPage() {
               Dashboard
             </Link>
             <Link
-              to="/solicitudes"
+              to="/solicitudes/"
               className="hover:text-foreground transition-colors flex items-center gap-1.5"
             >
               <FolderKanban className="h-3.5 w-3.5" />
@@ -273,7 +279,7 @@ function DashboardPage() {
                 Iniciar Diagnóstico IA
               </Link>
               <Link
-                to="/solicitudes"
+                to="/solicitudes/"
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
               >
                 <FolderKanban className="h-4 w-4" />
@@ -430,7 +436,7 @@ function DashboardPage() {
                 Mis Solicitudes
               </h2>
               <Link
-                to="/solicitudes"
+                to="/solicitudes/"
                 className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
               >
                 Ver todas <ChevronRight className="h-3 w-3" />
@@ -469,7 +475,7 @@ function DashboardPage() {
                     No tienes solicitudes en desarrollo.
                   </p>
                   <Link
-                    to="/solicitudes"
+                    to="/solicitudes/"
                     className="inline-block text-xs font-semibold text-primary hover:underline"
                   >
                     Ir a solicitudes
@@ -489,7 +495,7 @@ function DashboardPage() {
                 negocio.
               </p>
               <Link
-                to="/solicitudes"
+                to="/solicitudes/"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2 text-xs font-semibold hover:bg-muted transition-colors"
               >
                 Solicitar Asesoría

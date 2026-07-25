@@ -87,33 +87,15 @@ function SolicitudesListPage() {
           return;
         }
 
-        // Default demo item if none exist
+        // No records in DB or local storage — show empty state, not fake data
         if (mounted) {
-          setSolicitudes([
-            {
-              id: "demo-solicitud-123",
-              titulo: "Implementación de Asistente IA para MYPES",
-              descripcion: "Desarrollo e integración de chatbot inteligente y automatizaciones.",
-              estado: "en_desarrollo",
-              creado_en: new Date().toISOString(),
-              responsable: "Hi COWORKER",
-            },
-          ]);
+          setSolicitudes([]);
           setLoading(false);
         }
       } catch (err) {
         console.warn("[SolicitudesListPage] Error fetching solicitudes:", err);
         if (mounted) {
-          setSolicitudes([
-            {
-              id: "demo-solicitud-123",
-              titulo: "Implementación de Asistente IA para MYPES",
-              descripcion: "Desarrollo e integración de chatbot inteligente.",
-              estado: "recibido",
-              creado_en: new Date().toISOString(),
-              responsable: "Hi COWORKER",
-            },
-          ]);
+          setSolicitudes([]);
           setLoading(false);
         }
       }
