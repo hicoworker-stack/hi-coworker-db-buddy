@@ -110,7 +110,12 @@ export function hasValidServiceRoleKey(): boolean {
     return "";
   };
 
-  const serviceKey = readEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  // Read the service role key under both the legacy name (SUPABASE_SERVICE_ROLE_KEY)
+  // and the new Supabase key name (SUPABASE_SECRET_KEY, prefixed sb_secret_...).
+  const serviceKey = readEnvValue(
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+  );
   if (!serviceKey) return false;
 
   const isPlaceholder = (val: string) =>
@@ -145,7 +150,10 @@ function createSupabaseAdminClient() {
   };
 
   let SUPABASE_URL = readEnvValue(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_URL);
-  let SUPABASE_SERVICE_ROLE_KEY = readEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  let SUPABASE_SERVICE_ROLE_KEY = readEnvValue(
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+  );
 
   const isPlaceholderValue = (value: string) => {
     if (!value) return true;

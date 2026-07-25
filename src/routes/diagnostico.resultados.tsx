@@ -73,6 +73,7 @@ function ResultadosDiagnostico() {
   const [publishing, setPublishing] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
+  const [submitErrorMsg, setSubmitErrorMsg] = useState<string | null>(null);
 
   // Toggle for full details
   const [showFullDetails, setShowFullDetails] = useState(false);
@@ -213,36 +214,66 @@ function ResultadosDiagnostico() {
     if (!problemId || publishing || isPublished) return;
     setPublishing(true);
 
+    let publishFailed = false;
+
     try {
-      // 1. Update local mock table
+      // 1. Resolve the current user (empresa_id) so the solicitud is owned correctly
+      const { data: sd } = await supabase.auth.getSession();
+      const empresaId = sd.session?.user?.id || localStorage.getItem("hi_coworker_local_user_id");
+
+      // 2. Update the problem status to "publicado"
+      const { error: problemErr } = await supabase
+        .from("problemas")
+        .update({ estado: "publicado" })
+        .eq("id", problemId);
+
+      if (problemErr) {
+        console.warn("[Publish] Could not update problem status:", problemErr.message);
+      }
+
+      // 3. Create a solicitudes_personalizadas row linked to the problem
+      if (empresaId) {
+        const { error: solErr } = await supabase
+          .from("solicitudes_personalizadas")
+          .insert({
+            empresa_id: empresaId,
+            problema_id: problemId,
+            descripcion:
+              schema?.recommendedSolution.description ||
+              schema?.summary ||
+              "Diagnóstico publicado para cotización",
+            estado: "recibido",
+          });
+
+        if (solErr) {
+          console.warn("[Publish] Could not create solicitud:", solErr.message);
+          if (solErr.code !== "23505") publishFailed = true;
+        }
+      }
+
+      // 4. Keep a local backup for offline resilience
       try {
         const list = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
         const idx = list.findIndex((p: { id: string }) => p.id === problemId);
         if (idx !== -1) {
           list[idx].estado = "publicado";
-          list[idx].publicado_en = new Date().toISOString();
           localStorage.setItem("sb-mock-table-problemas", JSON.stringify(list));
         }
-
-        // Add to solicitudes mock if missing
-        const solList = JSON.parse(localStorage.getItem("sb-mock-table-solicitudes") || "[]");
-        solList.push({
-          id: `sol-${problemId.slice(0, 8)}`,
-          problema_id: problemId,
-          titulo: schema?.recommendedSolution.title || "Diagnóstico publicado",
-          estado: "abierta",
-          creado_en: new Date().toISOString(),
-        });
-        localStorage.setItem("sb-mock-table-solicitudes", JSON.stringify(solList));
       } catch (e) {
-        console.warn("Local storage update warning:", e);
+        console.warn("Local storage backup warning:", e);
       }
 
+<<<<<<< HEAD
       // 2. Update Supabase if available
       try {
         await supabase.from("problemas").update({ estado: "completado" }).eq("id", problemId);
       } catch (err) {
         console.warn("Supabase update error (handled gracefully):", err);
+=======
+      if (publishFailed) {
+        setSubmitErrorMsg("No se pudo publicar la solicitud. Inténtalo nuevamente.");
+        return;
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
       }
 
       setIsPublished(true);
@@ -254,6 +285,7 @@ function ResultadosDiagnostico() {
       }, 1200);
     } catch (err) {
       console.error("Publish error:", err);
+      setSubmitErrorMsg("Error inesperado al publicar. Inténtalo nuevamente.");
     } finally {
       setPublishing(false);
     }
@@ -537,6 +569,11 @@ function ResultadosDiagnostico() {
               )}
             </button>
           </div>
+          {submitErrorMsg && (
+            <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+              {submitErrorMsg}
+            </p>
+          )}
         </div>
 
         {/* ── Recommended Solution Card (Preview Trigger) ── */}

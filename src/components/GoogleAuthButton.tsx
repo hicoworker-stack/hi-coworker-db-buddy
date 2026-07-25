@@ -52,6 +52,7 @@ export function GoogleAuthButton({
   const [loading, setLoading] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
+<<<<<<< HEAD
   // Read Google Client ID from env (without bogus fallback that triggers 401 invalid_client)
   const googleClientId =
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_GOOGLE_CLIENT_ID) ||
@@ -62,6 +63,21 @@ export function GoogleAuthButton({
   const isConfiguredClientId = Boolean(
     googleClientId && !googleClientId.includes("demo") && !googleClientId.includes("your-"),
   );
+=======
+  // Read Google Client ID from env. No hardcoded fallback — a fake client ID
+  // makes Google's GIS silently reject the request, so we detect the missing
+  // config and rely on the dev/demo fallback path instead.
+  const rawGoogleClientId =
+    (typeof import.meta !== "undefined" && import.meta.env?.VITE_GOOGLE_CLIENT_ID) ||
+    (typeof process !== "undefined" && process.env?.VITE_GOOGLE_CLIENT_ID) ||
+    "";
+  const isPlaceholderClientId =
+    !rawGoogleClientId ||
+    rawGoogleClientId.includes("your-") ||
+    rawGoogleClientId.includes("example") ||
+    rawGoogleClientId.includes("demo");
+  const googleClientId = isPlaceholderClientId ? "" : rawGoogleClientId;
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
 
   // Handle GIS credential response
   const handleCredentialResponse = useCallback(
@@ -161,7 +177,14 @@ export function GoogleAuthButton({
   }, []);
 
   useEffect(() => {
+<<<<<<< HEAD
     if (!scriptLoaded || !window.google?.accounts?.id || !isConfiguredClientId) return;
+=======
+    if (!scriptLoaded || !window.google?.accounts?.id) return;
+    // No real Google Client ID configured — skip official GIS button so the
+    // working demo fallback button is shown instead of a silently broken one.
+    if (!googleClientId) return;
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
 
     try {
       // Initialize GIS
@@ -234,8 +257,13 @@ export function GoogleAuthButton({
           {/* Official Google GIS Button Container */}
           <div ref={containerRef} className="w-full flex justify-center min-h-[44px]" />
 
+<<<<<<< HEAD
           {/* Styled CTA button fallback if GIS official button is initializing, blocked or waiting for OAuth config */}
           {(!scriptLoaded || !window.google?.accounts?.id || !isConfiguredClientId) && (
+=======
+          {/* Styled CTA button fallback if GIS official button is initializing, blocked, or no real Google Client ID is configured */}
+          {(!scriptLoaded || !window.google?.accounts?.id || !googleClientId) && (
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
             <button
               type="button"
               onClick={handleFallbackClick}

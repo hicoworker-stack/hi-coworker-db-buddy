@@ -584,7 +584,7 @@ Estructura JSON requerida:
 }
 `;
 
-      const ai = getGeminiClient();
+      const ai = await getGeminiClient();
       const response = await generateContentWithFallback(ai, prompt, {
         responseMimeType: "application/json",
         temperature: 0.2,
@@ -865,7 +865,7 @@ Genera un informe estructurado en formato JSON EXACTO con las siguientes propied
 Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código ni texto adicional.
 `;
 
-        const ai = getGeminiClient();
+        const ai = await getGeminiClient();
         const response = await generateContentWithFallback(ai, prompt, {
           responseMimeType: "application/json",
           temperature: 0.2,

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,6 +72,11 @@ function AdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedBuilderId, setExpandedBuilderId] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const router = useRouter();
+  const [authChecking, setAuthChecking] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   // Verification of real authenticated session & admin role in Supabase 'perfiles' table
   useEffect(() => {
@@ -154,22 +159,68 @@ function AdminPage() {
   };
 
   useEffect(() => {
+<<<<<<< HEAD
     if (isAdmin) {
       fetchBuilders();
     }
   }, [isAdmin]);
+=======
+    let mounted = true;
+    (async () => {
+      try {
+        const { data: sd } = await supabase.auth.getSession();
+        if (!mounted) return;
+        if (!sd.session?.user) {
+          if (mounted) {
+            setAuthChecking(false);
+            setIsAuthorized(false);
+          }
+          return;
+        }
+        const { data: profile } = await supabase
+          .from("perfiles")
+          .select("rol")
+          .eq("id", sd.session.user.id)
+          .maybeSingle();
+        if (mounted) {
+          setAdminUserId(sd.session.user.id);
+          setIsAuthorized(profile?.rol === "admin");
+          setAuthChecking(false);
+        }
+      } catch {
+        if (mounted) {
+          setIsAuthorized(false);
+          setAuthChecking(false);
+        }
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
+
+  useEffect(() => {
+    if (isAuthorized) fetchBuilders();
+  }, [isAuthorized]);
 
   const handleUpdateStatus = async (builderId: string, nuevoEstado: "aprobado" | "rechazado") => {
     setProcessingId(builderId);
+    setStatusError(null);
     try {
-      await updateBuilderStatusFn({
+      const result = await updateBuilderStatusFn({
         data: {
           builderId,
           nuevoEstado,
+          adminUserId: adminUserId || undefined,
         },
       });
 
-      // Update state locally
+      if (result && !result.success) {
+        setStatusError(result.message || "No se pudo actualizar el estado del Builder.");
+        return;
+      }
+
       const updated = builders.map((b) => {
         if (b.id === builderId) {
           return {
@@ -182,9 +233,9 @@ function AdminPage() {
       });
 
       setBuilders(updated);
-      localStorage.setItem("sb-mock-table-builders", JSON.stringify(updated));
     } catch (err) {
       console.error("[AdminPage] Status update failed:", err);
+      setStatusError("Error de conexión al actualizar el estado. Inténtalo nuevamente.");
     } finally {
       setProcessingId(null);
     }
@@ -197,6 +248,7 @@ function AdminPage() {
     return matchesStatus && matchesSearch;
   });
 
+<<<<<<< HEAD
   if (checkingAuth) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
@@ -204,10 +256,17 @@ function AdminPage() {
         <p className="text-sm font-medium text-muted-foreground">
           Verificando credenciales de administrador en Supabase...
         </p>
+=======
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
       </div>
     );
   }
 
+<<<<<<< HEAD
   if (!isAdmin) {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
@@ -281,6 +340,25 @@ function AdminPage() {
             </div>
           </div>
         </main>
+=======
+  if (!isAuthorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-6">
+        <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 text-center shadow-lg">
+          <ShieldCheck className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
+          <h1 className="text-xl font-bold tracking-tight">Acceso Restringido</h1>
+          <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+            Esta área es exclusiva para administradores. Inicia sesión con una cuenta autorizada
+            para continuar.
+          </p>
+          <button
+            onClick={() => router.navigate({ to: "/login" })}
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
+          >
+            Ir a Iniciar Sesión
+          </button>
+        </div>
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
       </div>
     );
   }
@@ -345,6 +423,7 @@ function AdminPage() {
             </button>
           </div>
 
+<<<<<<< HEAD
           {/* Navigation Tabs (Builders vs Postulaciones vs Base de Datos) */}
           <div className="flex items-center gap-3 border-b border-border/80 pb-3 overflow-x-auto">
             <button
@@ -358,6 +437,28 @@ function AdminPage() {
               <Users className="h-4 w-4" />
               <span>Evaluación de Builders ({builders.length})</span>
             </button>
+=======
+          {statusError && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-medium text-red-600 dark:text-red-400">
+              {statusError}
+            </div>
+          )}
+
+          {/* Filters & Search Bar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            {/* Filter Tabs */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              <button
+                onClick={() => setFilterStatus("todos")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                  filterStatus === "todos"
+                    ? "bg-foreground text-background font-semibold"
+                    : "border border-border bg-card text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                Todos ({builders.length})
+              </button>
+>>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
 
             <button
               onClick={() => setActiveTab("postulaciones")}
