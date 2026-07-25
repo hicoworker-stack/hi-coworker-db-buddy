@@ -10,14 +10,30 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BuildersRouteImport } from './routes/builders'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DiagnosticoRouteImport } from './routes/diagnostico'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as BuilderDashboardRouteImport } from './routes/builder.dashboard'
+import { Route as BuilderOnboardingRouteImport } from './routes/builder.onboarding'
 import { Route as DiagnosticoResultadosRouteImport } from './routes/diagnostico.resultados'
+import { Route as SolicitudesIndexRouteImport } from './routes/solicitudes.index'
+import { Route as SolicitudesIdRouteImport } from './routes/solicitudes.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuildersRoute = BuildersRouteImport.update({
+  id: '/builders',
+  path: '/builders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -35,54 +51,125 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BuilderDashboardRoute = BuilderDashboardRouteImport.update({
+  id: '/builder/dashboard',
+  path: '/builder/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuilderOnboardingRoute = BuilderOnboardingRouteImport.update({
+  id: '/builder/onboarding',
+  path: '/builder/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiagnosticoResultadosRoute = DiagnosticoResultadosRouteImport.update({
   id: '/resultados',
   path: '/resultados',
   getParentRoute: () => DiagnosticoRoute,
 } as any)
+const SolicitudesIndexRoute = SolicitudesIndexRouteImport.update({
+  id: '/solicitudes/',
+  path: '/solicitudes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SolicitudesIdRoute = SolicitudesIdRouteImport.update({
+  id: '/solicitudes/$id',
+  path: '/solicitudes/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/builders': typeof BuildersRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostico': typeof DiagnosticoRouteWithChildren
   '/login': typeof LoginRoute
+  '/builder/dashboard': typeof BuilderDashboardRoute
+  '/builder/onboarding': typeof BuilderOnboardingRoute
   '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
+  '/solicitudes/$id': typeof SolicitudesIdRoute
+  '/solicitudes/': typeof SolicitudesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/builders': typeof BuildersRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostico': typeof DiagnosticoRouteWithChildren
   '/login': typeof LoginRoute
+  '/builder/dashboard': typeof BuilderDashboardRoute
+  '/builder/onboarding': typeof BuilderOnboardingRoute
   '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
+  '/solicitudes/$id': typeof SolicitudesIdRoute
+  '/solicitudes': typeof SolicitudesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/builders': typeof BuildersRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostico': typeof DiagnosticoRouteWithChildren
   '/login': typeof LoginRoute
+  '/builder/dashboard': typeof BuilderDashboardRoute
+  '/builder/onboarding': typeof BuilderOnboardingRoute
   '/diagnostico/resultados': typeof DiagnosticoResultadosRoute
+  '/solicitudes/$id': typeof SolicitudesIdRoute
+  '/solicitudes/': typeof SolicitudesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/dashboard' | '/diagnostico' | '/login' | '/diagnostico/resultados'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/diagnostico' | '/login' | '/diagnostico/resultados'
-  id:
-    | '__root__'
     | '/'
+    | '/admin'
+    | '/builders'
     | '/dashboard'
     | '/diagnostico'
     | '/login'
+    | '/builder/dashboard'
+    | '/builder/onboarding'
     | '/diagnostico/resultados'
+    | '/solicitudes/$id'
+    | '/solicitudes/'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/admin'
+    | '/builders'
+    | '/dashboard'
+    | '/diagnostico'
+    | '/login'
+    | '/builder/dashboard'
+    | '/builder/onboarding'
+    | '/diagnostico/resultados'
+    | '/solicitudes/$id'
+    | '/solicitudes'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/builders'
+    | '/dashboard'
+    | '/diagnostico'
+    | '/login'
+    | '/builder/dashboard'
+    | '/builder/onboarding'
+    | '/diagnostico/resultados'
+    | '/solicitudes/$id'
+    | '/solicitudes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  BuildersRoute: typeof BuildersRoute
   DashboardRoute: typeof DashboardRoute
   DiagnosticoRoute: typeof DiagnosticoRouteWithChildren
   LoginRoute: typeof LoginRoute
+  BuilderDashboardRoute: typeof BuilderDashboardRoute
+  BuilderOnboardingRoute: typeof BuilderOnboardingRoute
+  SolicitudesIdRoute: typeof SolicitudesIdRoute
+  SolicitudesIndexRoute: typeof SolicitudesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,6 +179,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/builders': {
+      id: '/builders'
+      path: '/builders'
+      fullPath: '/builders'
+      preLoaderRoute: typeof BuildersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -115,12 +216,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/builder/dashboard': {
+      id: '/builder/dashboard'
+      path: '/builder/dashboard'
+      fullPath: '/builder/dashboard'
+      preLoaderRoute: typeof BuilderDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/builder/onboarding': {
+      id: '/builder/onboarding'
+      path: '/builder/onboarding'
+      fullPath: '/builder/onboarding'
+      preLoaderRoute: typeof BuilderOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/diagnostico/resultados': {
       id: '/diagnostico/resultados'
       path: '/resultados'
       fullPath: '/diagnostico/resultados'
       preLoaderRoute: typeof DiagnosticoResultadosRouteImport
       parentRoute: typeof DiagnosticoRoute
+    }
+    '/solicitudes/': {
+      id: '/solicitudes/'
+      path: '/solicitudes'
+      fullPath: '/solicitudes/'
+      preLoaderRoute: typeof SolicitudesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/solicitudes/$id': {
+      id: '/solicitudes/$id'
+      path: '/solicitudes/$id'
+      fullPath: '/solicitudes/$id'
+      preLoaderRoute: typeof SolicitudesIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -139,9 +268,15 @@ const DiagnosticoRouteWithChildren = DiagnosticoRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  BuildersRoute: BuildersRoute,
   DashboardRoute: DashboardRoute,
   DiagnosticoRoute: DiagnosticoRouteWithChildren,
   LoginRoute: LoginRoute,
+  BuilderDashboardRoute: BuilderDashboardRoute,
+  BuilderOnboardingRoute: BuilderOnboardingRoute,
+  SolicitudesIdRoute: SolicitudesIdRoute,
+  SolicitudesIndexRoute: SolicitudesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

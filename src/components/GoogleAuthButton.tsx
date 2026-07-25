@@ -52,11 +52,19 @@ export function GoogleAuthButton({
   const [loading, setLoading] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
-  // Read Google Client ID from env or fallback to demo client id
-  const googleClientId =
+  // Read Google Client ID from env. No hardcoded fallback — a fake client ID
+  // makes Google's GIS silently reject the request, so we detect the missing
+  // config and rely on the dev/demo fallback path instead.
+  const rawGoogleClientId =
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_GOOGLE_CLIENT_ID) ||
     (typeof process !== "undefined" && process.env?.VITE_GOOGLE_CLIENT_ID) ||
-    "1084203723321-gis-demo.apps.googleusercontent.com";
+    "";
+  const isPlaceholderClientId =
+    !rawGoogleClientId ||
+    rawGoogleClientId.includes("your-") ||
+    rawGoogleClientId.includes("example") ||
+    rawGoogleClientId.includes("demo");
+  const googleClientId = isPlaceholderClientId ? "" : rawGoogleClientId;
 
   // Handle GIS credential response
   const handleCredentialResponse = useCallback(
@@ -157,6 +165,9 @@ export function GoogleAuthButton({
 
   useEffect(() => {
     if (!scriptLoaded || !window.google?.accounts?.id) return;
+    // No real Google Client ID configured — skip official GIS button so the
+    // working demo fallback button is shown instead of a silently broken one.
+    if (!googleClientId) return;
 
     try {
       // Initialize GIS
@@ -229,8 +240,8 @@ export function GoogleAuthButton({
           {/* Official Google GIS Button Container */}
           <div ref={containerRef} className="w-full flex justify-center min-h-[44px]" />
 
-          {/* Styled CTA button fallback if GIS official button is initializing or blocked */}
-          {(!scriptLoaded || !window.google?.accounts?.id) && (
+          {/* Styled CTA button fallback if GIS official button is initializing, blocked, or no real Google Client ID is configured */}
+          {(!scriptLoaded || !window.google?.accounts?.id || !googleClientId) && (
             <button
               type="button"
               onClick={handleFallbackClick}
