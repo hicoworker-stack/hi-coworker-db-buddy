@@ -65,9 +65,6 @@ function AdminPage() {
   const [activeTab, setActiveTab] = useState<"builders" | "postulaciones" | "database">("builders");
   const [builders, setBuilders] = useState<BuilderRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [checkingAuth, setCheckingAuth] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedBuilderId, setExpandedBuilderId] = useState<string | null>(null);
@@ -78,65 +75,27 @@ function AdminPage() {
   const [adminUserId, setAdminUserId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
 
-  // Verification of real authenticated session & admin role in Supabase 'perfiles' table
-  useEffect(() => {
-    async function verifyAdminAuth() {
-      setCheckingAuth(true);
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const user = sessionData?.session?.user;
-
-        if (!user) {
-          setIsAdmin(false);
-          setCheckingAuth(false);
-          setLoading(false);
-          return;
-        }
-
-        setUserEmail(user.email || null);
-
-        // Fetch user role from 'perfiles' table in Supabase
-        const { data: profileData, error: profileError } = await supabase
-          .from("perfiles")
-          .select("rol")
-          .eq("id", user.id)
-          .single();
-
-        if (profileError || !profileData) {
-          console.warn("[AdminPage] No profile found for user in 'perfiles':", profileError);
-          setIsAdmin(false);
-        } else if (profileData.rol === "admin") {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-        }
-      } catch (err) {
-        console.error("[AdminPage] Error verifying admin privileges:", err);
-        setIsAdmin(false);
-      } finally {
-        setCheckingAuth(false);
-      }
-    }
-
-    verifyAdminAuth();
-  }, []);
-
   const fetchBuilders = async () => {
     setLoading(true);
 
     const allBuilders: BuilderRecord[] = [];
 
-    // Fetch live records directly from Supabase
+    // Fetch live records directly from Supabase, joining perfiles for name/email
     try {
       const { data: dbData } = await supabase
         .from("builders")
-        .select("*")
+        .select(
+          "id, estado, habilidades, portafolio_url, motivacion, puntaje_reto, resultado_reto, creado_en, aprobado_en, perfiles(nombre_completo)",
+        )
         .order("creado_en", { ascending: false });
 
       if (dbData && dbData.length > 0) {
         dbData.forEach((row) => {
+          const profile = row.perfiles as { nombre_completo?: string | null } | null | undefined;
           allBuilders.push({
             id: row.id,
+            nombreCompleto: profile?.nombre_completo || undefined,
+            email: undefined,
             estado:
               (row.estado as "pendiente_revision" | "aprobado" | "rechazado") ||
               "pendiente_revision",
@@ -159,12 +118,6 @@ function AdminPage() {
   };
 
   useEffect(() => {
-<<<<<<< HEAD
-    if (isAdmin) {
-      fetchBuilders();
-    }
-  }, [isAdmin]);
-=======
     let mounted = true;
     (async () => {
       try {
@@ -198,7 +151,6 @@ function AdminPage() {
       mounted = false;
     };
   }, []);
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
 
   useEffect(() => {
     if (isAuthorized) fetchBuilders();
@@ -248,99 +200,14 @@ function AdminPage() {
     return matchesStatus && matchesSearch;
   });
 
-<<<<<<< HEAD
-  if (checkingAuth) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
-        <RefreshCw className="h-8 w-8 animate-spin text-primary mb-3" />
-        <p className="text-sm font-medium text-muted-foreground">
-          Verificando credenciales de administrador en Supabase...
-        </p>
-=======
   if (authChecking) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
       </div>
     );
   }
 
-<<<<<<< HEAD
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-        <header className="border-b border-border/60 bg-background/80 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-            <Link to="/" className="flex items-center gap-2">
-              <Logo className="h-6 w-auto" />
-            </Link>
-            <Link
-              to="/login"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-            >
-              Iniciar Sesión
-            </Link>
-          </div>
-        </header>
-
-        <main className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl border border-border bg-card p-8 shadow-xs text-center space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-              <ShieldCheck className="h-7 w-7" />
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="text-xl font-bold tracking-tight">
-                Acceso Restringido a Administradores
-              </h1>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Esta sección requiere inicio de sesión con una cuenta de usuario que tenga el rol{" "}
-                <code className="bg-muted px-1.5 py-0.5 rounded text-foreground font-mono">
-                  admin
-                </code>{" "}
-                asignado en la tabla{" "}
-                <code className="bg-muted px-1.5 py-0.5 rounded text-foreground font-mono">
-                  perfiles
-                </code>{" "}
-                de Supabase.
-              </p>
-            </div>
-
-            {userEmail ? (
-              <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs text-left space-y-1">
-                <span className="text-muted-foreground block text-[11px]">
-                  Usuario autenticado actual:
-                </span>
-                <span className="font-semibold text-foreground block truncate">{userEmail}</span>
-                <span className="text-amber-600 dark:text-amber-400 block text-[11px] font-medium pt-1">
-                  ⚠️ Esta cuenta no cuenta con rol de administrador en la base de datos.
-                </span>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                No has iniciado sesión. Ingresa con tus credenciales de administrador para
-                continuar.
-              </div>
-            )}
-
-            <div className="pt-2 flex flex-col gap-2">
-              <Link
-                to="/login"
-                className="w-full h-10 inline-flex items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                Ir a Iniciar Sesión / Autenticarse
-              </Link>
-              <Link
-                to="/"
-                className="w-full h-10 inline-flex items-center justify-center rounded-full border border-border bg-background px-4 text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
-              >
-                Volver a la Página Principal
-              </Link>
-            </div>
-          </div>
-        </main>
-=======
   if (!isAuthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-6">
@@ -358,7 +225,6 @@ function AdminPage() {
             Ir a Iniciar Sesión
           </button>
         </div>
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
       </div>
     );
   }
@@ -423,7 +289,12 @@ function AdminPage() {
             </button>
           </div>
 
-<<<<<<< HEAD
+          {statusError && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-medium text-red-600 dark:text-red-400">
+              {statusError}
+            </div>
+          )}
+
           {/* Navigation Tabs (Builders vs Postulaciones vs Base de Datos) */}
           <div className="flex items-center gap-3 border-b border-border/80 pb-3 overflow-x-auto">
             <button
@@ -437,28 +308,6 @@ function AdminPage() {
               <Users className="h-4 w-4" />
               <span>Evaluación de Builders ({builders.length})</span>
             </button>
-=======
-          {statusError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-medium text-red-600 dark:text-red-400">
-              {statusError}
-            </div>
-          )}
-
-          {/* Filters & Search Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-              <button
-                onClick={() => setFilterStatus("todos")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
-                  filterStatus === "todos"
-                    ? "bg-foreground text-background font-semibold"
-                    : "border border-border bg-card text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                Todos ({builders.length})
-              </button>
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
 
             <button
               onClick={() => setActiveTab("postulaciones")}

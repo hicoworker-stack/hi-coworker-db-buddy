@@ -550,7 +550,7 @@ export type Database = {
     };
     Enums: {
       estado_builder: "invitado" | "pendiente_revision" | "aprobado" | "rechazado" | "suspendido";
-      estado_diagnostico: "en_progreso" | "completado" | "abandonado";
+      estado_diagnostico: "en_progreso" | "completado" | "abandonado" | "publicado";
       estado_solicitud:
         "recibido" | "en_revision" | "asignado" | "en_progreso" | "entregado" | "cancelado";
       rol_usuario: "empresa" | "builder" | "admin";
@@ -677,7 +677,7 @@ export const Constants = {
   public: {
     Enums: {
       estado_builder: ["invitado", "pendiente_revision", "aprobado", "rechazado", "suspendido"],
-      estado_diagnostico: ["en_progreso", "completado", "abandonado"],
+      estado_diagnostico: ["en_progreso", "completado", "abandonado", "publicado"],
       estado_solicitud: [
         "recibido",
         "en_revision",

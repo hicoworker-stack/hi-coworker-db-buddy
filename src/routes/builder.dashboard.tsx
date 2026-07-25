@@ -598,13 +598,9 @@ function BuilderDashboardPage() {
       }
     } catch (err) {
       console.error("[BuilderDashboard] Error during evaluation:", err);
-<<<<<<< HEAD
-      setBuilderStatus("pendiente_revision");
-=======
       setEvaluationProgress(
         "Ocurrió un error al evaluar tu postulación. Verifica tu conexión e inténtalo nuevamente.",
       );
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
     } finally {
       setEvaluating(false);
     }
@@ -1629,7 +1625,6 @@ function BuilderDashboardPage() {
               </div>
             )}
 
-<<<<<<< HEAD
           {/* MODE 3: REVISIÓN ADMINISTRATIVA (SCORE 30 - 69) */}
           {builderStatus !== "sin_postular" &&
             activeView === "resultado" &&
@@ -1704,31 +1699,6 @@ function BuilderDashboardPage() {
                       </div>
                     </div>
                   )}
-=======
-          {/* MODE 3: APROBADO */}
-          {builderStatus === "aprobado" && (
-            <div className="space-y-6">
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center space-y-4">
-                <div className="h-12 w-12 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="h-7 w-7" />
-                </div>
-                <h2 className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-                  ¡Felicitaciones! Tu perfil ha sido APROBADO
-                </h2>
-                <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-                  Ahora formas parte de la red oficial de Builders de Hi COWORKER. Puedes ver los
-                  proyectos requeridos por pequeñas empresas y tomar las solicitudes que coincidan
-                  con tu stack.
-                </p>
-                <div className="pt-2">
-                  <Link
-                    to="/solicitudes/"
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-8 text-sm font-semibold text-background shadow-md hover:opacity-95"
-                  >
-                    Explorar Solicitudes de Clientes
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
                 </div>
               </div>
             )}

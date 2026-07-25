@@ -233,17 +233,15 @@ function ResultadosDiagnostico() {
 
       // 3. Create a solicitudes_personalizadas row linked to the problem
       if (empresaId) {
-        const { error: solErr } = await supabase
-          .from("solicitudes_personalizadas")
-          .insert({
-            empresa_id: empresaId,
-            problema_id: problemId,
-            descripcion:
-              schema?.recommendedSolution.description ||
-              schema?.summary ||
-              "Diagnóstico publicado para cotización",
-            estado: "recibido",
-          });
+        const { error: solErr } = await supabase.from("solicitudes_personalizadas").insert({
+          empresa_id: empresaId,
+          problema_id: problemId,
+          descripcion:
+            schema?.recommendedSolution.description ||
+            schema?.summary ||
+            "Diagnóstico publicado para cotización",
+          estado: "recibido",
+        });
 
         if (solErr) {
           console.warn("[Publish] Could not create solicitud:", solErr.message);
@@ -263,17 +261,9 @@ function ResultadosDiagnostico() {
         console.warn("Local storage backup warning:", e);
       }
 
-<<<<<<< HEAD
-      // 2. Update Supabase if available
-      try {
-        await supabase.from("problemas").update({ estado: "completado" }).eq("id", problemId);
-      } catch (err) {
-        console.warn("Supabase update error (handled gracefully):", err);
-=======
       if (publishFailed) {
         setSubmitErrorMsg("No se pudo publicar la solicitud. Inténtalo nuevamente.");
         return;
->>>>>>> 8fe9600ebb9422ed82622b25260cc937f0d06042
       }
 
       setIsPublished(true);
