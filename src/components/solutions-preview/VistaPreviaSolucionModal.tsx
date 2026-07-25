@@ -45,8 +45,9 @@ export function VistaPreviaSolucionModal({
           },
         });
 
-        if (res?.config && res.config.tipo_demo && res.config.titulo) {
-          setConfig(res.config as DemoPreviewConfig);
+        const resData = res as unknown as { config?: DemoPreviewConfig | null };
+        if (resData?.config && resData.config.tipo_demo && resData.config.titulo) {
+          setConfig(resData.config);
         } else {
           // Fallback default
           const defaultConfig = getDefaultDemoConfig(input, requestedType);

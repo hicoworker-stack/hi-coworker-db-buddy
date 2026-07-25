@@ -48,7 +48,7 @@ function SolicitudesListPage() {
         if (data && data.length > 0) {
           if (mounted) {
             setSolicitudes(
-              data.map((item) => {
+              data.map((item: (typeof data)[number]) => {
                 const prob = item.problemas as unknown as ProblemaRelIndex | null;
                 return {
                   id: item.id,

@@ -102,14 +102,18 @@ export function GoogleAuthButton({
         }
 
         // 3. Guarantee local session storage compatibility across Hi COWORKER app
-        const session = serverResult.session || {
-          user: serverResult.user,
+        const resData = serverResult as unknown as {
+          user?: UserSessionData;
+          session?: Record<string, unknown>;
+        };
+        const session = resData.session || {
+          user: resData.user,
           access_token: response.credential,
         };
         localStorage.setItem("sb-mock-session", JSON.stringify(session));
 
-        if (onSuccess) {
-          onSuccess(serverResult.user as UserSessionData);
+        if (onSuccess && resData.user) {
+          onSuccess(resData.user);
         } else {
           window.location.assign(redirectUrl);
         }

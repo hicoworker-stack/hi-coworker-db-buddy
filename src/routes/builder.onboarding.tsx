@@ -33,7 +33,7 @@ export const Route = createFileRoute("/builder/onboarding")({
 
 function ExpertOnboardingPage() {
   const navigate = useNavigate();
-  const [session, setSession] = useState<unknown>(null);
+  const [session, setSession] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [userEmail, setUserEmail] = useState<string>("");
 
@@ -67,7 +67,7 @@ function ExpertOnboardingPage() {
             });
             return;
           }
-          setSession(activeSession);
+          setSession(Boolean(activeSession));
           setUserEmail((activeSession as { user?: { email?: string } })?.user?.email || "Experto");
         }
       } catch (e) {

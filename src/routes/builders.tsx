@@ -33,12 +33,12 @@ export const Route = createFileRoute("/builders")({
 });
 
 function BuildersLandingPage() {
-  const [session, setSession] = useState<unknown>(null);
+  const [session, setSession] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    supabase.auth.getSession().then(({ data }: { data: { session: unknown } }) => {
+      setSession(Boolean(data.session));
       setLoading(false);
     });
   }, []);

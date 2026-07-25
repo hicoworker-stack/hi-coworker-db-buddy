@@ -90,7 +90,7 @@ function AdminPage() {
         .order("creado_en", { ascending: false });
 
       if (dbData && dbData.length > 0) {
-        dbData.forEach((row) => {
+        dbData.forEach((row: (typeof dbData)[number]) => {
           const profile = row.perfiles as { nombre_completo?: string | null } | null | undefined;
           allBuilders.push({
             id: row.id,

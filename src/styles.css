@@ -166,7 +166,8 @@
 }
 
 @keyframes neural-node {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(0.7);
     opacity: 0.2;
   }
@@ -183,4 +184,3 @@
 .animate-neural-node {
   animation: neural-node 2s ease-in-out infinite;
 }
-

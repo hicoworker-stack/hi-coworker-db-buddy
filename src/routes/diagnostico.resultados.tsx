@@ -233,6 +233,24 @@ function ResultadosDiagnostico() {
 
       // 3. Create a solicitudes_personalizadas row linked to the problem
       if (empresaId) {
+        try {
+          const { data: prof } = await supabase
+            .from("perfiles")
+            .select("id")
+            .eq("id", empresaId)
+            .maybeSingle();
+
+          if (!prof) {
+            await supabase.from("perfiles").insert({
+              id: empresaId,
+              nombre_completo: sd.session?.user?.email?.split("@")[0] || "Empresa MYPE",
+              rol: "empresa",
+            });
+          }
+        } catch (pe) {
+          console.warn("[Publish] Profile check warning:", pe);
+        }
+
         const { error: solErr } = await supabase.from("solicitudes_personalizadas").insert({
           empresa_id: empresaId,
           problema_id: problemId,

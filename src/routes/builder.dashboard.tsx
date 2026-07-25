@@ -33,6 +33,7 @@ import {
   User,
   Plus,
   X,
+  XCircle,
   FileCheck2,
   Paperclip,
   BookOpen,

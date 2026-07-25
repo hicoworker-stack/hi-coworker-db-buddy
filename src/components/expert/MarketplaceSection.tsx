@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import {
   getMarketplaceProjects,
+  fetchLiveMarketplaceProjects,
   hasUserAppliedToProject,
   applyToMarketplaceProject,
   getProjectApplications,
@@ -75,8 +76,13 @@ export function MarketplaceSection({
   };
 
   useEffect(() => {
-    const list = getMarketplaceProjects();
-    setProjects(list);
+    let mounted = true;
+    const initialList = getMarketplaceProjects();
+    setProjects(initialList);
+
+    fetchLiveMarketplaceProjects().then((liveList) => {
+      if (mounted) setProjects(liveList);
+    });
 
     // Refresh applied list
     const apps = getProjectApplications();
@@ -87,6 +93,10 @@ export function MarketplaceSection({
       }
     });
     setAppliedProjectIds(myAppliedIds);
+
+    return () => {
+      mounted = false;
+    };
   }, [userEmail]);
 
   // Unique categories & technologies for filters

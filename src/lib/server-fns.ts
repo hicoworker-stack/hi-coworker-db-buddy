@@ -482,6 +482,7 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
           nombre_completo: data.nombreCompleto || "Usuario",
           nombre_empresa: data.nombreEmpresa,
           sector: data.sector,
+          rol: "empresa",
         });
 
         if (insertError) {
@@ -543,7 +544,7 @@ export const generateSolutionPreviewFn = createServerFn({ method: "POST" })
       console.warn(
         "[generateSolutionPreviewFn] No Gemini API key found; returning null so client uses default.",
       );
-      return { config: null };
+      return { config: null } as { config: any };
     }
 
     try {
@@ -592,15 +593,15 @@ Estructura JSON requerida:
       });
 
       const responseText = response.text || "";
-      const parsed = cleanAndParseJson<Record<string, unknown>>(responseText);
+      const parsed = cleanAndParseJson<any>(responseText);
 
-      return { config: parsed };
+      return { config: parsed } as { config: any };
     } catch (err) {
       console.warn(
         "[generateSolutionPreviewFn] AI preview generator notice:",
         err instanceof Error ? err.message : String(err),
       );
-      return { config: null };
+      return { config: null } as { config: any };
     }
   });
 
@@ -925,9 +926,16 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
       const verifiedBuilderId = authResult.userId || data.builderId;
 
       try {
+        const dbState: "aprobado" | "rechazado" | "pendiente_revision" =
+          evaluation.clasificacion_ia === "aprobado_preliminarmente"
+            ? "aprobado"
+            : evaluation.clasificacion_ia === "rechazado_automaticamente"
+              ? "rechazado"
+              : "pendiente_revision";
+
         const { error: dbError } = await supabaseAdmin.from("builders").upsert({
           id: verifiedBuilderId,
-          estado: evaluation.clasificacion_ia,
+          estado: dbState,
           habilidades: evaluation.tecnologias_detectadas,
           portafolio_url: data.portafolioUrl || null,
           motivacion: evaluation.resumen_profesional,
@@ -1126,14 +1134,15 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
     }
 
     const requestedRole = data.role || "mype";
-    let existingProfile: {
+    interface GoogleProfileRecord {
       id?: string;
       email?: string;
       nombre_completo?: string;
       avatar_url?: string;
       rol?: string;
       proveedor?: string;
-    } | null = null;
+    }
+    let existingProfile: GoogleProfileRecord | null = null;
 
     // 3. Database user lookup to prevent account duplication
     const { hasValidServiceRoleKey, supabaseAdmin } = await getServerSupabase();
@@ -1145,7 +1154,7 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
           .eq("email", googleUser.email)
           .maybeSingle();
         if (profile) {
-          existingProfile = profile as typeof existingProfile;
+          existingProfile = profile as GoogleProfileRecord;
         }
       } catch (e) {
         console.warn("[verifyGoogleIdTokenFn] Error querying existing profile:", e);
@@ -1157,15 +1166,18 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
     // 4. Create or update user profile with Google provider info
     if (hasValidServiceRoleKey()) {
       try {
+        const dbRol: "empresa" | "builder" | "admin" =
+          requestedRole === "mype" ? "empresa" : (requestedRole as "empresa" | "builder" | "admin");
+
         if (!existingProfile) {
           await supabaseAdmin.from("perfiles").insert({
             id: userId,
             email: googleUser.email,
             nombre_completo: googleUser.name,
             avatar_url: googleUser.picture || null,
-            rol: requestedRole,
+            rol: dbRol,
             proveedor: "google",
-            updated_at: new Date().toISOString(),
+            actualizado_en: new Date().toISOString(),
           });
         } else {
           await supabaseAdmin

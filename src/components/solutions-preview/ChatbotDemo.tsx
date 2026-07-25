@@ -13,7 +13,7 @@ export function ChatbotDemo({ config }: { config: DemoPreviewConfig }) {
   const initialMessages: Message[] = [
     {
       id: "m-1",
-      sender: "bot",
+      sender: "bot" as const,
       text: config.bloques[0]?.contenido || `¡Hola! Bienvenido a la demo de ${config.titulo}.`,
       time: "Ahora",
     },

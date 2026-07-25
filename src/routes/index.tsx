@@ -335,7 +335,7 @@ const svgPathVariants = {
     pathLength: 1,
     opacity: 1,
     transition: {
-      pathLength: { duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: i * 0.12 },
+      pathLength: { duration: 0.85, ease: [0.16, 1, 0.3, 1] as const, delay: i * 0.12 },
       opacity: { duration: 0.25, delay: i * 0.12 },
     },
   }),

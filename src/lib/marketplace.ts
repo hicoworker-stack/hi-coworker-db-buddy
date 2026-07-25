@@ -1,4 +1,5 @@
 import { createExpertNotification } from "./notifications";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface Project {
   id: string;
@@ -162,6 +163,66 @@ export function getMarketplaceProjects(): Project[] {
   } catch {
     return DEFAULT_MARKETPLACE_PROJECTS;
   }
+}
+
+/**
+ * Async fetcher that merges live solicitudes_personalizadas from Supabase DB into the marketplace projects.
+ */
+export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
+  const localList = getMarketplaceProjects();
+  try {
+    const { data } = await supabase
+      .from("solicitudes_personalizadas")
+      .select(
+        "id, descripcion, estado, presupuesto_estimado, creado_en, problemas(titulo, descripcion_original, categoria), perfiles(nombre_empresa, sector)",
+      )
+      .order("creado_en", { ascending: false });
+
+    interface DBProblemRel {
+      titulo?: string | null;
+      descripcion_original?: string;
+      categoria?: string | null;
+    }
+    interface DBPerfilRel {
+      nombre_empresa?: string | null;
+      sector?: string | null;
+    }
+
+    if (data && data.length > 0) {
+      const liveProjects: Project[] = data.map((item: (typeof data)[number]) => {
+        const prob = item.problemas as unknown as DBProblemRel | null;
+        const perf = item.perfiles as unknown as DBPerfilRel | null;
+        return {
+          id: item.id,
+          titulo: prob?.titulo || "Solicitud de Solución Personalizada",
+          empresa: perf?.nombre_empresa || "Empresa MYPE",
+          empresaRubro: perf?.sector || "General",
+          problema: prob?.descripcion_original || item.descripcion,
+          descripcion:
+            item.descripcion || prob?.descripcion_original || "Solicitud de implementación",
+          categoria: prob?.categoria || "Automatización & IA",
+          tecnologias: ["React", "TypeScript", "Supabase", "Gemini API"],
+          modalidad: "Remoto",
+          tiempoEstimado: "2 a 3 semanas",
+          presupuestoEstimado: item.presupuesto_estimado
+            ? `$${item.presupuesto_estimado} USD`
+            : "$500 - $1,000 USD",
+          fechaPublicacion: item.creado_en
+            ? item.creado_en.slice(0, 10)
+            : new Date().toISOString().slice(0, 10),
+          estado: "abierto",
+          urgencia: "Alta",
+        };
+      });
+
+      const existingIds = new Set(liveProjects.map((p) => p.id));
+      const filteredLocal = localList.filter((p) => !existingIds.has(p.id));
+      return [...liveProjects, ...filteredLocal];
+    }
+  } catch (e) {
+    console.warn("[Marketplace] Live DB fetch warning:", e);
+  }
+  return localList;
 }
 
 /**

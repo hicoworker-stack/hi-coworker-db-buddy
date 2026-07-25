@@ -148,12 +148,14 @@ function DashboardPage() {
 
         if (solData && solData.length > 0 && mounted) {
           setSolicitudes(
-            solData.map((s) => ({
-              id: s.id,
-              titulo: s.descripcion || "Solicitud de Solución Personalizada",
-              estado: s.estado || "recibido",
-              creado_en: s.creado_en,
-            })),
+            solData.map(
+              (s: { id: string; descripcion?: string; estado?: string; creado_en?: string }) => ({
+                id: s.id,
+                titulo: s.descripcion || "Solicitud de Solución Personalizada",
+                estado: s.estado || "recibido",
+                creado_en: s.creado_en,
+              }),
+            ),
           );
         } else {
           const mockSols = JSON.parse(
@@ -212,7 +214,7 @@ function DashboardPage() {
               Dashboard
             </Link>
             <Link
-              to="/solicitudes/"
+              to="/solicitudes"
               className="hover:text-foreground transition-colors flex items-center gap-1.5"
             >
               <FolderKanban className="h-3.5 w-3.5" />
@@ -279,7 +281,7 @@ function DashboardPage() {
                 Iniciar Diagnóstico IA
               </Link>
               <Link
-                to="/solicitudes/"
+                to="/solicitudes"
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
               >
                 <FolderKanban className="h-4 w-4" />
@@ -436,7 +438,7 @@ function DashboardPage() {
                 Mis Solicitudes
               </h2>
               <Link
-                to="/solicitudes/"
+                to="/solicitudes"
                 className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
               >
                 Ver todas <ChevronRight className="h-3 w-3" />
@@ -475,7 +477,7 @@ function DashboardPage() {
                     No tienes solicitudes en desarrollo.
                   </p>
                   <Link
-                    to="/solicitudes/"
+                    to="/solicitudes"
                     className="inline-block text-xs font-semibold text-primary hover:underline"
                   >
                     Ir a solicitudes
@@ -495,7 +497,7 @@ function DashboardPage() {
                 negocio.
               </p>
               <Link
-                to="/solicitudes/"
+                to="/solicitudes"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2 text-xs font-semibold hover:bg-muted transition-colors"
               >
                 Solicitar Asesoría
