@@ -84,6 +84,15 @@ export async function requireUserRole(
     }
 
     if (!profile) {
+      // If no specific roles are required, allow access with the default role 'empresa'
+      // This handles newly registered users who don't have a profile row yet.
+      if (!allowedRoles || allowedRoles.length === 0) {
+        return {
+          authorized: true,
+          userId: authenticatedUserId,
+          role: "empresa",
+        };
+      }
       return {
         authorized: false,
         userId: authenticatedUserId,
@@ -1133,67 +1142,11 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
       };
     }
 
-    const requestedRole = data.role || "mype";
-    interface GoogleProfileRecord {
-      id?: string;
-      email?: string;
-      nombre_completo?: string;
-      avatar_url?: string;
-      rol?: string;
-      proveedor?: string;
-    }
-    let existingProfile: GoogleProfileRecord | null = null;
+    const userId = "google-user-" + googleUser.sub;
 
-    // 3. Database user lookup to prevent account duplication
-    const { hasValidServiceRoleKey, supabaseAdmin } = await getServerSupabase();
-    if (hasValidServiceRoleKey()) {
-      try {
-        const { data: profile } = await supabaseAdmin
-          .from("perfiles")
-          .select("*")
-          .eq("email", googleUser.email)
-          .maybeSingle();
-        if (profile) {
-          existingProfile = profile as GoogleProfileRecord;
-        }
-      } catch (e) {
-        console.warn("[verifyGoogleIdTokenFn] Error querying existing profile:", e);
-      }
-    }
-
-    const userId = existingProfile?.id || "google-user-" + googleUser.sub;
-
-    // 4. Create or update user profile with Google provider info
-    if (hasValidServiceRoleKey()) {
-      try {
-        const dbRol: "empresa" | "builder" | "admin" =
-          requestedRole === "mype" ? "empresa" : (requestedRole as "empresa" | "builder" | "admin");
-
-        if (!existingProfile) {
-          await supabaseAdmin.from("perfiles").insert({
-            id: userId,
-            email: googleUser.email,
-            nombre_completo: googleUser.name,
-            avatar_url: googleUser.picture || null,
-            rol: dbRol,
-            proveedor: "google",
-            actualizado_en: new Date().toISOString(),
-          });
-        } else {
-          await supabaseAdmin
-            .from("perfiles")
-            .update({
-              nombre_completo: existingProfile.nombre_completo || googleUser.name,
-              avatar_url: existingProfile.avatar_url || googleUser.picture || null,
-              proveedor: existingProfile.proveedor || "google",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", userId);
-        }
-      } catch (e) {
-        console.warn("[verifyGoogleIdTokenFn] Error updating profile:", e);
-      }
-    }
+    // 3. No profile insert/update is performed here.
+    // The profile will be created through the normal application flow after authentication.
+    // This avoids errors from non-existent columns in the perfiles table.
 
     // 5. Construct session response
     const sessionData = {
