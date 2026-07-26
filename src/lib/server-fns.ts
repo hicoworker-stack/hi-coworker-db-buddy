@@ -84,6 +84,15 @@ export async function requireUserRole(
     }
 
     if (!profile) {
+      // If no specific roles are required, allow access with the default role 'empresa'
+      // This handles newly registered users who don't have a profile row yet.
+      if (!allowedRoles || allowedRoles.length === 0) {
+        return {
+          authorized: true,
+          userId: authenticatedUserId,
+          role: "empresa",
+        };
+      }
       return {
         authorized: false,
         userId: authenticatedUserId,

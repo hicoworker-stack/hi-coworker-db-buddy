@@ -104,15 +104,22 @@ function Login() {
     }
 
     try {
-      const res = await supabase.auth.signUp({ email, password });
+      const res = await supabase.auth.signUp({
+        email,
+        password,
+      });
       if (res.error) {
-        // SECURITY: Removed automatic mock session fallback
-        // Users should complete proper email verification flow
         setMessage(res.error.message || "Error al crear la cuenta. Por favor intenta nuevamente.");
       } else if (res.data.session) {
         window.location.assign(redirectUrl);
       } else {
-        setMessage("Revisa tu correo para confirmar el registro y activar tu cuenta.");
+        // Direct auto-login if session was not attached in signUp response
+        const loginRes = await supabase.auth.signInWithPassword({ email, password });
+        if (loginRes.error) {
+          setMessage(loginRes.error.message || "Cuenta creada, pero ocurrió un error al ingresar.");
+        } else {
+          window.location.assign(redirectUrl);
+        }
       }
     } catch (err) {
       setMessage((err as Error)?.message ?? String(err));

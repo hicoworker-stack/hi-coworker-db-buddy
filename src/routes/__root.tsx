@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -140,6 +141,25 @@ function RootComponent() {
     if (typeof window !== "undefined" && !sessionStorage.getItem("hicoworker_splash_shown")) {
       setShowSplash(true);
     }
+  }, []);
+
+  // Listen for Supabase auth state changes (handles Google OAuth callback redirect)
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string, session: { user?: { id: string } } | null) => {
+
+      if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user) {
+        // After Google OAuth the browser lands back here; redirect to dashboard
+        // unless already on a protected page.
+        const publicPaths = ["/", "/login", "/builders"];
+        const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
+        if (publicPaths.some((p) => currentPath === p || currentPath.startsWith("/login"))) {
+          const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+          const redirectTo = params.get("redirect") || "/dashboard";
+          window.location.assign(redirectTo);
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
   const handleSplashComplete = () => {
