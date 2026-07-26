@@ -84,6 +84,20 @@ export async function requireUserRole(
     }
 
     if (!profile) {
+      // Un usuario recién autenticado (JWT válido) puede no tener fila en `perfiles`
+      // hasta su primer diagnóstico o postulación. Cuando no se exige un rol
+      // específico (allowedRoles undefined), lo autorizamos con el rol por defecto
+      // para permitir la creación inicial del perfil. El chequeo anti-impersonación
+      // (auth.uid() === expectedUserId) ya se ejecutó arriba, por lo que la
+      // identidad está verificada. Si se exige un rol concreto, mantenemos el
+      // 403 porque no podemos confirmar ese rol sin perfil.
+      if (!allowedRoles) {
+        return {
+          authorized: true,
+          userId: authenticatedUserId,
+          role: "empresa" as "admin" | "builder" | "mype" | "invitado",
+        };
+      }
       return {
         authorized: false,
         userId: authenticatedUserId,
@@ -92,7 +106,7 @@ export async function requireUserRole(
       };
     }
 
-    const userRole = (profile.rol || "mype") as "admin" | "builder" | "mype" | "invitado";
+    const userRole = (profile.rol || "empresa") as "admin" | "builder" | "mype" | "invitado";
 
     // 4. Verify allowed roles
     if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(userRole)) {
@@ -1134,66 +1148,13 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
     }
 
     const requestedRole = data.role || "mype";
-    interface GoogleProfileRecord {
-      id?: string;
-      email?: string;
-      nombre_completo?: string;
-      avatar_url?: string;
-      rol?: string;
-      proveedor?: string;
-    }
-    let existingProfile: GoogleProfileRecord | null = null;
 
-    // 3. Database user lookup to prevent account duplication
-    const { hasValidServiceRoleKey, supabaseAdmin } = await getServerSupabase();
-    if (hasValidServiceRoleKey()) {
-      try {
-        const { data: profile } = await supabaseAdmin
-          .from("perfiles")
-          .select("*")
-          .eq("email", googleUser.email)
-          .maybeSingle();
-        if (profile) {
-          existingProfile = profile as GoogleProfileRecord;
-        }
-      } catch (e) {
-        console.warn("[verifyGoogleIdTokenFn] Error querying existing profile:", e);
-      }
-    }
-
-    const userId = existingProfile?.id || "google-user-" + googleUser.sub;
-
-    // 4. Create or update user profile with Google provider info
-    if (hasValidServiceRoleKey()) {
-      try {
-        const dbRol: "empresa" | "builder" | "admin" =
-          requestedRole === "mype" ? "empresa" : (requestedRole as "empresa" | "builder" | "admin");
-
-        if (!existingProfile) {
-          await supabaseAdmin.from("perfiles").insert({
-            id: userId,
-            email: googleUser.email,
-            nombre_completo: googleUser.name,
-            avatar_url: googleUser.picture || null,
-            rol: dbRol,
-            proveedor: "google",
-            actualizado_en: new Date().toISOString(),
-          });
-        } else {
-          await supabaseAdmin
-            .from("perfiles")
-            .update({
-              nombre_completo: existingProfile.nombre_completo || googleUser.name,
-              avatar_url: existingProfile.avatar_url || googleUser.picture || null,
-              proveedor: existingProfile.proveedor || "google",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", userId);
-        }
-      } catch (e) {
-        console.warn("[verifyGoogleIdTokenFn] Error updating profile:", e);
-      }
-    }
+    // El perfil en `perfiles` se crea naturalmente cuando el usuario usa la app
+    // por primera vez (ej. al enviar un diagnóstico o postular como builder).
+    // Esta función solo verifica el token de Google; el auth.users id real se
+    // obtiene tras supabase.auth.signInWithIdToken en el cliente, por lo que
+    // no podemos crear el perfil aquí con un id válido.
+    const userId = "google-user-" + googleUser.sub;
 
     // 5. Construct session response
     const sessionData = {
