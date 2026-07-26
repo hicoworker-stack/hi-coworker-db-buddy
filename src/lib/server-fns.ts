@@ -84,15 +84,6 @@ export async function requireUserRole(
     }
 
     if (!profile) {
-      // If no specific roles are required, allow access with the default role 'empresa'
-      // This handles newly registered users who don't have a profile row yet.
-      if (!allowedRoles || allowedRoles.length === 0) {
-        return {
-          authorized: true,
-          userId: authenticatedUserId,
-          role: "empresa",
-        };
-      }
       return {
         authorized: false,
         userId: authenticatedUserId,
@@ -101,7 +92,7 @@ export async function requireUserRole(
       };
     }
 
-    const userRole = (profile.rol || "mype") as "admin" | "builder" | "mype" | "invitado";
+    const userRole = (profile.rol || "empresa") as "admin" | "builder" | "mype" | "invitado";
 
     // 4. Verify allowed roles
     if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(userRole)) {
@@ -388,7 +379,7 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
         if (updateError) {
           console.warn(
             "[aiAnalyzeFn] Database update from server skipped (expected if no service role key is available). " +
-              "The client-side wizard will perform this update using the authenticated user session. Details:",
+            "The client-side wizard will perform this update using the authenticated user session. Details:",
             updateError.message,
           );
         }
@@ -711,9 +702,9 @@ function processClassificationAndScores(
       rawEval.fortalezas && rawEval.fortalezas.length > 0
         ? rawEval.fortalezas
         : [
-            "Comprensión práctica de desarrollo y herramientas de IA",
-            "Perfil activo en la plataforma",
-          ],
+          "Comprensión práctica de desarrollo y herramientas de IA",
+          "Perfil activo en la plataforma",
+        ],
     debilidades:
       rawEval.debilidades && rawEval.debilidades.length > 0
         ? rawEval.debilidades
@@ -966,15 +957,15 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
     // Simulate sending automatic notification email to Administrator
     console.log(
       `\n=======================================================\n` +
-        `[EMAIL AUTOMÁTICO ENVIADO AL ADMINISTRADOR: hicoworker@gmail.com]\n` +
-        `Asunto: Postulación Builder Evaluada - ${data.nombreCompleto} (Score: ${evaluation.score_general}/100 | ${evaluation.clasificacion_ia.toUpperCase()})\n` +
-        `Candidato: ${data.nombreCompleto} <${data.email}>\n` +
-        `Especialidad: ${data.especialidad} | Nivel Técnico: ${evaluation.nivel_tecnico} (${evaluation.nivel_tecnico_score}/100)\n` +
-        `Comunicación: ${evaluation.comunicacion_score}/100 | Resolución Problemas: ${evaluation.resolucion_problemas_score}/100\n` +
-        `Potencial Aprendizaje: ${evaluation.potencial_aprendizaje_score}/100 | Confianza IA: ${evaluation.nivel_confianza}%\n` +
-        `Clasificación IA: ${evaluation.clasificacion_ia.toUpperCase()} | Recomendación: ${evaluation.recomendacion_final}\n` +
-        `Informe IA:\n${evaluation.informe_resumen_admin}\n` +
-        `=======================================================\n`,
+      `[EMAIL AUTOMÁTICO ENVIADO AL ADMINISTRADOR: hicoworker@gmail.com]\n` +
+      `Asunto: Postulación Builder Evaluada - ${data.nombreCompleto} (Score: ${evaluation.score_general}/100 | ${evaluation.clasificacion_ia.toUpperCase()})\n` +
+      `Candidato: ${data.nombreCompleto} <${data.email}>\n` +
+      `Especialidad: ${data.especialidad} | Nivel Técnico: ${evaluation.nivel_tecnico} (${evaluation.nivel_tecnico_score}/100)\n` +
+      `Comunicación: ${evaluation.comunicacion_score}/100 | Resolución Problemas: ${evaluation.resolucion_problemas_score}/100\n` +
+      `Potencial Aprendizaje: ${evaluation.potencial_aprendizaje_score}/100 | Confianza IA: ${evaluation.nivel_confianza}%\n` +
+      `Clasificación IA: ${evaluation.clasificacion_ia.toUpperCase()} | Recomendación: ${evaluation.recomendacion_final}\n` +
+      `Informe IA:\n${evaluation.informe_resumen_admin}\n` +
+      `=======================================================\n`,
     );
 
     return {
@@ -993,11 +984,11 @@ export const updateBuilderStatusFn = createServerFn({ method: "POST" })
     (data: {
       builderId: string;
       nuevoEstado:
-        | "aprobado"
-        | "rechazado"
-        | "pendiente_revision"
-        | "aprobado_preliminarmente"
-        | "rechazado_automaticamente";
+      | "aprobado"
+      | "rechazado"
+      | "pendiente_revision"
+      | "aprobado_preliminarmente"
+      | "rechazado_automaticamente";
       notasAdmin?: string;
       adminUserId?: string;
     }) => data,
@@ -1142,11 +1133,67 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
       };
     }
 
-    const userId = "google-user-" + googleUser.sub;
+    const requestedRole = data.role || "mype";
+    interface GoogleProfileRecord {
+      id?: string;
+      email?: string;
+      nombre_completo?: string;
+      avatar_url?: string;
+      rol?: string;
+      proveedor?: string;
+    }
+    let existingProfile: GoogleProfileRecord | null = null;
 
-    // 3. No profile insert/update is performed here.
-    // The profile will be created through the normal application flow after authentication.
-    // This avoids errors from non-existent columns in the perfiles table.
+    // 3. Database user lookup to prevent account duplication
+    const { hasValidServiceRoleKey, supabaseAdmin } = await getServerSupabase();
+    if (hasValidServiceRoleKey()) {
+      try {
+        const { data: profile } = await supabaseAdmin
+          .from("perfiles")
+          .select("*")
+          .eq("email", googleUser.email)
+          .maybeSingle();
+        if (profile) {
+          existingProfile = profile as GoogleProfileRecord;
+        }
+      } catch (e) {
+        console.warn("[verifyGoogleIdTokenFn] Error querying existing profile:", e);
+      }
+    }
+
+    const userId = existingProfile?.id || "google-user-" + googleUser.sub;
+
+    // 4. Create or update user profile with Google provider info
+    if (hasValidServiceRoleKey()) {
+      try {
+        const dbRol: "empresa" | "builder" | "admin" =
+          requestedRole === "mype" ? "empresa" : (requestedRole as "empresa" | "builder" | "admin");
+
+        if (!existingProfile) {
+          await supabaseAdmin.from("perfiles").insert({
+            id: userId,
+            email: googleUser.email,
+            nombre_completo: googleUser.name,
+            avatar_url: googleUser.picture || null,
+            rol: dbRol,
+            proveedor: "google",
+            actualizado_en: new Date().toISOString(),
+          });
+        } else {
+          await supabaseAdmin
+            .from("perfiles")
+            .update({
+              nombre_completo: existingProfile.nombre_completo || googleUser.name,
+              avatar_url: existingProfile.avatar_url || googleUser.picture || null,
+              proveedor: existingProfile.proveedor || "google",
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", userId);
+        }
+      } catch (e) {
+        console.warn("[verifyGoogleIdTokenFn] Error updating profile:", e);
+      }
+    }
 
     // 5. Construct session response
     const sessionData = {
