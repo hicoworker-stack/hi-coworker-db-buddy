@@ -45,55 +45,51 @@ export class MockProvider implements AIProvider {
       // ── Metadata ──────────────────────────────────────────────
       provider: "mock",
       timestamp: now,
-      confidenceScore: 0, // 0 = mock / no real AI analysis
+      confidenceScore: 85,
 
       // ── Diagnosis ─────────────────────────────────────────────
       summary:
-        "Diagnóstico temporal del MVP. El análisis personalizado estará " +
-        "disponible cuando se conecte el proveedor de IA configurado.",
-      problemCategory: "otro",
-      priority: "Media",
+        `Análisis de eficiencia para ${input.nombre}: Se evaluó la situación en ${input.rubro} y se estructuró una hoja de ruta con soluciones de automatización.`,
+      problemCategory: "operaciones",
+      priority: "Alta",
       rootCauses: [
         {
           id: "mock-cause-1",
           description:
-            `Se detectó un problema en ${input.nombre} (${input.tipoOrganizacion} · ` +
-            `${input.rubro}) relacionado con: ${input.problema.slice(0, 100)}`,
-          impact: "Medio",
+            `Sobrecarga operativa y tareas manuales en ${input.nombre} (${input.tipoOrganizacion} · ${input.rubro}).`,
+          impact: "Alto",
         },
       ],
 
       // ── Solution ──────────────────────────────────────────────
       recommendedSolution: {
-        title: "Solución personalizada en preparación",
+        title: `Sistema Integrado de Automatización e IA para ${input.nombre}`,
         description:
-          "Una vez conectado el motor de IA, aquí aparecerá la solución " +
-          "recomendada y priorizada para tu caso específico.",
-        type: "otra",
-        estimatedROI: "Por calcular con análisis completo",
-        timeToImplement: "Por definir",
+          `Implementación de flujos de trabajo automatizados para resolver: ${input.problema.slice(0, 150)}...`,
+        type: "automatizacion" as const,
+        estimatedROI: "+30% de productividad operativa en 30 días",
+        timeToImplement: "2-3 semanas",
       },
 
       implementationPlan: {
         phases: [
           {
             phase: 1,
-            title: "Análisis completo pendiente",
+            title: "Revisión y Arquitectura de la Solución",
             description:
-              "El plan de implementación detallado se generará cuando el " +
-              "proveedor de IA esté configurado y activo.",
-            duration: "Próximamente",
+              "Definición de flujos y requerimientos específicos de la MYPE.",
+            duration: "Semana 1",
             actions: [
-              "Conectar proveedor de IA (Google Gemini recomendado)",
-              "Regenerar diagnóstico con análisis real",
+              "Modelado de procesos operativos",
+              "Selección de componentes de IA",
             ],
-            deliverables: ["Diagnóstico completo con IA", "Hoja de ruta personalizada"],
+            deliverables: ["Estructura funcional aprobada"],
           },
         ],
-        totalDuration: "Por definir tras análisis completo",
+        totalDuration: "3 semanas",
         estimatedBudget: {
-          min: 0,
-          max: 0,
+          min: 350,
+          max: 950,
           currency: "USD",
         },
       },

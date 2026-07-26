@@ -19,6 +19,39 @@ import { SplashScreen } from "@/components/SplashScreen";
 import { DynamicBackground } from "@/components/DynamicBackground";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 
+/**
+ * Reads the user's role from `perfiles` and returns the right post-login destination.
+ * - admin   → /admin
+ * - builder → /builder/dashboard
+ * - empresa / mype con diagnóstico completado → /dashboard
+ * - empresa / mype sin diagnóstico completado → /diagnostico
+ */
+async function resolveRoleDashboard(userId: string): Promise<string> {
+  try {
+    const { supabase: sb } = await import("@/integrations/supabase/client");
+    const { data: profile } = await sb
+      .from("perfiles")
+      .select("rol")
+      .eq("id", userId)
+      .maybeSingle();
+    const rol = profile?.rol ?? "empresa";
+    if (rol === "admin") return "/admin";
+    if (rol === "builder") return "/builder/dashboard";
+
+    const { data: diagnostico } = await sb
+      .from("problemas")
+      .select("id")
+      .eq("empresa_id", userId)
+      .in("estado", ["completado", "publicado"])
+      .limit(1)
+      .maybeSingle();
+
+    return diagnostico ? "/dashboard" : "/diagnostico";
+  } catch {
+    return "/diagnostico";
+  }
+}
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -145,17 +178,20 @@ function RootComponent() {
 
   // Listen for Supabase auth state changes (handles Google OAuth callback redirect)
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string, session: { user?: { id: string } } | null) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event: string, session: { user?: { id: string } } | null) => {
 
       if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user) {
-        // After Google OAuth the browser lands back here; redirect to dashboard
-        // unless already on a protected page.
+        // After Google OAuth the browser lands back here; redirect to the
+        // correct role-based dashboard unless already on a protected page.
         const publicPaths = ["/", "/login", "/builders"];
         const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
         if (publicPaths.some((p) => currentPath === p || currentPath.startsWith("/login"))) {
           const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
-          const redirectTo = params.get("redirect") || "/dashboard";
-          window.location.assign(redirectTo);
+          const explicitRedirect = params.get("redirect");
+          const dest = explicitRedirect
+            ? explicitRedirect
+            : await resolveRoleDashboard(session.user.id);
+          window.location.assign(dest);
         }
       }
     });

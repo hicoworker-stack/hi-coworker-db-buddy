@@ -4,6 +4,44 @@ import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 
+/**
+ * Resolves the correct post-login destination for a user.
+ *
+ * - admin   → /admin
+ * - builder → /builder/dashboard
+ * - empresa / mype (no profile yet) con diagnóstico completado → /dashboard
+ * - empresa / mype (no profile yet) sin diagnóstico completado → /diagnostico
+ *
+ * Falls back to /diagnostico on any error so empresa users are never stuck.
+ */
+async function resolveRoleDashboard(userId: string): Promise<string> {
+  try {
+    const { data: profile } = await supabase
+      .from("perfiles")
+      .select("rol")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const rol = profile?.rol ?? "empresa";
+    if (rol === "admin") return "/admin";
+    if (rol === "builder") return "/builder/dashboard";
+
+    // For empresa / mype roles: check if the user already has a completed diagnostic
+    const { data: diagnostico } = await supabase
+      .from("problemas")
+      .select("id")
+      .eq("empresa_id", userId)
+      .in("estado", ["completado", "publicado"])
+      .limit(1)
+      .maybeSingle();
+
+    return diagnostico ? "/dashboard" : "/diagnostico";
+  } catch {
+    // On any error, send to diagnostico so empresa users always onboard correctly
+    return "/diagnostico";
+  }
+}
+
 interface LoginSearch {
   role?: string;
   redirect?: string;
@@ -34,15 +72,23 @@ function Login() {
 
   const search = Route.useSearch();
   const isBuilderRole = search.role === "builder";
-  const redirectUrl = search.redirect || (isBuilderRole ? "/builder/onboarding" : "/dashboard");
+  // `explicitRedirect` is set by deep-link callers (e.g. builder flow).
+  // When absent, we resolve the correct dashboard from the DB after login.
+  const explicitRedirect = search.redirect;
+  const fallbackRedirectUrl = explicitRedirect || (isBuilderRole ? "/builder/onboarding" : "/dashboard");
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const { data } = await supabase.auth.getSession();
-        if (mounted && data.session) {
-          window.location.assign(redirectUrl);
+        if (mounted && data.session?.user) {
+          // If landing on /login while already authenticated, resolve role
+          // and send to the right dashboard.
+          const dest = explicitRedirect
+            ? explicitRedirect
+            : await resolveRoleDashboard(data.session.user.id);
+          if (mounted) window.location.assign(dest);
         }
       } catch (e) {
         // ignore
@@ -51,7 +97,7 @@ function Login() {
     return () => {
       mounted = false;
     };
-  }, [redirectUrl]);
+  }, [explicitRedirect]);
 
   async function handleSignIn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,15 +111,16 @@ function Login() {
             "Tu cuenta todavía no está confirmada. Revisa tu correo o solicita un nuevo enlace de acceso.",
           );
         } else if (res.error.message.includes("Invalid login credentials")) {
-          // SECURITY: Removed automatic mock session - this was a security risk
-          // In development, users should use proper test credentials
           console.warn("[Login] Invalid credentials - please check your email and password");
           setMessage("Credenciales inválidas. Por favor verifica tu correo y contraseña.");
         } else {
           setMessage(res.error.message);
         }
-      } else if (res.data.session) {
-        window.location.assign(redirectUrl);
+      } else if (res.data.session?.user) {
+        const dest = explicitRedirect
+          ? explicitRedirect
+          : await resolveRoleDashboard(res.data.session.user.id);
+        window.location.assign(dest);
       } else {
         setMessage("Revisa tu correo para confirmar el acceso.");
       }
@@ -110,15 +157,21 @@ function Login() {
       });
       if (res.error) {
         setMessage(res.error.message || "Error al crear la cuenta. Por favor intenta nuevamente.");
-      } else if (res.data.session) {
-        window.location.assign(redirectUrl);
+      } else if (res.data.session?.user) {
+        const dest = explicitRedirect
+          ? explicitRedirect
+          : await resolveRoleDashboard(res.data.session.user.id);
+        window.location.assign(dest);
       } else {
         // Direct auto-login if session was not attached in signUp response
         const loginRes = await supabase.auth.signInWithPassword({ email, password });
         if (loginRes.error) {
           setMessage(loginRes.error.message || "Cuenta creada, pero ocurrió un error al ingresar.");
-        } else {
-          window.location.assign(redirectUrl);
+        } else if (loginRes.data.session?.user) {
+          const dest = explicitRedirect
+            ? explicitRedirect
+            : await resolveRoleDashboard(loginRes.data.session.user.id);
+          window.location.assign(dest);
         }
       }
     } catch (err) {
@@ -164,11 +217,12 @@ function Login() {
 
           {/* Primary Action: Official Google GIS Auth */}
           <div className="mt-6">
-            <GoogleAuthButton
-              redirectUrl={redirectUrl}
+          <GoogleAuthButton
+              redirectUrl={fallbackRedirectUrl}
               role={isBuilderRole ? "builder" : "mype"}
               onError={(err) => setMessage(err)}
             />
+
           </div>
 
           {/* Visual Separator */}

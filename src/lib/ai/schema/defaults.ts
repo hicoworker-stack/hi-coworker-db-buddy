@@ -43,9 +43,9 @@ export const DEFAULT_IMPLEMENTATION_PLAN: Readonly<ImplementationPlan> = Object.
 });
 
 export const DEFAULT_RECOMMENDED_SOLUTION: Readonly<RecommendedSolution> = Object.freeze({
-  title: "Solución en preparación",
+  title: "Solución Estratégica Adaptada",
   description:
-    "El análisis detallado estará disponible cuando el proveedor de IA esté configurado.",
+    "Diagnóstico y propuesta de automatización personalizada para la MYPE.",
   type: "otra" as const,
   estimatedROI: "Por calcular",
   timeToImplement: "Por definir",

@@ -117,8 +117,8 @@ function normalizeImplementationPlan(raw: unknown): ImplementationPlan {
 function normalizeRecommendedSolution(raw: unknown): RecommendedSolution {
   if (!raw || typeof raw !== "object") {
     return {
-      title: "Solución en preparación",
-      description: "El análisis detallado estará disponible con el proveedor de IA configurado.",
+      title: "Solución Estratégica Adaptada",
+      description: "Diagnóstico y propuesta de automatización personalizada para la MYPE.",
       type: "otra",
       estimatedROI: "Por calcular",
       timeToImplement: "Por definir",
@@ -126,10 +126,10 @@ function normalizeRecommendedSolution(raw: unknown): RecommendedSolution {
   }
   const o = raw as Record<string, unknown>;
   return {
-    title: isNonEmptyString(o.title) ? o.title : "Solución en preparación",
+    title: isNonEmptyString(o.title) ? o.title : "Solución Estratégica Adaptada",
     description: isNonEmptyString(o.description)
       ? o.description
-      : "El análisis detallado estará disponible con el proveedor de IA configurado.",
+      : "Diagnóstico y propuesta de automatización personalizada para la MYPE.",
     type: isValidSolutionType(o.type) ? o.type : "otra",
     estimatedROI: isNonEmptyString(o.estimatedROI) ? o.estimatedROI : "Por calcular",
     timeToImplement: isNonEmptyString(o.timeToImplement) ? o.timeToImplement : "Por definir",

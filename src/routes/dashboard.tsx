@@ -67,49 +67,63 @@ function DashboardPage() {
           setUserEmail(sd.session.user.email);
         }
         userId = sd?.session?.user?.id;
+
+        // ── If no session, redirect to login ──
+        if (!userId) {
+          window.location.assign("/login");
+          return;
+        }
+
+        // ── Role guard: redirect to the correct dashboard based on DB role ──
+        const { data: profile } = await supabase
+          .from("perfiles")
+          .select("rol")
+          .eq("id", userId)
+          .maybeSingle();
+        const rol = profile?.rol;
+        if (rol === "admin") {
+          window.location.replace("/admin");
+          return;
+        }
+        if (rol === "builder") {
+          window.location.replace("/builder/dashboard");
+          return;
+        }
+
+        // ── Diagnostic guard: empresa without completed diagnostic must go to /diagnostico ──
+        const { data: diagnostico } = await supabase
+          .from("problemas")
+          .select("id")
+          .eq("empresa_id", userId)
+          .in("estado", ["completado", "publicado"])
+          .limit(1)
+          .maybeSingle();
+
+        if (!diagnostico) {
+          window.location.replace("/diagnostico");
+          return;
+        }
       } catch (e) {
         console.warn("[Dashboard] Auth fetch error:", e);
       }
 
-      // Check for recent local or database diagnosis
+
+
+      // Fetch recent completed/published diagnosis (DB first, fallback to local storage)
       try {
-        const localProblems = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
-        if (localProblems.length > 0) {
-          const last = localProblems[localProblems.length - 1];
-          let parsedSchema: Record<string, unknown> = {};
-          if (last.hoja_de_ruta_ia) {
-            try {
-              parsedSchema = JSON.parse(last.hoja_de_ruta_ia);
-            } catch {
-              // ignore
-            }
-          }
-          if (mounted) {
-            setRecentDiagnosis({
-              id: last.id,
-              titulo:
-                (parsedSchema.summary as string) ||
-                last.descripcion_original ||
-                "Diagnóstico de Eficiencia",
-              summary:
-                (parsedSchema.summary as string) ||
-                "Análisis completado mediante Inteligencia Artificial.",
-              priority: (parsedSchema.priority as string) || "Media",
-              category: (parsedSchema.problemCategory as string) || "Operaciones",
-              created_at: last.creado_en || new Date().toISOString(),
-            });
-          }
-        } else {
-          // Attempt database fetch (scoped to current user)
-          let dbQuery = supabase
+        let loadedDiagnosis: RecentDiagnosis | null = null;
+
+        // 1. Attempt database fetch (scoped to current user & completed/published status)
+        if (userId) {
+          const { data: dbProbs } = await supabase
             .from("problemas")
-            .select("id, descripcion_original, hoja_de_ruta_ia, creado_en")
+            .select("id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, creado_en, estado, categoria")
+            .eq("empresa_id", userId)
+            .in("estado", ["completado", "publicado"])
             .order("creado_en", { ascending: false })
             .limit(1);
-          if (userId) dbQuery = dbQuery.eq("empresa_id", userId);
-          const { data: dbProbs } = await dbQuery;
 
-          if (dbProbs && dbProbs.length > 0 && mounted) {
+          if (dbProbs && dbProbs.length > 0) {
             const p = dbProbs[0];
             let parsedSchema: Record<string, unknown> = {};
             if (p.hoja_de_ruta_ia) {
@@ -119,18 +133,64 @@ function DashboardPage() {
                 // ignore
               }
             }
-            setRecentDiagnosis({
+
+            const recSol = (parsedSchema.recommendedSolution as Record<string, unknown>) || {};
+            const rawSolTitle = (recSol.title as string) || "";
+            const isPlaceholderTitle = !rawSolTitle || rawSolTitle.toLowerCase().includes("preparación") || rawSolTitle.toLowerCase().includes("preparacion");
+
+            const finalTitle = !isPlaceholderTitle
+              ? rawSolTitle
+              : p.titulo || (parsedSchema.summary as string) || p.descripcion_original || "Diagnóstico Estratégico de Negocio";
+
+            loadedDiagnosis = {
               id: p.id,
-              titulo:
-                (parsedSchema.summary as string) ||
-                p.descripcion_original ||
-                "Diagnóstico de Eficiencia",
-              summary: (parsedSchema.summary as string) || "Análisis de procesos e IA.",
+              titulo: finalTitle,
+              summary: (parsedSchema.summary as string) || p.resumen_ia || p.descripcion_original || "Análisis completado mediante Inteligencia Artificial.",
               priority: (parsedSchema.priority as string) || "Alta",
-              category: (parsedSchema.problemCategory as string) || "Estrategia",
+              category: (parsedSchema.problemCategory as string) || p.categoria || "Estrategia",
               created_at: p.creado_en || new Date().toISOString(),
-            });
+            };
           }
+        }
+
+        // 2. Local storage fallback if database returned no items
+        if (!loadedDiagnosis) {
+          const localProblems = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
+          const completedLocals = localProblems.filter(
+            (lp: { estado?: string }) => lp.estado === "completado" || lp.estado === "publicado",
+          );
+          if (completedLocals.length > 0) {
+            const last = completedLocals[completedLocals.length - 1];
+            let parsedSchema: Record<string, unknown> = {};
+            if (last.hoja_de_ruta_ia) {
+              try {
+                parsedSchema = JSON.parse(last.hoja_de_ruta_ia);
+              } catch {
+                // ignore
+              }
+            }
+
+            const recSol = (parsedSchema.recommendedSolution as Record<string, unknown>) || {};
+            const rawSolTitle = (recSol.title as string) || "";
+            const isPlaceholderTitle = !rawSolTitle || rawSolTitle.toLowerCase().includes("preparación") || rawSolTitle.toLowerCase().includes("preparacion");
+
+            const finalTitle = !isPlaceholderTitle
+              ? rawSolTitle
+              : last.titulo || (parsedSchema.summary as string) || last.descripcion_original || "Diagnóstico Estratégico de Negocio";
+
+            loadedDiagnosis = {
+              id: last.id,
+              titulo: finalTitle,
+              summary: (parsedSchema.summary as string) || last.resumen_ia || last.descripcion_original || "Análisis completado mediante Inteligencia Artificial.",
+              priority: (parsedSchema.priority as string) || "Media",
+              category: (parsedSchema.problemCategory as string) || last.categoria || "Operaciones",
+              created_at: last.creado_en || new Date().toISOString(),
+            };
+          }
+        }
+
+        if (mounted) {
+          setRecentDiagnosis(loadedDiagnosis);
         }
       } catch (err) {
         console.warn("[Dashboard] Error loading diagnosis:", err);
