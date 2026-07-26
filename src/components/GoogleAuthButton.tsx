@@ -41,8 +41,7 @@ export function GoogleAuthButton({
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -58,8 +57,7 @@ export function GoogleAuthButton({
       }
       // On success the browser redirects to Google — no further action here.
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Error al iniciar sesión con Google.";
+      const msg = err instanceof Error ? err.message : "Error al iniciar sesión con Google.";
       console.error("[GoogleAuthButton] Unexpected error:", err);
       onError?.(msg);
       setLoading(false);
@@ -105,4 +103,3 @@ export function GoogleAuthButton({
     </div>
   );
 }
-

@@ -152,7 +152,7 @@ export function HeroShowcase() {
                       <MessageSquare className="h-4 w-4 text-primary shrink-0" />
                       <span>Vendedor IA</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                    <p className="text-[11px] text-zinc-400 mt-0.5 text-pretty">
                       Ventas y cotizaciones automáticas 24/7 en canales de chat.
                     </p>
                   </div>
@@ -239,7 +239,7 @@ export function HeroShowcase() {
                       <Headphones className="h-4 w-4 text-primary shrink-0" />
                       <span>Atención IA</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                    <p className="text-[11px] text-zinc-400 mt-0.5 text-pretty">
                       Bandeja unificada con respuesta automatizada e instantánea.
                     </p>
                   </div>

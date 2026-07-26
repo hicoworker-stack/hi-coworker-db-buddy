@@ -75,7 +75,8 @@ function Login() {
   // `explicitRedirect` is set by deep-link callers (e.g. builder flow).
   // When absent, we resolve the correct dashboard from the DB after login.
   const explicitRedirect = search.redirect;
-  const fallbackRedirectUrl = explicitRedirect || (isBuilderRole ? "/builder/onboarding" : "/dashboard");
+  const fallbackRedirectUrl =
+    explicitRedirect || (isBuilderRole ? "/builder/onboarding" : "/dashboard");
 
   useEffect(() => {
     let mounted = true;
@@ -217,12 +218,11 @@ function Login() {
 
           {/* Primary Action: Official Google GIS Auth */}
           <div className="mt-6">
-          <GoogleAuthButton
+            <GoogleAuthButton
               redirectUrl={fallbackRedirectUrl}
               role={isBuilderRole ? "builder" : "mype"}
               onError={(err) => setMessage(err)}
             />
-
           </div>
 
           {/* Visual Separator */}

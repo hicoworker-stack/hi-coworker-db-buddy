@@ -107,8 +107,6 @@ function DashboardPage() {
         console.warn("[Dashboard] Auth fetch error:", e);
       }
 
-
-
       // Fetch recent completed/published diagnosis (DB first, fallback to local storage)
       try {
         let loadedDiagnosis: RecentDiagnosis | null = null;
@@ -117,7 +115,9 @@ function DashboardPage() {
         if (userId) {
           const { data: dbProbs } = await supabase
             .from("problemas")
-            .select("id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, creado_en, estado, categoria")
+            .select(
+              "id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, creado_en, estado, categoria",
+            )
             .eq("empresa_id", userId)
             .in("estado", ["completado", "publicado"])
             .order("creado_en", { ascending: false })
@@ -136,16 +136,26 @@ function DashboardPage() {
 
             const recSol = (parsedSchema.recommendedSolution as Record<string, unknown>) || {};
             const rawSolTitle = (recSol.title as string) || "";
-            const isPlaceholderTitle = !rawSolTitle || rawSolTitle.toLowerCase().includes("preparación") || rawSolTitle.toLowerCase().includes("preparacion");
+            const isPlaceholderTitle =
+              !rawSolTitle ||
+              rawSolTitle.toLowerCase().includes("preparación") ||
+              rawSolTitle.toLowerCase().includes("preparacion");
 
             const finalTitle = !isPlaceholderTitle
               ? rawSolTitle
-              : p.titulo || (parsedSchema.summary as string) || p.descripcion_original || "Diagnóstico Estratégico de Negocio";
+              : p.titulo ||
+                (parsedSchema.summary as string) ||
+                p.descripcion_original ||
+                "Diagnóstico Estratégico de Negocio";
 
             loadedDiagnosis = {
               id: p.id,
               titulo: finalTitle,
-              summary: (parsedSchema.summary as string) || p.resumen_ia || p.descripcion_original || "Análisis completado mediante Inteligencia Artificial.",
+              summary:
+                (parsedSchema.summary as string) ||
+                p.resumen_ia ||
+                p.descripcion_original ||
+                "Análisis completado mediante Inteligencia Artificial.",
               priority: (parsedSchema.priority as string) || "Alta",
               category: (parsedSchema.problemCategory as string) || p.categoria || "Estrategia",
               created_at: p.creado_en || new Date().toISOString(),
@@ -172,16 +182,26 @@ function DashboardPage() {
 
             const recSol = (parsedSchema.recommendedSolution as Record<string, unknown>) || {};
             const rawSolTitle = (recSol.title as string) || "";
-            const isPlaceholderTitle = !rawSolTitle || rawSolTitle.toLowerCase().includes("preparación") || rawSolTitle.toLowerCase().includes("preparacion");
+            const isPlaceholderTitle =
+              !rawSolTitle ||
+              rawSolTitle.toLowerCase().includes("preparación") ||
+              rawSolTitle.toLowerCase().includes("preparacion");
 
             const finalTitle = !isPlaceholderTitle
               ? rawSolTitle
-              : last.titulo || (parsedSchema.summary as string) || last.descripcion_original || "Diagnóstico Estratégico de Negocio";
+              : last.titulo ||
+                (parsedSchema.summary as string) ||
+                last.descripcion_original ||
+                "Diagnóstico Estratégico de Negocio";
 
             loadedDiagnosis = {
               id: last.id,
               titulo: finalTitle,
-              summary: (parsedSchema.summary as string) || last.resumen_ia || last.descripcion_original || "Análisis completado mediante Inteligencia Artificial.",
+              summary:
+                (parsedSchema.summary as string) ||
+                last.resumen_ia ||
+                last.descripcion_original ||
+                "Análisis completado mediante Inteligencia Artificial.",
               priority: (parsedSchema.priority as string) || "Media",
               category: (parsedSchema.problemCategory as string) || last.categoria || "Operaciones",
               created_at: last.creado_en || new Date().toISOString(),

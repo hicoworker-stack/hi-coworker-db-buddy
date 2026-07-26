@@ -44,8 +44,7 @@ export const DEFAULT_IMPLEMENTATION_PLAN: Readonly<ImplementationPlan> = Object.
 
 export const DEFAULT_RECOMMENDED_SOLUTION: Readonly<RecommendedSolution> = Object.freeze({
   title: "Solución Estratégica Adaptada",
-  description:
-    "Diagnóstico y propuesta de automatización personalizada para la MYPE.",
+  description: "Diagnóstico y propuesta de automatización personalizada para la MYPE.",
   type: "otra" as const,
   estimatedROI: "Por calcular",
   timeToImplement: "Por definir",

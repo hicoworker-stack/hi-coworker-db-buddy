@@ -17,6 +17,7 @@ import { InstitutionalLogosSection } from "@/components/InstitutionalLogosSectio
 import { HeroShowcase } from "@/components/HeroShowcase";
 import { LiveCounter } from "@/components/LiveCounter";
 import { TypewriterHeading } from "@/components/TypewriterHeading";
+import { SingleSessionTypewriter } from "@/components/SingleSessionTypewriter";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
@@ -181,11 +182,15 @@ function Hero({ session, loading }: AuthProps) {
             {/* Headline with Typewriter Effect */}
             <TypewriterHeading />
 
-            {/* Subtitle - max 420px, max 3 lines on mobile */}
-            <p className="max-w-[420px] text-pretty text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed mb-6 sm:mb-8 line-clamp-3 sm:line-clamp-none">
-              Cuéntanos qué quieres mejorar. Nuestra IA lo transforma en un plan de acción con pasos
-              prácticos y te conecta con el experto ideal para construirlo.
-            </p>
+            {/* Subtitle - Fully visible, responsive auto height/width, single-session typewriter animation */}
+            <div className="w-full max-w-[520px] mb-6 sm:mb-8 min-h-[4.5rem] flex items-start">
+              <SingleSessionTypewriter
+                text="Cuéntanos qué quieres mejorar. Nuestra IA lo transforma en un plan de acción con pasos prácticos y te conecta con el experto ideal para construirlo."
+                storageKey="hero_subtitle_typewriter_seen"
+                typingSpeed={20}
+                className="text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed h-auto w-full max-w-full overflow-visible"
+              />
+            </div>
 
             {/* Single Main CTA */}
             <div className="mb-3 w-full sm:w-auto max-w-sm sm:max-w-none">

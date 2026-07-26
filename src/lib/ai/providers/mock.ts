@@ -48,15 +48,13 @@ export class MockProvider implements AIProvider {
       confidenceScore: 85,
 
       // ── Diagnosis ─────────────────────────────────────────────
-      summary:
-        `Análisis de eficiencia para ${input.nombre}: Se evaluó la situación en ${input.rubro} y se estructuró una hoja de ruta con soluciones de automatización.`,
+      summary: `Análisis de eficiencia para ${input.nombre}: Se evaluó la situación en ${input.rubro} y se estructuró una hoja de ruta con soluciones de automatización.`,
       problemCategory: "operaciones",
       priority: "Alta",
       rootCauses: [
         {
           id: "mock-cause-1",
-          description:
-            `Sobrecarga operativa y tareas manuales en ${input.nombre} (${input.tipoOrganizacion} · ${input.rubro}).`,
+          description: `Sobrecarga operativa y tareas manuales en ${input.nombre} (${input.tipoOrganizacion} · ${input.rubro}).`,
           impact: "Alto",
         },
       ],
@@ -64,8 +62,7 @@ export class MockProvider implements AIProvider {
       // ── Solution ──────────────────────────────────────────────
       recommendedSolution: {
         title: `Sistema Integrado de Automatización e IA para ${input.nombre}`,
-        description:
-          `Implementación de flujos de trabajo automatizados para resolver: ${input.problema.slice(0, 150)}...`,
+        description: `Implementación de flujos de trabajo automatizados para resolver: ${input.problema.slice(0, 150)}...`,
         type: "automatizacion" as const,
         estimatedROI: "+30% de productividad operativa en 30 días",
         timeToImplement: "2-3 semanas",
@@ -76,13 +73,9 @@ export class MockProvider implements AIProvider {
           {
             phase: 1,
             title: "Revisión y Arquitectura de la Solución",
-            description:
-              "Definición de flujos y requerimientos específicos de la MYPE.",
+            description: "Definición de flujos y requerimientos específicos de la MYPE.",
             duration: "Semana 1",
-            actions: [
-              "Modelado de procesos operativos",
-              "Selección de componentes de IA",
-            ],
+            actions: ["Modelado de procesos operativos", "Selección de componentes de IA"],
             deliverables: ["Estructura funcional aprobada"],
           },
         ],

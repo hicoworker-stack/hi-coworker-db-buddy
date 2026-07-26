@@ -203,7 +203,12 @@ async function generateContentWithFallback(
   prompt: string,
   config?: Record<string, unknown>,
 ) {
-  const models = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
+  const models = [
+    "gemini-3.6-flash",
+    "gemini-flash-latest",
+    "gemini-3.1-flash-lite",
+    "gemini-3.1-pro-preview",
+  ];
   let lastError: unknown;
 
   for (const model of models) {
@@ -443,7 +448,10 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
         provider: "gemini",
       });
 
-      if (!normalized.recommendedSolution.title || normalized.recommendedSolution.title.toLowerCase().includes("preparación")) {
+      if (
+        !normalized.recommendedSolution.title ||
+        normalized.recommendedSolution.title.toLowerCase().includes("preparación")
+      ) {
         normalized.recommendedSolution.title = `Plan Estratégico y Tecnológico para ${payload.nombre || "tu Empresa"}`;
       }
 
@@ -466,7 +474,7 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
         if (updateError) {
           console.warn(
             "[aiAnalyzeFn] Database update from server skipped (expected if no service role key is available). " +
-            "The client-side wizard will perform this update using the authenticated user session. Details:",
+              "The client-side wizard will perform this update using the authenticated user session. Details:",
             updateError.message,
           );
         }
@@ -527,7 +535,9 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
     const authResult = await requireUserRole(undefined, data.userId);
     let verifiedUserId = authResult.userId;
     if (!authResult.authorized) {
-      console.warn(`[submitDiagnosticFn] Auth check warning for user ${data.userId}: ${authResult.error}. Proceeding with payload userId for service-role operation.`);
+      console.warn(
+        `[submitDiagnosticFn] Auth check warning for user ${data.userId}: ${authResult.error}. Proceeding with payload userId for service-role operation.`,
+      );
       verifiedUserId = data.userId;
     }
 
@@ -537,7 +547,6 @@ export const submitDiagnosticFn = createServerFn({ method: "POST" })
         error: "401 Unauthorized: ID de usuario no válido.",
       };
     }
-
 
     try {
       // Since we have a real service role key and verified JWT user identity, perform operations bypassing RLS
@@ -635,7 +644,7 @@ export const generateSolutionPreviewFn = createServerFn({ method: "POST" })
       console.warn(
         "[generateSolutionPreviewFn] No Gemini API key found; returning null so client uses default.",
       );
-      return { config: null } as { config: any };
+      return { config: null } as { config: Record<string, unknown> | null };
     }
 
     try {
@@ -684,15 +693,15 @@ Estructura JSON requerida:
       });
 
       const responseText = response.text || "";
-      const parsed = cleanAndParseJson<any>(responseText);
+      const parsed = cleanAndParseJson<Record<string, unknown>>(responseText);
 
-      return { config: parsed } as { config: any };
+      return { config: parsed } as { config: Record<string, unknown> | null };
     } catch (err) {
       console.warn(
         "[generateSolutionPreviewFn] AI preview generator notice:",
         err instanceof Error ? err.message : String(err),
       );
-      return { config: null } as { config: any };
+      return { config: null } as { config: Record<string, unknown> | null };
     }
   });
 
@@ -793,9 +802,9 @@ function processClassificationAndScores(
       rawEval.fortalezas && rawEval.fortalezas.length > 0
         ? rawEval.fortalezas
         : [
-          "Comprensión práctica de desarrollo y herramientas de IA",
-          "Perfil activo en la plataforma",
-        ],
+            "Comprensión práctica de desarrollo y herramientas de IA",
+            "Perfil activo en la plataforma",
+          ],
     debilidades:
       rawEval.debilidades && rawEval.debilidades.length > 0
         ? rawEval.debilidades
@@ -1048,15 +1057,15 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
     // Simulate sending automatic notification email to Administrator
     console.log(
       `\n=======================================================\n` +
-      `[EMAIL AUTOMÁTICO ENVIADO AL ADMINISTRADOR: hicoworker@gmail.com]\n` +
-      `Asunto: Postulación Builder Evaluada - ${data.nombreCompleto} (Score: ${evaluation.score_general}/100 | ${evaluation.clasificacion_ia.toUpperCase()})\n` +
-      `Candidato: ${data.nombreCompleto} <${data.email}>\n` +
-      `Especialidad: ${data.especialidad} | Nivel Técnico: ${evaluation.nivel_tecnico} (${evaluation.nivel_tecnico_score}/100)\n` +
-      `Comunicación: ${evaluation.comunicacion_score}/100 | Resolución Problemas: ${evaluation.resolucion_problemas_score}/100\n` +
-      `Potencial Aprendizaje: ${evaluation.potencial_aprendizaje_score}/100 | Confianza IA: ${evaluation.nivel_confianza}%\n` +
-      `Clasificación IA: ${evaluation.clasificacion_ia.toUpperCase()} | Recomendación: ${evaluation.recomendacion_final}\n` +
-      `Informe IA:\n${evaluation.informe_resumen_admin}\n` +
-      `=======================================================\n`,
+        `[EMAIL AUTOMÁTICO ENVIADO AL ADMINISTRADOR: hicoworker@gmail.com]\n` +
+        `Asunto: Postulación Builder Evaluada - ${data.nombreCompleto} (Score: ${evaluation.score_general}/100 | ${evaluation.clasificacion_ia.toUpperCase()})\n` +
+        `Candidato: ${data.nombreCompleto} <${data.email}>\n` +
+        `Especialidad: ${data.especialidad} | Nivel Técnico: ${evaluation.nivel_tecnico} (${evaluation.nivel_tecnico_score}/100)\n` +
+        `Comunicación: ${evaluation.comunicacion_score}/100 | Resolución Problemas: ${evaluation.resolucion_problemas_score}/100\n` +
+        `Potencial Aprendizaje: ${evaluation.potencial_aprendizaje_score}/100 | Confianza IA: ${evaluation.nivel_confianza}%\n` +
+        `Clasificación IA: ${evaluation.clasificacion_ia.toUpperCase()} | Recomendación: ${evaluation.recomendacion_final}\n` +
+        `Informe IA:\n${evaluation.informe_resumen_admin}\n` +
+        `=======================================================\n`,
     );
 
     return {
@@ -1075,11 +1084,11 @@ export const updateBuilderStatusFn = createServerFn({ method: "POST" })
     (data: {
       builderId: string;
       nuevoEstado:
-      | "aprobado"
-      | "rechazado"
-      | "pendiente_revision"
-      | "aprobado_preliminarmente"
-      | "rechazado_automaticamente";
+        | "aprobado"
+        | "rechazado"
+        | "pendiente_revision"
+        | "aprobado_preliminarmente"
+        | "rechazado_automaticamente";
       notasAdmin?: string;
       adminUserId?: string;
     }) => data,
