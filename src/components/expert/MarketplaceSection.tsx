@@ -5,21 +5,18 @@ import {
   Filter,
   Clock,
   DollarSign,
-  MapPin,
   CheckCircle2,
   Building2,
-  ArrowRight,
   Eye,
   Send,
   Sparkles,
-  AlertCircle,
   X,
-  FileText,
-  BadgeCheck,
   Zap,
+  Calendar,
+  FolderGit2,
+  RefreshCw,
 } from "lucide-react";
 import {
-  getMarketplaceProjects,
   fetchLiveMarketplaceProjects,
   applyToMarketplaceProject,
   getProjectApplications,
@@ -44,9 +41,9 @@ export function MarketplaceSection({
   builderStatus,
 }: MarketplaceSectionProps) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [selectedTech, setSelectedTech] = useState<string>("Todas");
 
   // Modal State
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -60,14 +57,17 @@ export function MarketplaceSection({
   // Applications tracking state
   const [appliedProjectIds, setAppliedProjectIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    let mounted = true;
-    const initialList = getMarketplaceProjects();
-    setProjects(initialList);
-
-    fetchLiveMarketplaceProjects().then((liveList) => {
-      if (mounted) setProjects(liveList);
-    });
+  const loadProjects = async () => {
+    setLoading(true);
+    try {
+      const liveList = await fetchLiveMarketplaceProjects();
+      setProjects(liveList);
+    } catch (e) {
+      console.warn("[MarketplaceSection] Error loading live projects:", e);
+      setProjects([]);
+    } finally {
+      setLoading(false);
+    }
 
     const apps = getProjectApplications();
     const myAppliedIds = new Set<string>();
@@ -77,27 +77,24 @@ export function MarketplaceSection({
       }
     });
     setAppliedProjectIds(myAppliedIds);
+  };
 
-    return () => {
-      mounted = false;
-    };
+  useEffect(() => {
+    loadProjects();
   }, [userEmail]);
 
   const categories = ["Todas", ...Array.from(new Set(projects.map((p) => p.categoria)))];
-  const allTechs = Array.from(new Set(projects.flatMap((p) => p.tecnologias)));
 
   const filteredProjects = projects.filter((p) => {
     const matchesCategory = selectedCategory === "Todas" || p.categoria === selectedCategory;
-    const matchesTech = selectedTech === "Todas" || p.tecnologias.includes(selectedTech);
     const searchLower = searchTerm.toLowerCase().trim();
     const matchesSearch =
       !searchLower ||
       p.titulo.toLowerCase().includes(searchLower) ||
       p.empresa.toLowerCase().includes(searchLower) ||
-      p.problema.toLowerCase().includes(searchLower) ||
-      p.tecnologias.some((t) => t.toLowerCase().includes(searchLower));
+      p.problema.toLowerCase().includes(searchLower);
 
-    return matchesCategory && matchesTech && matchesSearch;
+    return matchesCategory && matchesSearch;
   });
 
   const handleApply = (project: Project) => {
@@ -111,7 +108,7 @@ export function MarketplaceSection({
         builderName: candidateName || "Creador Hi COWORKER",
         builderEmail: userEmail,
         builderScore: builderScore ?? 0,
-        builderSpecialty: specialty || "Fullstack AI Engineer",
+        builderSpecialty: specialty || "Creador Digital",
         builderTechnologies: technologies || [],
         mensajeExperto: expertMessage.trim() || undefined,
       });
@@ -130,7 +127,7 @@ export function MarketplaceSection({
         });
       }
       setIsApplying(false);
-    }, 600);
+    }, 500);
   };
 
   return (
@@ -140,10 +137,10 @@ export function MarketplaceSection({
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
-              <Zap className="h-3 w-3" /> Proyectos Reales
+              <Zap className="h-3 w-3" /> Supabase Realtime
             </span>
             <span className="text-xs text-muted-foreground font-medium">
-              {projects.length} {projects.length === 1 ? "oportunidad activa" : "oportunidades activas"}
+              {projects.length} {projects.length === 1 ? "proyecto registrado" : "proyectos registrados"}
             </span>
           </div>
           <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
@@ -151,35 +148,24 @@ export function MarketplaceSection({
             <span>Mercado de Proyectos</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-            Desarrolla soluciones de IA y automatización para empresas MYPE verificadas.
+            Solicitudes reales de digitalización publicadas por empresas en la plataforma.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 bg-muted/30 px-4 py-3 rounded-xl border border-border/60 shrink-0">
-          <div>
-            <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-              Tus Postulaciones
-            </span>
-            <span className="text-sm font-extrabold text-foreground">
-              {appliedProjectIds.size} {appliedProjectIds.size === 1 ? "activa" : "activas"}
-            </span>
-          </div>
-          {builderScore && builderScore > 0 ? (
-            <>
-              <div className="h-7 w-px bg-border/60" />
-              <div>
-                <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                  Score IA
-                </span>
-                <span className="text-sm font-extrabold text-emerald-500">{builderScore} / 100</span>
-              </div>
-            </>
-          ) : null}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={loadProjects}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Actualizar</span>
+          </button>
         </div>
       </div>
 
-      {/* FILTERS BAR */}
-      <div className="space-y-3">
+      {/* SEARCH & FILTERS */}
+      {projects.length > 0 && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {/* Categories */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
@@ -206,72 +192,46 @@ export function MarketplaceSection({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar proyecto o tecnología..."
+              placeholder="Buscar proyecto o empresa..."
               className="w-full h-9 rounded-xl border border-border/80 bg-card pl-9 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </div>
+      )}
 
-        {/* Tech Quick Filter */}
-        {allTechs.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-1">
-            <span className="text-[11px] font-semibold text-muted-foreground shrink-0 flex items-center gap-1">
-              <Filter className="h-3 w-3" /> Stack:
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedTech("Todas")}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-mono transition-colors cursor-pointer ${
-                selectedTech === "Todas"
-                  ? "bg-foreground text-background font-bold"
-                  : "bg-muted/50 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Todas
-            </button>
-            {allTechs.slice(0, 10).map((tech) => (
-              <button
-                key={tech}
-                type="button"
-                onClick={() => setSelectedTech(tech)}
-                className={`px-2 py-0.5 rounded-lg text-[11px] font-mono transition-colors shrink-0 cursor-pointer ${
-                  selectedTech === tech
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "bg-muted/50 text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tech}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* PROJECTS GRID / EMPTY STATE */}
-      {filteredProjects.length === 0 ? (
+      {/* LOADING STATE */}
+      {loading ? (
         <div className="rounded-2xl border border-border/80 bg-card p-10 text-center space-y-3">
+          <RefreshCw className="h-6 w-6 text-primary animate-spin mx-auto" />
+          <p className="text-xs text-muted-foreground font-medium">Consultando proyectos reales en Supabase...</p>
+        </div>
+      ) : filteredProjects.length === 0 ? (
+        /* PROFESSIONAL EMPTY STATE */
+        <div className="rounded-2xl border border-border/80 bg-card p-10 sm:p-12 text-center space-y-4">
           <div className="h-12 w-12 rounded-2xl bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
-            <Briefcase className="h-6 w-6 opacity-60" />
+            <FolderGit2 className="h-6 w-6 opacity-60" />
           </div>
-          <h3 className="font-bold text-sm text-foreground">No hay proyectos disponibles</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Las nuevas solicitudes de digitalización publicadas por empresas aparecerán aquí automáticamente.
-          </p>
-          {(selectedCategory !== "Todas" || selectedTech !== "Todas" || searchTerm) && (
+          <div className="space-y-1">
+            <h3 className="font-bold text-base text-foreground">Aún no hay proyectos publicados</h3>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+              Las nuevas solicitudes de digitalización e Inteligencia Artificial publicadas por empresas MYPE en Supabase aparecerán aquí automáticamente.
+            </p>
+          </div>
+          {(selectedCategory !== "Todas" || searchTerm) && (
             <button
               type="button"
               onClick={() => {
                 setSelectedCategory("Todas");
-                setSelectedTech("Todas");
                 setSearchTerm("");
               }}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold hover:bg-muted cursor-pointer"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-border bg-background px-3.5 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
             >
-              Limpiar Filtros
+              Restablecer Filtros
             </button>
           )}
         </div>
       ) : (
+        /* PROJECTS GRID WITH REAL DATABASE DATA ONLY */
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredProjects.map((project) => {
             const hasApplied = appliedProjectIds.has(project.id);
@@ -279,7 +239,7 @@ export function MarketplaceSection({
             return (
               <div
                 key={project.id}
-                className={`rounded-2xl border bg-card p-5 space-y-4 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all relative overflow-hidden group ${
+                className={`rounded-2xl border bg-card p-5 space-y-3.5 flex flex-col justify-between shadow-2xs hover:shadow-md transition-all relative overflow-hidden group ${
                   hasApplied
                     ? "border-emerald-500/40 bg-emerald-500/5"
                     : "border-border/80 hover:border-primary/40"
@@ -293,10 +253,13 @@ export function MarketplaceSection({
                   </div>
                 )}
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                       {project.categoria}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-mono">
+                      <Calendar className="h-3 w-3" /> {project.fechaPublicacion}
                     </span>
                   </div>
 
@@ -307,32 +270,25 @@ export function MarketplaceSection({
                     <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                       <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
                       <span className="font-medium">{project.empresa}</span>
+                      {project.empresaRubro && (
+                        <span className="opacity-70">· {project.empresaRubro}</span>
+                      )}
                     </div>
                   </div>
 
-                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                    {project.problema}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {project.tecnologias.map((tech, idx) => (
-                      <span
-                        key={idx}
-                        className="rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 text-[10px] font-mono text-foreground"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
+                  {project.problema && (
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                      {project.problema}
+                    </p>
+                  )}
                 </div>
 
+                {/* FOOTER & REAL METADATA */}
                 <div className="pt-3 border-t border-border/50 flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-[10px] text-muted-foreground block font-medium">
-                      Presupuesto
-                    </span>
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                      {project.presupuestoEstimado}
+                    <span className="text-[10px] text-muted-foreground block font-medium">Estado</span>
+                    <span className="text-xs font-bold capitalize text-primary">
+                      {project.estado}
                     </span>
                   </div>
 
@@ -385,9 +341,14 @@ export function MarketplaceSection({
             </button>
 
             <div className="space-y-1.5 pr-6">
-              <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-                {selectedProject.categoria}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                  {selectedProject.categoria}
+                </span>
+                <span className="text-[11px] text-muted-foreground font-mono">
+                  Publicado: {selectedProject.fechaPublicacion}
+                </span>
+              </div>
               <h2 className="text-lg font-bold text-foreground leading-tight">
                 {selectedProject.titulo}
               </h2>
@@ -397,20 +358,22 @@ export function MarketplaceSection({
               </p>
             </div>
 
-            <div className="space-y-3">
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-3 space-y-1 text-xs">
+            <div className="space-y-3 text-xs">
+              <div className="rounded-xl border border-border/60 bg-muted/20 p-3 space-y-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                  Problema a resolver:
+                  Problema o Requerimiento:
                 </span>
                 <p className="text-foreground leading-relaxed">{selectedProject.problema}</p>
               </div>
 
-              <div className="rounded-xl border border-border/60 bg-card p-3 space-y-1 text-xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                  Alcance:
-                </span>
-                <p className="text-foreground leading-relaxed">{selectedProject.descripcion}</p>
-              </div>
+              {selectedProject.descripcion && (
+                <div className="rounded-xl border border-border/60 bg-card p-3 space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    Descripción del Alcance:
+                  </span>
+                  <p className="text-foreground leading-relaxed">{selectedProject.descripcion}</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-xl border border-border/60 bg-muted/20 p-2.5 text-center">
@@ -418,13 +381,13 @@ export function MarketplaceSection({
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">{selectedProject.presupuestoEstimado}</span>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/20 p-2.5 text-center">
-                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">Plazo</span>
-                  <span className="font-bold text-foreground">{selectedProject.tiempoEstimado}</span>
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">Estado DB</span>
+                  <span className="font-bold capitalize text-primary">{selectedProject.estado}</span>
                 </div>
               </div>
             </div>
 
-            {/* Application */}
+            {/* Application Section */}
             <div className="pt-3 border-t border-border/60 space-y-3">
               {appliedProjectIds.has(selectedProject.id) ? (
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center justify-center gap-2">
@@ -436,7 +399,7 @@ export function MarketplaceSection({
                     rows={3}
                     value={expertMessage}
                     onChange={(e) => setExpertMessage(e.target.value)}
-                    placeholder="Mensaje breve o propuesta para la empresa (opcional)..."
+                    placeholder="Mensaje o enfoque de desarrollo para la empresa (opcional)..."
                     className="w-full rounded-xl border border-border/80 bg-background p-3 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 text-foreground"
                   />
 
