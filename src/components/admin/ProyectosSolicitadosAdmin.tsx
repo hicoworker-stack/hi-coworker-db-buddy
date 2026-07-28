@@ -17,7 +17,15 @@ import {
   ChevronRight,
   ShieldAlert,
   CheckCircle2,
+  UserCheck,
+  Send,
+  Award,
 } from "lucide-react";
+import {
+  fetchRegisteredExperts,
+  assignExpertToProject,
+  type RegisteredExpert,
+} from "@/lib/marketplace";
 
 export interface SolicitudProyecto {
   id: string;
@@ -45,11 +53,17 @@ export function ProyectosSolicitadosAdmin() {
   const [filterEstado, setFilterEstado] = useState("todos");
   const [selectedSolicitud, setSelectedSolicitud] = useState<SolicitudProyecto | null>(null);
 
+  // Assignment Modal States
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [expertsList, setExpertsList] = useState<RegisteredExpert[]>([]);
+  const [selectedExpert, setSelectedExpert] = useState<RegisteredExpert | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [assignFeedback, setAssignFeedback] = useState<string | null>(null);
+
   const fetchSolicitudes = async () => {
     setLoading(true);
 
     try {
-      // ── 1. Query solicitudes_personalizadas from Supabase ──
       const { data: rawSols, error: solErr } = await supabase
         .from("solicitudes_personalizadas")
         .select("id, empresa_id, problema_id, descripcion, estado, creado_en, presupuesto_estimado")
@@ -59,7 +73,6 @@ export function ProyectosSolicitadosAdmin() {
         console.error("[ProyectosSolicitadosAdmin] Error fetching solicitudes_personalizadas:", solErr);
       }
 
-      // ── 2. Query problemas from Supabase ──
       const { data: rawProbs, error: probErr } = await supabase
         .from("problemas")
         .select("id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en")
@@ -69,7 +82,6 @@ export function ProyectosSolicitadosAdmin() {
         console.error("[ProyectosSolicitadosAdmin] Error fetching problemas:", probErr);
       }
 
-      // ── 3. Query perfiles from Supabase ──
       const { data: rawProfs, error: profErr } = await supabase
         .from("perfiles")
         .select("id, nombre_empresa, nombre_completo, email, telefono");
@@ -78,7 +90,6 @@ export function ProyectosSolicitadosAdmin() {
         console.error("[ProyectosSolicitadosAdmin] Error fetching perfiles:", profErr);
       }
 
-      // Build lookup maps for perfiles and problemas
       interface DBPerfRel {
         id?: string;
         nombre_empresa?: string | null;
@@ -111,7 +122,6 @@ export function ProyectosSolicitadosAdmin() {
 
       const mapped: SolicitudProyecto[] = [];
 
-      // Map solicitudes_personalizadas
       ((rawSols as unknown as Array<{
         id: string;
         empresa_id: string;
@@ -132,7 +142,7 @@ export function ProyectosSolicitadosAdmin() {
                 ? JSON.parse(prob.hoja_de_ruta_ia)
                 : (prob.hoja_de_ruta_ia as Record<string, unknown>);
           } catch {
-            // ignore parse errors
+            // ignore
           }
         }
 
@@ -173,7 +183,6 @@ export function ProyectosSolicitadosAdmin() {
         });
       });
 
-      // Merge historical problemas not already mapped via solicitudes_personalizadas
       const existingProblemIds = new Set(mapped.map((m) => m.problemaId).filter(Boolean));
       ((rawProbs as unknown as DBProbRel[]) || []).forEach((prob) => {
         if (prob.id && !existingProblemIds.has(prob.id)) {
@@ -240,6 +249,7 @@ export function ProyectosSolicitadosAdmin() {
     };
 
     window.addEventListener("solicitud_created", handleRefresh);
+    window.addEventListener("solicitud_updated", handleRefresh);
     window.addEventListener("supabase_table_changed", handleRefresh);
 
     let channelObj: ReturnType<typeof supabase.channel> | null = null;
@@ -265,12 +275,51 @@ export function ProyectosSolicitadosAdmin() {
 
     return () => {
       window.removeEventListener("solicitud_created", handleRefresh);
+      window.removeEventListener("solicitud_updated", handleRefresh);
       window.removeEventListener("supabase_table_changed", handleRefresh);
       if (channelObj && typeof channelObj.unsubscribe === "function") {
         channelObj.unsubscribe();
       }
     };
   }, []);
+
+  const handleOpenAssignModal = async () => {
+    setAssignFeedback(null);
+    setSelectedExpert(null);
+    setAssignModalOpen(true);
+    const experts = await fetchRegisteredExperts();
+    setExpertsList(experts);
+  };
+
+  const handleConfirmAssignment = async () => {
+    if (!selectedSolicitud || !selectedExpert) return;
+    setAssigning(true);
+    setAssignFeedback(null);
+
+    const res = await assignExpertToProject({
+      solicitudId: selectedSolicitud.id,
+      problemaId: selectedSolicitud.problemaId,
+      expertId: selectedExpert.id,
+      expertEmail: selectedExpert.email,
+      expertName: selectedExpert.nombre,
+      projectTitle: selectedSolicitud.tituloProyecto,
+      empresaNombre: selectedSolicitud.empresaNombre,
+    });
+
+    if (res.success) {
+      setAssignFeedback(res.message);
+      const updated: SolicitudProyecto = { ...selectedSolicitud, estado: "asignado" };
+      setSelectedSolicitud(updated);
+      setSolicitudes((prev) => prev.map((s) => (s.id === selectedSolicitud.id ? updated : s)));
+      setTimeout(() => {
+        setAssignModalOpen(false);
+        setAssigning(false);
+      }, 1200);
+    } else {
+      setAssignFeedback(res.message);
+      setAssigning(false);
+    }
+  };
 
   const filteredSolicitudes = solicitudes.filter((sol) => {
     const matchesSearch =
@@ -299,11 +348,13 @@ export function ProyectosSolicitadosAdmin() {
             En Evaluación
           </span>
         );
+      case "asignado":
       case "aprobado":
       case "seleccionado":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            Aprobado
+            <UserCheck className="h-3 w-3" />
+            Asignado
           </span>
         );
       case "rechazado":
@@ -393,7 +444,7 @@ export function ProyectosSolicitadosAdmin() {
           <div>
             <h2 className="text-base font-bold tracking-tight">Proyectos Solicitados</h2>
             <p className="text-xs text-muted-foreground">
-              Solicitudes generadas automáticamente por empresas tras recibir su diagnóstico de IA.
+              Solicitudes registradas por empresas MYPE y diagnósticos de Inteligencia Artificial.
             </p>
           </div>
         </div>
@@ -421,7 +472,7 @@ export function ProyectosSolicitadosAdmin() {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          {["todos", "recibido", "en_evaluacion", "aprobado", "rechazado"].map((est) => (
+          {["todos", "recibido", "en_evaluacion", "asignado", "rechazado"].map((est) => (
             <button
               key={est}
               onClick={() => setFilterEstado(est)}
@@ -579,7 +630,6 @@ export function ProyectosSolicitadosAdmin() {
 
             {/* Diagnóstico e Inteligencia Artificial */}
             <div className="space-y-4">
-              {/* Problema Principal Identificado */}
               <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-1.5">
                 <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs">
                   <HelpCircle className="h-4 w-4 shrink-0" />
@@ -590,7 +640,6 @@ export function ProyectosSolicitadosAdmin() {
                 </p>
               </div>
 
-              {/* Diagnóstico Generado por IA */}
               <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-1.5">
                 <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
                   <Sparkles className="h-4 w-4 shrink-0" />
@@ -601,7 +650,6 @@ export function ProyectosSolicitadosAdmin() {
                 </p>
               </div>
 
-              {/* Solución Recomendada por la IA */}
               <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-2">
                 <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
                   <Lightbulb className="h-4 w-4 shrink-0" />
@@ -619,32 +667,39 @@ export function ProyectosSolicitadosAdmin() {
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-2 flex items-center justify-between gap-3 border-t border-border/60">
-              {selectedSolicitud.estado !== "en_revision" && selectedSolicitud.estado !== "aprobado" ? (
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border/60">
+              <div className="flex items-center gap-2">
+                {/* BOTÓN ASIGNAR EXPERTO */}
                 <button
                   type="button"
-                  onClick={() => handleMarkAsReviewed(selectedSolicitud)}
-                  disabled={updatingId === selectedSolicitud.id}
-                  className="inline-flex h-9 px-4 items-center gap-2 rounded-full bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50"
+                  onClick={handleOpenAssignModal}
+                  className="inline-flex h-9 px-4 items-center gap-2 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs hover:opacity-90 transition-all cursor-pointer"
                 >
-                  {updatingId === selectedSolicitud.id ? (
-                    <>
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                      Actualizando...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Marcar como revisada
-                    </>
-                  )}
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>Asignar Experto</span>
                 </button>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                  Solicitud Revisada
-                </span>
-              )}
+
+                {selectedSolicitud.estado !== "en_revision" && selectedSolicitud.estado !== "aprobado" && selectedSolicitud.estado !== "asignado" && (
+                  <button
+                    type="button"
+                    onClick={() => handleMarkAsReviewed(selectedSolicitud)}
+                    disabled={updatingId === selectedSolicitud.id}
+                    className="inline-flex h-9 px-4 items-center gap-2 rounded-full border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {updatingId === selectedSolicitud.id ? (
+                      <>
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        Actualizando...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                        Marcar como revisada
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -652,6 +707,118 @@ export function ProyectosSolicitadosAdmin() {
                 className="h-9 px-5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Cerrar Detalle
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUB-MODAL ASIGNACIÓN DE EXPERTO */}
+      {assignModalOpen && selectedSolicitud && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="relative w-full max-w-lg rounded-3xl border border-border bg-card p-6 space-y-5 shadow-2xl my-auto">
+            <button
+              type="button"
+              onClick={() => setAssignModalOpen(false)}
+              className="absolute top-4 right-4 h-8 w-8 rounded-full border border-border bg-muted/40 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                  <UserCheck className="h-3 w-3" /> Asignación de Proyecto
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-foreground">
+                Asignar Experto a: {selectedSolicitud.empresaNombre}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Selecciona un creador registrado para asignarle el desarrollo de {selectedSolicitud.tituloProyecto}.
+              </p>
+            </div>
+
+            {/* EXPERTS LIST */}
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {expertsList.length === 0 ? (
+                <div className="p-6 text-center text-xs text-muted-foreground border border-border rounded-2xl">
+                  No hay expertos registrados en la red.
+                </div>
+              ) : (
+                expertsList.map((exp) => {
+                  const isSelected = selectedExpert?.id === exp.id;
+
+                  return (
+                    <div
+                      key={exp.id}
+                      onClick={() => setSelectedExpert(exp)}
+                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? "border-primary bg-primary/10 ring-2 ring-primary/40 shadow-xs"
+                          : "border-border/80 bg-background/50 hover:bg-muted/40"
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-xs text-foreground">{exp.nombre}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              exp.estado === "Disponible"
+                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                            }`}
+                          >
+                            {exp.estado}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">{exp.email}</p>
+                        <p className="text-[10px] font-mono text-primary font-medium">{exp.especialidad}</p>
+                      </div>
+
+                      {isSelected && (
+                        <div className="h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                          <CheckCircle2 className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {assignFeedback && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold text-center">
+                {assignFeedback}
+              </div>
+            )}
+
+            {/* CONFIRMATION ACTIONS */}
+            <div className="pt-2 flex items-center justify-end gap-3 border-t border-border/60">
+              <button
+                type="button"
+                onClick={() => setAssignModalOpen(false)}
+                className="px-4 py-2 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={!selectedExpert || assigning}
+                onClick={handleConfirmAssignment}
+                className="inline-flex h-9 px-6 items-center gap-2 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-md hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {assigning ? (
+                  <>
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    Asignando...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-3.5 w-3.5" />
+                    Confirmar Asignación
+                  </>
+                )}
               </button>
             </div>
           </div>
