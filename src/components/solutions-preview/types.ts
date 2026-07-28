@@ -1,3 +1,4 @@
+/** @deprecated Solo conservado para compatibilidad con los archivos de demo legacy. */
 export type DemoType = "chatbot" | "landing_page" | "dashboard" | "formulario";
 
 export interface DemoContentBlock {
@@ -13,6 +14,7 @@ export interface DemoContentBlock {
   opciones?: string[];
 }
 
+/** @deprecated Usado solo por los componentes de demo legacy. */
 export interface DemoPreviewConfig {
   tipo_demo: DemoType;
   titulo: string;
@@ -26,11 +28,53 @@ export interface DemoPreviewConfig {
   textos_ejemplo: string[];
 }
 
+/* ── Datos del diagnóstico IA pasados a la demostración ── */
+
+export interface DiagBenefit {
+  id: string;
+  title: string;
+  description: string;
+  metric?: string;
+  timeframe: string;
+}
+
+export interface DiagPhase {
+  phase: number;
+  title: string;
+  description: string;
+  duration: string;
+  actions: string[];
+}
+
+export interface DiagRootCause {
+  id: string;
+  description: string;
+  impact: string;
+}
+
+export interface DiagTool {
+  name: string;
+  description: string;
+  category: string;
+  cost: string;
+}
+
 export interface SolutionPreviewInput {
   solutionTitle: string;
   solutionDescription: string;
   solutionType?: string;
   businessSector?: string;
   problemSummary?: string;
+  /** @deprecated No se utiliza en el nuevo flujo de demostración unificada. */
   requestedDemoType?: DemoType;
+  /* ── Campos extendidos del diagnóstico IA ── */
+  expectedBenefits?: DiagBenefit[];
+  implementationPlan?: {
+    phases: DiagPhase[];
+    totalDuration: string;
+  };
+  rootCauses?: DiagRootCause[];
+  recommendedTools?: DiagTool[];
+  estimatedROI?: string;
+  timeToImplement?: string;
 }

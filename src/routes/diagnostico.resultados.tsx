@@ -866,7 +866,14 @@ function ResultadosDiagnostico() {
                   solutionDescription: schema.recommendedSolution.description,
                   solutionType: schema.recommendedSolution.type,
                   problemSummary: schema.summary,
+                  expectedBenefits: schema.expectedBenefits,
+                  implementationPlan: schema.implementationPlan,
+                  rootCauses: schema.rootCauses,
+                  recommendedTools: schema.recommendedTools,
+                  estimatedROI: schema.recommendedSolution.estimatedROI,
+                  timeToImplement: schema.recommendedSolution.timeToImplement,
                 }}
+                triggerLabel="Ver demostración"
               />
             </div>
 
