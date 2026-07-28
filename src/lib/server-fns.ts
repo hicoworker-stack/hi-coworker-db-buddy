@@ -147,10 +147,15 @@ function resolveGeminiApiKey() {
     process.env.VITE_GEMINI_API_KEY,
     typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown>)?.VITE_GEMINI_API_KEY : undefined,
     typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown>)?.GEMINI_API_KEY : undefined,
-    "AQ.Ab8RN6KpMvs4W5yzYusTk1uvnIKPJgwSRs0igmKV_wgno9licA",
   ];
 
-  return candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
+  const resolved = candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
+  if (resolved && !resolved.startsWith("AIza")) {
+    console.warn(
+      `[resolveGeminiApiKey] ⚠️  La clave configurada (${resolved.slice(0, 6)}...) no parece ser una API Key válida de Google AI Studio. Las claves válidas comienzan con 'AIza'. Obtenla en: https://aistudio.google.com/app/apikey`,
+    );
+  }
+  return resolved;
 }
 
 /**
