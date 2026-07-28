@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- Fix: RLS INSERT permissions for empresa users
 -- Ensures authenticated empresa users can insert into `problemas` and
 -- `solicitudes_personalizadas` when `empresa_id = auth.uid()`.

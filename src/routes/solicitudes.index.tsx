@@ -27,9 +27,14 @@ function SolicitudesListPage() {
     async function fetchSolicitudes() {
       setLoading(true);
       try {
-        const { data } = await supabase
+        const { data: solsData } = await supabase
           .from("solicitudes_personalizadas")
           .select("*, problemas(titulo, descripcion_original)")
+          .order("creado_en", { ascending: false });
+
+        const { data: probsData } = await supabase
+          .from("problemas")
+          .select("*")
           .order("creado_en", { ascending: false });
 
         interface ProblemaRelIndex {
@@ -37,29 +42,46 @@ function SolicitudesListPage() {
           descripcion_original?: string;
         }
 
-        interface MockSolicitudIndexItem {
-          id: string;
-          titulo?: string;
-          descripcion?: string;
-          estado?: string;
-          creado_en?: string;
+        const items: SolicitudData[] = [];
+        const seenProbIds = new Set<string>();
+
+        if (solsData && solsData.length > 0) {
+          solsData.forEach((item) => {
+            const prob = item.problemas as unknown as ProblemaRelIndex | null;
+            if (item.problema_id) seenProbIds.add(item.problema_id);
+            items.push({
+              id: item.id,
+              titulo: prob?.titulo || item.descripcion || "Solicitud Personalizada",
+              descripcion: item.descripcion,
+              estado: item.estado || "recibido",
+              creado_en: item.creado_en,
+              responsable: "Hi COWORKER",
+            });
+          });
         }
 
-        if (data && data.length > 0) {
+        if (probsData && probsData.length > 0) {
+          probsData.forEach((prob) => {
+            if (!seenProbIds.has(prob.id)) {
+              items.push({
+                id: "prob-" + prob.id,
+                titulo: prob.titulo || "Diagnóstico Estratégico",
+                descripcion:
+                  prob.descripcion_original || prob.resumen_ia || "Diagnóstico de negocio.",
+                estado:
+                  prob.estado === "completado" || prob.estado === "publicado"
+                    ? "recibido"
+                    : prob.estado || "recibido",
+                creado_en: prob.creado_en,
+                responsable: "Hi COWORKER",
+              });
+            }
+          });
+        }
+
+        if (items.length > 0) {
           if (mounted) {
-            setSolicitudes(
-              data.map((item: (typeof data)[number]) => {
-                const prob = item.problemas as unknown as ProblemaRelIndex | null;
-                return {
-                  id: item.id,
-                  titulo: prob?.titulo || "Solicitud Personalizada",
-                  descripcion: item.descripcion,
-                  estado: item.estado || "recibido",
-                  creado_en: item.creado_en,
-                  responsable: "Hi COWORKER",
-                };
-              }),
-            );
+            setSolicitudes(items);
             setLoading(false);
           }
           return;

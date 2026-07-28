@@ -115,7 +115,8 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
     chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const activeProject = assignedProjects.find((p) => p.id === selectedProjectId) || assignedProjects[0] || null;
+  const activeProject =
+    assignedProjects.find((p) => p.id === selectedProjectId) || assignedProjects[0] || null;
 
   const handleSendMessage = async (customText?: string) => {
     const textToSend = (customText || inputMessage).trim();
@@ -223,7 +224,8 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Asesoría especializada en arquitectura, frontend, backend, Supabase, n8n y herramientas de IA.
+              Asesoría especializada en arquitectura, frontend, backend, Supabase, n8n y
+              herramientas de IA.
             </p>
           </div>
         </div>
@@ -235,12 +237,14 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
               remainingQueries > 2
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                 : remainingQueries > 0
-                ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
+                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
             }`}
           >
             <Cpu className="h-3.5 w-3.5" />
-            <span>Consultas restantes: {remainingQueries} / {MAX_MVP_QUERIES}</span>
+            <span>
+              Consultas restantes: {remainingQueries} / {MAX_MVP_QUERIES}
+            </span>
           </div>
         </div>
       </div>

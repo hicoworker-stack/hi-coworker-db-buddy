@@ -161,7 +161,9 @@ function BuilderDashboardPage() {
     | "rechazado"
   >("sin_postular");
 
-  const [activeView, setActiveView] = useState<"overview" | "postulacion" | "panel_experto">("overview");
+  const [activeView, setActiveView] = useState<"overview" | "postulacion" | "panel_experto">(
+    "overview",
+  );
 
   // Streamlined 3-Step Wizard state
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -374,7 +376,11 @@ function BuilderDashboardPage() {
       case 2:
         return Boolean(formData.especialidad) && formData.tecnologias.length > 0;
       case 3:
-        return Boolean(formData.cvFileName) || formData.cvText.trim().length >= 20 || formData.proyectoComplejo.trim().length >= 20;
+        return (
+          Boolean(formData.cvFileName) ||
+          formData.cvText.trim().length >= 20 ||
+          formData.proyectoComplejo.trim().length >= 20
+        );
       default:
         return false;
     }
@@ -399,7 +405,10 @@ function BuilderDashboardPage() {
         {
           preguntaId: 2,
           pregunta: "Proyecto tecnológico o experiencia",
-          respuesta: formData.proyectoComplejo || formData.cvText || "Experiencia en desarrollo web e integración de APIs.",
+          respuesta:
+            formData.proyectoComplejo ||
+            formData.cvText ||
+            "Experiencia en desarrollo web e integración de APIs.",
         },
       ];
 
@@ -429,7 +438,12 @@ function BuilderDashboardPage() {
       if (res && res.evaluation) {
         setEvaluationResult(res.evaluation);
         const classificationStatus =
-          (res.status as "rechazado_automaticamente" | "pendiente_revision" | "aprobado_preliminarmente" | "aprobado" | "rechazado") ||
+          (res.status as
+            | "rechazado_automaticamente"
+            | "pendiente_revision"
+            | "aprobado_preliminarmente"
+            | "aprobado"
+            | "rechazado") ||
           res.evaluation.clasificacion_ia ||
           "pendiente_revision";
 
@@ -439,7 +453,12 @@ function BuilderDashboardPage() {
         const scoreVal = res.evaluation.score_general ?? res.evaluation.puntaje;
         dispatchOnboardingNotification(
           userEmail,
-          classificationStatus as "rechazado_automaticamente" | "pendiente_revision" | "aprobado_preliminarmente" | "aprobado" | "rechazado",
+          classificationStatus as
+            | "rechazado_automaticamente"
+            | "pendiente_revision"
+            | "aprobado_preliminarmente"
+            | "aprobado"
+            | "rechazado",
           scoreVal,
           formData.nombreCompleto,
         );
@@ -538,7 +557,6 @@ function BuilderDashboardPage() {
 
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
-
         {/* TOP HERO OVERVIEW: THE 30-SECOND EXPLANATION */}
         <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs space-y-4 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -552,7 +570,8 @@ function BuilderDashboardPage() {
                 Plataforma para Creadores & Desarrolladores IA
               </h1>
               <p className="text-xs text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-                Construye soluciones con inteligencia artificial, automatiza flujos de trabajo y conecta con empresas MYPE que requieren digitalización.
+                Construye soluciones con inteligencia artificial, automatiza flujos de trabajo y
+                conecta con empresas MYPE que requieren digitalización.
               </p>
             </div>
 
@@ -584,7 +603,9 @@ function BuilderDashboardPage() {
               <div className="h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                 <Zap className="h-4 w-4" />
               </div>
-              <h3 className="text-xs font-bold text-foreground">2. Automatización N8N & Webhooks</h3>
+              <h3 className="text-xs font-bold text-foreground">
+                2. Automatización N8N & Webhooks
+              </h3>
               <p className="text-[11px] text-muted-foreground leading-snug">
                 Conecta sistemas, hojas de datos y WhatsApp en flujos automáticos.
               </p>
@@ -613,7 +634,8 @@ function BuilderDashboardPage() {
             <div>
               <h2 className="text-base font-bold text-foreground">Postula a la Red de Creadores</h2>
               <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1">
-                Completa tus datos personales, especialidad y stack tecnológico para habilitar tu perfil.
+                Completa tus datos personales, especialidad y stack tecnológico para habilitar tu
+                perfil.
               </p>
             </div>
             <button
@@ -641,8 +663,12 @@ function BuilderDashboardPage() {
                   <ArrowLeft className="h-4 w-4" />
                 </button>
                 <div>
-                  <h2 className="text-base font-bold text-foreground">Postulación a Creador — Paso {currentStep} de {TOTAL_STEPS}</h2>
-                  <p className="text-xs text-muted-foreground">Ingresa tu información para habilitar tu perfil en la red.</p>
+                  <h2 className="text-base font-bold text-foreground">
+                    Postulación a Creador — Paso {currentStep} de {TOTAL_STEPS}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Ingresa tu información para habilitar tu perfil en la red.
+                  </p>
                 </div>
               </div>
               {isDraftSaved && (
@@ -679,7 +705,9 @@ function BuilderDashboardPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-muted-foreground">LinkedIn (Opcional)</label>
+                    <label className="text-xs font-semibold text-muted-foreground">
+                      LinkedIn (Opcional)
+                    </label>
                     <input
                       type="url"
                       value={formData.linkedinUrl}
@@ -689,7 +717,9 @@ function BuilderDashboardPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-muted-foreground">GitHub (Opcional)</label>
+                    <label className="text-xs font-semibold text-muted-foreground">
+                      GitHub (Opcional)
+                    </label>
                     <input
                       type="url"
                       value={formData.githubUrl}
@@ -706,7 +736,9 @@ function BuilderDashboardPage() {
             {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">Especialidad Principal *</label>
+                  <label className="text-xs font-bold text-foreground">
+                    Especialidad Principal *
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {PRESET_SPECIALTIES.map((spec) => {
                       const isSelected = formData.especialidad === spec.id;
@@ -725,7 +757,9 @@ function BuilderDashboardPage() {
                           <IconComp className="h-4 w-4 shrink-0 mt-0.5" />
                           <div>
                             <p className="text-xs font-bold text-foreground">{spec.title}</p>
-                            <p className="text-[10px] text-muted-foreground leading-snug">{spec.desc}</p>
+                            <p className="text-[10px] text-muted-foreground leading-snug">
+                              {spec.desc}
+                            </p>
                           </div>
                         </button>
                       );
@@ -734,7 +768,9 @@ function BuilderDashboardPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">Tecnologías que dominas *</label>
+                  <label className="text-xs font-bold text-foreground">
+                    Tecnologías que dominas *
+                  </label>
                   <div className="flex flex-wrap gap-1.5">
                     {PRESET_TECHS.map((tech) => {
                       const isSelected = formData.tecnologias.includes(tech);
@@ -749,7 +785,8 @@ function BuilderDashboardPage() {
                               : "border-border/80 bg-card text-muted-foreground hover:bg-muted"
                           }`}
                         >
-                          {isSelected && "✓ "}{tech}
+                          {isSelected && "✓ "}
+                          {tech}
                         </button>
                       );
                     })}
@@ -762,7 +799,9 @@ function BuilderDashboardPage() {
             {currentStep === 3 && (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-foreground">Curriculum Vitae (PDF) o Resumen *</label>
+                  <label className="text-xs font-bold text-foreground">
+                    Curriculum Vitae (PDF) o Resumen *
+                  </label>
                   <input
                     type="file"
                     accept=".pdf"
@@ -772,8 +811,14 @@ function BuilderDashboardPage() {
                   />
                   {formData.cvFileName ? (
                     <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">✓ {formData.cvFileName}</span>
-                      <button type="button" onClick={removeFile} className="text-muted-foreground hover:text-destructive">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        ✓ {formData.cvFileName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={removeFile}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
@@ -791,7 +836,9 @@ function BuilderDashboardPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-muted-foreground">O pega un resumen breve de tu experiencia:</label>
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    O pega un resumen breve de tu experiencia:
+                  </label>
                   <textarea
                     rows={3}
                     value={formData.cvText}
@@ -821,7 +868,9 @@ function BuilderDashboardPage() {
                 >
                   Atrás
                 </button>
-              ) : <div />}
+              ) : (
+                <div />
+              )}
 
               {currentStep < TOTAL_STEPS ? (
                 <button

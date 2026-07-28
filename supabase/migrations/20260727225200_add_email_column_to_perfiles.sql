@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- FIX: Add email column to public.perfiles and update user creation trigger
 -- Ensures email and telefono are stored on perfiles and queryable by Admin.
 -- =====================================================================

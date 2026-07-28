@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Logo } from "@/components/Logo";
 
 interface SplashScreenProps {
   onComplete?: () => void;
@@ -32,51 +31,54 @@ export function SplashScreen({ onComplete, maxDurationMs = 1800 }: SplashScreenP
           transition={{ duration: 0.35, ease: "easeInOut" }}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#050505] text-white select-none pointer-events-auto"
         >
-          {/* Subtle background glow */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute h-[320px] w-[320px] rounded-full blur-[100px] bg-indigo-600/15"
-          />
-
-          <div className="relative z-10 flex flex-col items-center gap-6">
-            {/* Logo container with scale, fade and glow */}
+          <div className="relative z-10 flex flex-col items-center justify-center gap-10 text-center select-none">
+            {/* Contenedor del Logo con respiración suave e hipnótica (95% -> 105%) */}
             <motion.div
-              initial={{
-                opacity: 0,
-                scale: 0.8,
-                filter: "blur(8px) drop-shadow(0 0 0px rgba(99, 102, 241, 0))",
-              }}
               animate={{
-                opacity: 1,
-                scale: 1,
-                filter: "blur(0px) drop-shadow(0 0 30px rgba(99, 102, 241, 0.5))",
+                scale: [0.95, 1.05, 0.95],
               }}
               transition={{
-                duration: 0.75,
-                ease: [0.16, 1, 0.3, 1],
+                duration: 3.4,
+                repeat: Infinity,
+                ease: "easeInOut",
               }}
-              className="flex items-center justify-center p-3"
+              className="relative flex items-center justify-center p-2"
             >
-              <Logo size={72} priority className="h-18 w-18" />
+              {/* Logo Base */}
+              <img
+                src="/logo.svg"
+                alt="Hi COWORKER"
+                width={76}
+                height={76}
+                draggable={false}
+                className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-[0_0_20px_rgba(255,255,255,0.08)] select-none"
+              />
+
+              {/* Brillo blanco sutil ocasional que recorre la máscara del logo */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                style={{
+                  WebkitMaskImage: "url(/logo.svg)",
+                  WebkitMaskSize: "contain",
+                  WebkitMaskRepeat: "no-repeat",
+                  WebkitMaskPosition: "center",
+                  maskImage: "url(/logo.svg)",
+                  maskSize: "contain",
+                  maskRepeat: "no-repeat",
+                  maskPosition: "center",
+                }}
+              >
+                <div className="h-full w-full bg-gradient-to-r from-transparent via-white/35 to-transparent animate-logo-shimmer" />
+              </div>
             </motion.div>
 
-            {/* Title / Loading text */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.5, ease: "easeOut" }}
-              className="flex flex-col items-center gap-2 text-center"
-            >
-              <h1 className="text-xl font-bold tracking-tight text-slate-100">Hi COWORKER</h1>
-              <motion.p
-                initial={{ opacity: 0.5 }}
-                animate={{ opacity: [0.4, 0.9, 0.4] }}
-                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                className="text-xs font-medium text-slate-400 tracking-wide"
-              >
-                Cargando inteligencia...
-              </motion.p>
-            </motion.div>
+            {/* Indicador de carga: 3 pequeños puntos semitransparentes animados en secuencia */}
+            <div className="flex items-center justify-center gap-2.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-white/90 animate-dot-1" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white/90 animate-dot-2" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white/90 animate-dot-3" />
+            </div>
           </div>
         </motion.div>
       )}

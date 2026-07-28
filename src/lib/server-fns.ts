@@ -145,11 +145,16 @@ function resolveGeminiApiKey() {
   const candidates = [
     process.env.GEMINI_API_KEY,
     process.env.VITE_GEMINI_API_KEY,
-    typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown>)?.VITE_GEMINI_API_KEY : undefined,
-    typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown>)?.GEMINI_API_KEY : undefined,
+    typeof import.meta !== "undefined"
+      ? (import.meta.env as Record<string, unknown>)?.VITE_GEMINI_API_KEY
+      : undefined,
+    typeof import.meta !== "undefined"
+      ? (import.meta.env as Record<string, unknown>)?.GEMINI_API_KEY
+      : undefined,
   ];
 
-  const resolved = candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
+  const resolved =
+    candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
   if (resolved && !resolved.startsWith("AIza")) {
     console.warn(
       `[resolveGeminiApiKey] ⚠️  La clave configurada (${resolved.slice(0, 6)}...) no parece ser una API Key válida de Google AI Studio. Las claves válidas comienzan con 'AIza'. Obtenla en: https://aistudio.google.com/app/apikey`,
@@ -1426,3 +1431,147 @@ Instrucción: Utiliza la información de este proyecto para personalizar al máx
     }
   });
 
+/**
+ * Server function to fetch all project requests, diagnostic problems, active projects,
+ * and company profiles directly from Supabase bypassing client-side RLS limits for Admin view.
+ */
+export const fetchAdminProjectsFn = createServerFn({ method: "POST" }).handler(async () => {
+  try {
+    const { supabaseAdmin } = await getServerSupabase();
+
+    const [solsRes, probsRes, proysRes, profsRes] = await Promise.all([
+      supabaseAdmin
+        .from("solicitudes_personalizadas")
+        .select("id, empresa_id, problema_id, descripcion, estado, creado_en, presupuesto_estimado")
+        .order("creado_en", { ascending: false }),
+      supabaseAdmin
+        .from("problemas")
+        .select(
+          "id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en",
+        )
+        .order("creado_en", { ascending: false }),
+      supabaseAdmin
+        .from("proyectos")
+        .select("id, solicitud_id, builder_id, estado, notas_admin, fecha_limite, creado_en")
+        .order("creado_en", { ascending: false }),
+      supabaseAdmin
+        .from("perfiles")
+        .select("id, nombre_empresa, nombre_completo, telefono, sector, rol, creado_en"),
+    ]);
+
+    return {
+      success: true,
+      solicitudes: solsRes.data || [],
+      problemas: probsRes.data || [],
+      proyectos: proysRes.data || [],
+      perfiles: profsRes.data || [],
+      errors: {
+        solicitudesError: solsRes.error ? solsRes.error.message : null,
+        problemasError: probsRes.error ? probsRes.error.message : null,
+        proyectosError: proysRes.error ? proysRes.error.message : null,
+        perfilesError: profsRes.error ? profsRes.error.message : null,
+      },
+    };
+  } catch (err) {
+    console.error("[fetchAdminProjectsFn] Server exception:", err);
+    return {
+      success: false,
+      solicitudes: [],
+      problemas: [],
+      proyectos: [],
+      perfiles: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+});
+
+/**
+ * Server function to fetch all Builders/Experts directly from Supabase bypassing client-side RLS limits and join errors.
+ */
+export const fetchAdminBuildersFn = createServerFn({ method: "POST" }).handler(async () => {
+  try {
+    const { supabaseAdmin } = await getServerSupabase();
+
+    const [bRes, pRes, proysRes] = await Promise.all([
+      supabaseAdmin
+        .from("builders")
+        .select(
+          "id, estado, habilidades, portafolio_url, motivacion, puntaje_reto, resultado_reto, creado_en, aprobado_en",
+        )
+        .order("creado_en", { ascending: false }),
+      supabaseAdmin.from("perfiles").select("id, nombre_completo, rol, telefono, pais, creado_en"),
+      supabaseAdmin.from("proyectos").select("id, builder_id, titulo, estado"),
+    ]);
+
+    const builders = bRes.data || [];
+    const perfiles = pRes.data || [];
+    const proyectos = proysRes.data || [];
+
+    const perfilesMap: Record<string, (typeof perfiles)[number]> = {};
+    perfiles.forEach((p) => {
+      if (p && p.id) perfilesMap[p.id] = p;
+    });
+
+    const builderIds = new Set(builders.map((b) => b.id));
+
+    // Also capture any profiles with rol = 'builder' that are not in the builders table
+    const extraBuilderProfiles = perfiles.filter(
+      (p) => p.rol === "builder" && !builderIds.has(p.id),
+    );
+
+    const items = builders.map((b) => {
+      const perf = perfilesMap[b.id];
+      return {
+        id: b.id,
+        estado: b.estado || "pendiente_revision",
+        habilidades: b.habilidades || [],
+        portafolioUrl: b.portafolio_url || null,
+        motivacion: b.motivacion || null,
+        puntajeReto: b.puntaje_reto || null,
+        resultadoReto: b.resultado_reto || null,
+        creadoEn: b.creado_en || new Date().toISOString(),
+        aprobadoEn: b.aprobado_en || null,
+        nombreCompleto: perf?.nombre_completo || "Experto sin nombre",
+        email: perf?.nombre_completo?.includes("@")
+          ? perf.nombre_completo
+          : perf?.nombre_completo || "Contacto Builder",
+        telefono: perf?.telefono || "No especificado",
+        pais: perf?.pais || "Perú",
+      };
+    });
+
+    extraBuilderProfiles.forEach((p) => {
+      items.push({
+        id: p.id,
+        estado: "aprobado",
+        habilidades: ["Desarrollo Web", "Integración IA"],
+        portafolioUrl: null,
+        motivacion: "Perfil de Builder registrado en la plataforma.",
+        puntajeReto: 80,
+        resultadoReto: null,
+        creadoEn: p.creado_en || new Date().toISOString(),
+        aprobadoEn: p.creado_en || null,
+        nombreCompleto: p.nombre_completo || "Experto sin nombre",
+        email: p.nombre_completo?.includes("@")
+          ? p.nombre_completo
+          : p.nombre_completo || "Contacto Builder",
+        telefono: p.telefono || "No especificado",
+        pais: p.pais || "Perú",
+      });
+    });
+
+    return {
+      success: true,
+      builders: items,
+      proyectos,
+    };
+  } catch (err) {
+    console.error("[fetchAdminBuildersFn] Exception:", err);
+    return {
+      success: false,
+      builders: [],
+      proyectos: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+});

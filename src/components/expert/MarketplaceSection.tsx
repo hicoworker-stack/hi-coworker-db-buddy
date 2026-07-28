@@ -20,10 +20,7 @@ import {
   Clock,
   ShieldCheck,
 } from "lucide-react";
-import {
-  fetchAssignedProjectsForExpert,
-  type AssignedProject,
-} from "@/lib/marketplace";
+import { fetchAssignedProjectsForExpert, type AssignedProject } from "@/lib/marketplace";
 
 interface MarketplaceSectionProps {
   candidateName: string;
@@ -81,13 +78,9 @@ export function MarketplaceSection({
       if (typeof supabase.channel === "function") {
         channelObj = supabase
           .channel("public:expert_assigned_projects_sync")
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "proyectos" },
-            () => {
-              loadAssignedProjects();
-            },
-          )
+          .on("postgres_changes", { event: "*", schema: "public", table: "proyectos" }, () => {
+            loadAssignedProjects();
+          })
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "solicitudes_personalizadas" },
@@ -143,7 +136,8 @@ export function MarketplaceSection({
               <ShieldCheck className="h-3 w-3" /> Asignación Administrador
             </span>
             <span className="text-xs text-muted-foreground font-medium">
-              {assignedProjects.length} {assignedProjects.length === 1 ? "proyecto asignado" : "proyectos asignados"}
+              {assignedProjects.length}{" "}
+              {assignedProjects.length === 1 ? "proyecto asignado" : "proyectos asignados"}
             </span>
           </div>
           <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
@@ -187,7 +181,9 @@ export function MarketplaceSection({
       {loading ? (
         <div className="rounded-2xl border border-border/80 bg-card p-10 text-center space-y-3">
           <RefreshCw className="h-6 w-6 text-primary animate-spin mx-auto" />
-          <p className="text-xs text-muted-foreground font-medium">Consultando tus proyectos asignados...</p>
+          <p className="text-xs text-muted-foreground font-medium">
+            Consultando tus proyectos asignados...
+          </p>
         </div>
       ) : filteredProjects.length === 0 ? (
         /* EMPTY STATE WHEN NO ASSIGNED PROJECTS */
@@ -198,7 +194,8 @@ export function MarketplaceSection({
           <div className="space-y-1">
             <h3 className="font-bold text-base text-foreground">No tienes proyectos asignados</h3>
             <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              El Administrador te asignará proyectos de digitalización cuando tu perfil sea seleccionado para una empresa MYPE.
+              El Administrador te asignará proyectos de digitalización cuando tu perfil sea
+              seleccionado para una empresa MYPE.
             </p>
           </div>
         </div>
@@ -238,7 +235,9 @@ export function MarketplaceSection({
               {/* FOOTER & ACTIONS */}
               <div className="pt-3 border-t border-border/50 flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] text-muted-foreground block font-medium">Estado</span>
+                  <span className="text-[10px] text-muted-foreground block font-medium">
+                    Estado
+                  </span>
                   <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     En Desarrollo
                   </span>
@@ -295,24 +294,32 @@ export function MarketplaceSection({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <span className="text-muted-foreground block text-[11px]">Empresa / Negocio</span>
-                  <span className="font-semibold text-foreground">{selectedProject.empresaNombre}</span>
+                  <span className="font-semibold text-foreground">
+                    {selectedProject.empresaNombre}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">Contacto Responsable</span>
+                  <span className="text-muted-foreground block text-[11px]">
+                    Contacto Responsable
+                  </span>
                   <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
                     <User className="h-3 w-3 text-muted-foreground" />
                     {selectedProject.responsableNombre}
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">Correo Electrónico</span>
+                  <span className="text-muted-foreground block text-[11px]">
+                    Correo Electrónico
+                  </span>
                   <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
                     <Mail className="h-3 w-3 text-muted-foreground" />
                     {selectedProject.correo}
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">Teléfono / WhatsApp</span>
+                  <span className="text-muted-foreground block text-[11px]">
+                    Teléfono / WhatsApp
+                  </span>
                   <span className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
                     <Phone className="h-3 w-3 text-muted-foreground" />
                     {selectedProject.telefono}
@@ -352,7 +359,9 @@ export function MarketplaceSection({
                   <span>Solución & Objetivos Recomendados</span>
                 </div>
                 <div className="pl-6 space-y-1">
-                  <h4 className="font-bold text-foreground">{selectedProject.solucionRecomendadaTitulo}</h4>
+                  <h4 className="font-bold text-foreground">
+                    {selectedProject.solucionRecomendadaTitulo}
+                  </h4>
                   <p className="text-foreground/90 leading-relaxed">
                     {selectedProject.solucionRecomendadaDesc}
                   </p>

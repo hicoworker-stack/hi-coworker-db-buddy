@@ -131,7 +131,8 @@ export function ExpertPanel({
               Hola, {candidateName}
             </h1>
             <p className="text-xs text-muted-foreground max-w-xl">
-              Gestiona tus proyectos asignados, consulta a tu Asistente Experto IA y revisa tu stack técnico.
+              Gestiona tus proyectos asignados, consulta a tu Asistente Experto IA y revisa tu stack
+              técnico.
             </p>
           </div>
 
@@ -204,10 +205,7 @@ export function ExpertPanel({
           builderStatus={builderStatus}
         />
       ) : activeTab === "asistente" ? (
-        <ExpertAIAssistant
-          userEmail={userEmail}
-          assignedProjects={assignedProjects}
-        />
+        <ExpertAIAssistant userEmail={userEmail} assignedProjects={assignedProjects} />
       ) : (
         <div className="space-y-6">
           {scoreGeneral !== null ? (
@@ -217,7 +215,9 @@ export function ExpertPanel({
                   <Award className="h-4 w-4 text-amber-500" />
                   <span>Puntuación Técnica de IA</span>
                 </h2>
-                <span className="text-sm font-extrabold text-emerald-500">{scoreGeneral} / 100 pts</span>
+                <span className="text-sm font-extrabold text-emerald-500">
+                  {scoreGeneral} / 100 pts
+                </span>
               </div>
               <div className="h-2 w-full rounded-full bg-muted/60 overflow-hidden">
                 <div
@@ -233,9 +233,12 @@ export function ExpertPanel({
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-foreground">Evaluación Técnica en Proceso</h3>
+                  <h3 className="text-xs font-bold text-foreground">
+                    Evaluación Técnica en Proceso
+                  </h3>
                   <p className="text-[11px] text-muted-foreground">
-                    Tu postulación fue recibida correctamente. Recibirás tu puntuación e informe tras la auditoría.
+                    Tu postulación fue recibida correctamente. Recibirás tu puntuación e informe
+                    tras la auditoría.
                   </p>
                 </div>
               </div>
@@ -303,8 +306,12 @@ export function ExpertPanel({
                           {res.tag}
                         </span>
                       </div>
-                      <h3 className="font-bold text-xs text-foreground leading-snug">{res.title}</h3>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">{res.desc}</p>
+                      <h3 className="font-bold text-xs text-foreground leading-snug">
+                        {res.title}
+                      </h3>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {res.desc}
+                      </p>
                     </div>
                   </div>
                 );

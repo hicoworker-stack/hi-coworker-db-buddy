@@ -18,6 +18,7 @@ import { HeroShowcase } from "@/components/HeroShowcase";
 import { LiveCounter } from "@/components/LiveCounter";
 import { TypewriterHeading } from "@/components/TypewriterHeading";
 import { SingleSessionTypewriter } from "@/components/SingleSessionTypewriter";
+import { NetworkSphereCanvas } from "@/components/NetworkSphereCanvas";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
@@ -66,6 +67,7 @@ function Landing() {
         <Builders session={session} loading={loading} />
         <WhyWeExist />
         <ClosingMessage />
+        <NetworkSphereSection />
       </main>
       <Footer />
     </div>
@@ -185,8 +187,8 @@ function Hero({ session, loading }: AuthProps) {
             {/* Subtitle - Fully visible, responsive auto height/width, single-session typewriter animation */}
             <div className="w-full max-w-[520px] mb-6 sm:mb-8 min-h-[4.5rem] flex items-start">
               <SingleSessionTypewriter
-                text="Cuéntanos tu problema. Nuestra IA la entiende y conecta tu desafío con jóvenes innovadores que crean soluciones tecnológicas reales."
-                storageKey="hero_subtitle_typewriter_seen"
+                text="No necesitas saber de tecnología. Solo cuéntanos tu problema y te mostraremos una posible solución creada junto a jóvenes innovadores."
+                storageKey="hero_subtitle_typewriter_v2"
                 typingSpeed={20}
                 className="text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed h-auto w-full max-w-full overflow-visible"
               />
@@ -280,35 +282,44 @@ function HowItWorks({ session }: { session?: Session | null }) {
           {/* Progress Connecting Line (Desktop) */}
           <div
             aria-hidden
-            className="hidden md:block absolute top-[36px] left-[15%] right-[15%] h-[1px] bg-border/2 z-0"
+            className="hidden md:block absolute top-[36px] left-[15%] right-[15%] h-[1px] bg-border/40 z-0"
           >
-            <div className="h-full w-full bg-border opacity-[0.02] transition-all duration-500" />
+            <div className="h-full w-full bg-gradient-to-r from-transparent via-primary/30 to-transparent transition-all duration-500" />
           </div>
 
           <ol className="relative z-10 grid gap-6 md:grid-cols-3 md:gap-6 lg:gap-8">
             {steps.map((s, i) => (
               <li
                 key={s.title}
-                className="group relative flex flex-col items-center text-center rounded-2xl border border-border/50 bg-transparent p-6 sm:p-7 backdrop-blur-none transition-all duration-300 hover:border-border/80"
+                className="group relative flex flex-col items-center text-center rounded-2xl border border-border/70 bg-card/40 p-6 sm:p-7 backdrop-blur-xs transition-all duration-300 hover:scale-[1.02] hover:border-foreground/35 hover:bg-card/85 hover:shadow-xl hover:shadow-primary/10 select-none"
               >
+                {/* Top inner glow highlight on hover */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px rounded-t-2xl bg-gradient-to-r from-transparent via-foreground/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                />
+
                 {/* Step Icon Badge */}
                 <div className="relative flex items-center justify-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-background text-foreground shadow-xs">
-                    <s.icon className="h-7 w-7 text-foreground" aria-hidden />
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-background text-foreground shadow-xs transition-all duration-300 group-hover:border-primary/50 group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105">
+                    <s.icon
+                      className="h-7 w-7 transition-transform duration-300 group-hover:scale-110"
+                      aria-hidden
+                    />
                   </div>
                   {/* Step Number Badge */}
-                  <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-border/80 bg-background text-[11px] font-bold text-muted-foreground shadow-xs">
+                  <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-border/80 bg-background text-[11px] font-bold text-muted-foreground shadow-xs transition-colors duration-300 group-hover:border-primary/50 group-hover:bg-primary group-hover:text-primary-foreground">
                     {i + 1}
                   </span>
                 </div>
 
-                {/* Title (max 4 words) */}
-                <h3 className="mt-5 text-base sm:text-lg font-bold tracking-tight text-foreground">
+                {/* Title */}
+                <h3 className="mt-5 text-base sm:text-lg font-bold tracking-tight text-foreground transition-colors duration-300">
                   {s.title}
                 </h3>
 
-                {/* Description (max 2 lines) */}
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground max-w-xs">
+                {/* Description */}
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground max-w-xs transition-colors duration-300 group-hover:text-muted-foreground/90">
                   {s.desc}
                 </p>
               </li>
@@ -746,62 +757,63 @@ function WhyWeExist() {
   return (
     <section
       id="nosotros"
-      className="relative border-b border-border/60 bg-transparent py-16 sm:py-20 overflow-hidden"
+      className="relative border-b border-border/60 bg-transparent py-12 sm:py-16 md:py-20 overflow-hidden w-full max-w-full"
     >
       {/* Subtle glow accent */}
       <div
         aria-hidden
-        className="pointer-events-none absolute right-[-10%] top-1/2 h-[350px] w-[500px] -translate-y-1/2 rounded-full blur-3xl opacity-15"
+        className="pointer-events-none absolute right-[-20%] sm:right-[-10%] top-1/2 h-[250px] sm:h-[350px] w-[300px] sm:w-[500px] -translate-y-1/2 rounded-full blur-3xl opacity-15 max-w-full"
         style={{
           background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.3), transparent)",
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-6">
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 w-full">
         {/* Top Grid: Origin (Left) & Achievements/Logos (Right) */}
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-8">
+        <div className="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:items-start lg:gap-8 w-full">
           {/* Left Block: Origin & Purpose */}
-          <div className="flex flex-col items-start lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-transparent px-3.5 py-1 text-xs font-medium text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden />
-              <span>Nuestra Historia y Propósito</span>
+          <div className="flex flex-col items-start lg:col-span-6 w-full min-w-0">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-border/70 bg-card/40 px-3 sm:px-3.5 py-1 text-xs font-medium text-muted-foreground backdrop-blur-xs">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">Nuestra Historia y Propósito</span>
             </div>
 
-            <h2 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h2 className="mt-3.5 sm:mt-4 text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-foreground text-balance break-words w-full">
               ¿Por qué existe Hi COWORKER?
             </h2>
 
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-muted-foreground">
-              Hi COWORKER nació en la región Junín con una idea sencilla: que cualquier emprendedor,
-              negocio o MYPE pueda acceder a soluciones tecnológicas sin importar su tamaño.
+            <p className="mt-3 sm:mt-4 text-xs sm:text-sm md:text-base leading-relaxed text-muted-foreground w-full">
+              Hi COWORKER nació en la región Junín con una idea sencilla: que, con la ayuda de
+              jóvenes innovadores, cualquier emprendedor, negocio o MYPE pueda acceder a soluciones
+              tecnológicas sin importar su tamaño.
             </p>
 
-            <div className="mt-5 rounded-xl border border-primary/20 bg-transparent p-4 text-sm font-medium text-foreground">
-              <p className="italic text-foreground/90">
+            <div className="mt-4 sm:mt-5 rounded-xl border border-primary/20 bg-primary/5 p-3.5 sm:p-4 text-xs sm:text-sm font-medium text-foreground w-full">
+              <p className="italic text-foreground/90 leading-relaxed">
                 &ldquo;Ponemos la IA de los grandes al servicio de cualquier negocio&rdquo;
               </p>
             </div>
           </div>
 
           {/* Right Block: 4 Cards + Logos */}
-          <div className="flex flex-col lg:col-span-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex flex-col lg:col-span-6 w-full min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 w-full">
               {achievements.map((item) => (
                 <div
                   key={item.title}
-                  className="group flex items-start gap-3 rounded-xl border border-border/60 bg-transparent p-3.5 transition-all duration-300 hover:border-border hover:bg-transparent hover:shadow-sm"
+                  className="group flex items-start gap-3 rounded-xl border border-border/60 bg-card/30 p-3 sm:p-3.5 transition-all duration-300 hover:border-border hover:bg-card/60 hover:shadow-xs min-w-0 w-full"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-transparent text-foreground/80 group-hover:border-primary/40 group-hover:text-foreground transition-colors">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background text-foreground/80 group-hover:border-primary/40 group-hover:text-foreground transition-colors mt-0.5">
                     <item.icon className="h-4 w-4" aria-hidden />
                   </div>
-                  <p className="text-xs font-semibold leading-snug text-foreground/90 group-hover:text-foreground">
+                  <p className="text-xs font-semibold leading-snug text-foreground/90 group-hover:text-foreground min-w-0 break-words flex-1">
                     {item.title}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 sm:mt-5 w-full min-w-0 overflow-hidden">
               <InstitutionalLogosSection />
             </div>
           </div>
@@ -1037,6 +1049,16 @@ function Builders({ session, loading }: AuthProps) {
             />
           </Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function NetworkSphereSection() {
+  return (
+    <section className="relative w-full py-10 sm:py-16 md:py-20 border-b border-border/60 bg-transparent flex items-center justify-center overflow-hidden">
+      <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 flex justify-center items-center">
+        <NetworkSphereCanvas />
       </div>
     </section>
   );

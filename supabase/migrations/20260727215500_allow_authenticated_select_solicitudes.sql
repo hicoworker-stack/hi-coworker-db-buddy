@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- FIX: Allow SELECT on solicitudes_personalizadas and problemas for all authenticated users
 -- Guarantees that admin dashboard can read ALL project requests regardless of whether
 -- the current user profile has rol='admin' or rol='empresa'.

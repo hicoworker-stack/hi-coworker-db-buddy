@@ -359,7 +359,11 @@ function ResultadosDiagnostico() {
           });
 
           // Fallback to "completado" if "publicado" is not accepted by DB enum
-          if (insProbErr && insProbErr.code === "22P02" && insProbErr.message?.includes("estado_diagnostico")) {
+          if (
+            insProbErr &&
+            insProbErr.code === "22P02" &&
+            insProbErr.message?.includes("estado_diagnostico")
+          ) {
             const { error: retryErr } = await supabase.from("problemas").insert({
               id: validProblemId,
               empresa_id: activeEmpresaId,
@@ -387,9 +391,7 @@ function ResultadosDiagnostico() {
               validProblemId = null;
             } else {
               console.error("[Publish] Could not insert problema row:", insProbErr);
-              setSubmitErrorMsg(
-                `Error al guardar el diagnóstico: ${insProbErr.message}`,
-              );
+              setSubmitErrorMsg(`Error al guardar el diagnóstico: ${insProbErr.message}`);
               return;
             }
           }
@@ -446,16 +448,12 @@ function ResultadosDiagnostico() {
             });
           if (fallbackSolErr && fallbackSolErr.code !== "23505") {
             console.error("[Publish] Fallback solicitud insert failed:", fallbackSolErr);
-            setSubmitErrorMsg(
-              `No se pudo guardar la solicitud: ${fallbackSolErr.message}`,
-            );
+            setSubmitErrorMsg(`No se pudo guardar la solicitud: ${fallbackSolErr.message}`);
             return;
           }
         } else {
           console.error("[Publish] Could not create solicitud:", solErr);
-          setSubmitErrorMsg(
-            `No se pudo publicar la solicitud: ${solErr.message}`,
-          );
+          setSubmitErrorMsg(`No se pudo publicar la solicitud: ${solErr.message}`);
           return;
         }
       }
@@ -786,7 +784,9 @@ function ResultadosDiagnostico() {
                   Solicitud Revisada por el Equipo
                 </h3>
                 <p className="text-xs sm:text-sm leading-relaxed text-emerald-800 dark:text-emerald-200 font-medium">
-                  ✅ Hemos revisado tu solicitud. Tu solución ya está en proceso de planificación y uno de nuestros asesores se comunicará contigo lo antes posible para iniciar la construcción de la solución.
+                  ✅ Hemos revisado tu solicitud. Tu solución ya está en proceso de planificación y
+                  uno de nuestros asesores se comunicará contigo lo antes posible para iniciar la
+                  construcción de la solución.
                 </p>
               </div>
             </div>
@@ -801,12 +801,16 @@ function ResultadosDiagnostico() {
                   {
                     key: "enviada",
                     label: "Solicitud enviada",
-                    active: (solicitudEstado as string) === "recibido" || (solicitudEstado as string) === "publicado",
+                    active:
+                      (solicitudEstado as string) === "recibido" ||
+                      (solicitudEstado as string) === "publicado",
                   },
                   {
                     key: "revisada",
                     label: "Revisada",
-                    active: (solicitudEstado as string) === "en_revision" || (solicitudEstado as string) === "en_evaluacion",
+                    active:
+                      (solicitudEstado as string) === "en_revision" ||
+                      (solicitudEstado as string) === "en_evaluacion",
                   },
                   {
                     key: "planificacion",

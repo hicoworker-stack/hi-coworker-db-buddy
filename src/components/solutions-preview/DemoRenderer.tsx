@@ -46,11 +46,11 @@ interface DemoRendererProps {
 
 /* ── Design constants ───────────────────────────────────────────── */
 const C = {
-  indigo:  "#4f46e5",
-  violet:  "#7c3aed",
+  indigo: "#4f46e5",
+  violet: "#7c3aed",
   emerald: "#10b981",
-  rose:    "#f43f5e",
-  amber:   "#f59e0b",
+  rose: "#f43f5e",
+  amber: "#f59e0b",
 } as const;
 
 const ACCENT = [C.emerald, C.indigo, C.violet, C.amber] as const;
@@ -81,21 +81,26 @@ function Spark({ idx, color }: { idx: number; color: string }) {
 }
 
 function RingGauge({ pct, color }: { pct: number; color: string }) {
-  const r    = 20;
+  const r = 20;
   const circ = 2 * Math.PI * r;
   const dash = (pct / 100) * circ;
   return (
     <svg width="52" height="52" viewBox="0 0 52 52">
       <circle cx="26" cy="26" r={r} fill="none" stroke="rgba(128,128,128,0.18)" strokeWidth="5" />
       <circle
-        cx="26" cy="26" r={r} fill="none"
-        stroke={color} strokeWidth="5"
+        cx="26"
+        cy="26"
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth="5"
         strokeDasharray={`${dash} ${circ - dash}`}
         strokeLinecap="round"
         transform="rotate(-90 26 26)"
       />
       <text
-        x="26" y="26"
+        x="26"
+        y="26"
         textAnchor="middle"
         dominantBaseline="middle"
         fill={color}
@@ -110,11 +115,11 @@ function RingGauge({ pct, color }: { pct: number; color: string }) {
 
 /* ── DemoRenderer ───────────────────────────────────────────────── */
 export function DemoRenderer({ input, onClose }: DemoRendererProps) {
-  const [view,    setView]    = useState<ViewId>("inicio");
-  const [dark,    setDark]    = useState(false);
-  const [toast,   setToast]   = useState<string | null>(null);
-  const [ready,   setReady]   = useState(false);
-  const [hovNav,  setHovNav]  = useState<string | null>(null);
+  const [view, setView] = useState<ViewId>("inicio");
+  const [dark, setDark] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [hovNav, setHovNav] = useState<string | null>(null);
 
   /* Skeleton delay */
   useEffect(() => {
@@ -131,26 +136,26 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
   /* ── Self-contained theme (independent of app dark/light) ── */
   const T = dark
     ? {
-        bg:      "#080910",
-        card:    "#10111a",
-        border:  "rgba(255,255,255,0.07)",
-        text:    "#eef0f8",
-        muted:   "#8891a8",
-        subtle:  "#444d60",
+        bg: "#080910",
+        card: "#10111a",
+        border: "rgba(255,255,255,0.07)",
+        text: "#eef0f8",
+        muted: "#8891a8",
+        subtle: "#444d60",
         sidebar: "#0b0c14",
-        header:  "#08090f",
+        header: "#08090f",
         inputBg: "rgba(255,255,255,0.05)",
         trackBg: "rgba(255,255,255,0.08)",
       }
     : {
-        bg:      "#f3f5fb",
-        card:    "#ffffff",
-        border:  "rgba(15,23,42,0.09)",
-        text:    "#0f172a",
-        muted:   "#64748b",
-        subtle:  "#c1cad8",
+        bg: "#f3f5fb",
+        card: "#ffffff",
+        border: "rgba(15,23,42,0.09)",
+        text: "#0f172a",
+        muted: "#64748b",
+        subtle: "#c1cad8",
         sidebar: "#eaecf5",
-        header:  "#ffffff",
+        header: "#ffffff",
         inputBg: "rgba(15,23,42,0.045)",
         trackBg: "rgba(15,23,42,0.07)",
       };
@@ -160,59 +165,57 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
     solutionTitle,
     solutionDescription,
     problemSummary,
-    rootCauses        = [],
-    expectedBenefits  = [],
+    rootCauses = [],
+    expectedBenefits = [],
     implementationPlan,
-    recommendedTools  = [],
+    recommendedTools = [],
     estimatedROI,
     timeToImplement,
     businessSector,
   } = input;
 
-  const phases   = implementationPlan?.phases ?? [];
+  const phases = implementationPlan?.phases ?? [];
   const problems = rootCauses.slice(0, 3);
   const benefits = expectedBenefits.slice(0, 4);
-  const tools    = recommendedTools.slice(0, 4);
+  const tools = recommendedTools.slice(0, 4);
 
   /* ROI % for gauge (parse first number from metric strings) */
   const roiPct = (() => {
     const src = estimatedROI ?? benefits[0]?.metric ?? "";
-    const m   = src.match(/\d+/);
+    const m = src.match(/\d+/);
     return m ? Math.min(95, Math.max(40, parseInt(m[0]))) : 74;
   })();
 
   /* KPIs derived from benefits */
   const kpis = [
-    ...benefits.slice(0, 3).map(b => ({
+    ...benefits.slice(0, 3).map((b) => ({
       label: b.title,
       value: b.metric ?? "↑ Alto",
-      sub:   b.timeframe,
+      sub: b.timeframe,
     })),
     {
       label: "Plazo de entrega",
       value: timeToImplement ?? "2–4 sem.",
-      sub:   "desde el inicio",
+      sub: "desde el inicio",
     },
   ].slice(0, 4);
 
   /* Sidebar nav */
   const nav: { id: ViewId; label: string; Icon: React.ElementType }[] = [
-    { id: "inicio",           label: "Inicio",           Icon: LayoutDashboard },
+    { id: "inicio", label: "Inicio", Icon: LayoutDashboard },
     ...phases.slice(0, 3).map((p, i) => ({
       id: `modulo-${i}` as ViewId,
       label: p.title.length > 16 ? p.title.slice(0, 16) + "…" : p.title,
       Icon: MOD_ICONS[i],
     })),
-    { id: "automatizaciones", label: "Automatizaciones", Icon: Zap        },
-    { id: "resultados",       label: "Resultados",       Icon: TrendingUp },
-    { id: "configuracion",    label: "Configuración",    Icon: Settings   },
+    { id: "automatizaciones", label: "Automatizaciones", Icon: Zap },
+    { id: "resultados", label: "Resultados", Icon: TrendingUp },
+    { id: "configuracion", label: "Configuración", Icon: Settings },
   ];
 
   /* Fade-in view wrapper */
   const V = ({ children }: { children: React.ReactNode }) => (
-    <div className="flex flex-col h-full animate-in fade-in-0 duration-200">
-      {children}
-    </div>
+    <div className="flex flex-col h-full animate-in fade-in-0 duration-200">{children}</div>
   );
 
   /* ────────────────────────── RENDER ─────────────────────────── */
@@ -221,7 +224,6 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
       className="relative flex flex-col h-full overflow-hidden"
       style={{ background: T.bg, color: T.text }}
     >
-
       {/* ── Toast ──────────────────────────────────────────────── */}
       {toast && (
         <div
@@ -259,9 +261,9 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
           <span
             className="text-[9px] font-bold px-1.5 py-0.5 rounded-full border"
             style={{
-              color:       C.emerald,
+              color: C.emerald,
               borderColor: `${C.emerald}40`,
-              background:  `${C.emerald}14`,
+              background: `${C.emerald}14`,
             }}
           >
             DEMO
@@ -294,7 +296,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
 
         {/* Theme toggle */}
         <button
-          onClick={() => setDark(d => !d)}
+          onClick={() => setDark((d) => !d)}
           className="h-7 w-7 flex items-center justify-center rounded-lg border transition-all hover:opacity-70"
           style={{ color: T.muted, borderColor: T.border, background: T.inputBg }}
           title={dark ? "Modo claro" : "Modo oscuro"}
@@ -323,7 +325,6 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
 
       {/* ── Body: sidebar + main ───────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden">
-
         {/* Sidebar */}
         <nav
           className="w-44 shrink-0 flex flex-col overflow-y-auto"
@@ -331,7 +332,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
         >
           <div className="px-2 py-3 flex flex-col gap-0.5 flex-1">
             {nav.map(({ id, label, Icon }) => {
-              const active  = view === id;
+              const active = view === id;
               const hovered = hovNav === id;
               return (
                 <button
@@ -342,9 +343,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                   onMouseLeave={() => setHovNav(null)}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-all text-left w-full"
                   style={{
-                    background: active  ? C.indigo
-                              : hovered ? T.inputBg
-                              : "transparent",
+                    background: active ? C.indigo : hovered ? T.inputBg : "transparent",
                     color: active ? "#ffffff" : T.muted,
                   }}
                 >
@@ -386,7 +385,6 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
 
         {/* ── Main content ─────────────────────────────────────── */}
         <main className="flex-1 overflow-hidden">
-
           {/* ══════════════ INICIO ══════════════ */}
           {view === "inicio" && (
             <V>
@@ -405,9 +403,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                     ? `Plataforma digital · ${businessSector}`
                     : "Tu Plataforma Digital"}
                 </p>
-                <h1 className="text-lg font-extrabold leading-tight text-white">
-                  {solutionTitle}
-                </h1>
+                <h1 className="text-lg font-extrabold leading-tight text-white">{solutionTitle}</h1>
                 <p
                   className="text-xs mt-1 leading-snug max-w-sm line-clamp-2"
                   style={{ color: "rgba(255,255,255,0.70)" }}
@@ -417,7 +413,10 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
 
                 <div className="flex flex-wrap items-center gap-2 mt-3">
                   <button
-                    onClick={() => { setView("automatizaciones"); fire("Explorando cómo funciona..."); }}
+                    onClick={() => {
+                      setView("automatizaciones");
+                      fire("Explorando cómo funciona...");
+                    }}
                     className="flex items-center gap-1.5 rounded-lg text-[10px] font-bold px-3 py-1.5 transition-all active:scale-[0.97]"
                     style={{ background: "#ffffff", color: C.indigo }}
                   >
@@ -425,12 +424,15 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                     Cómo funciona
                   </button>
                   <button
-                    onClick={() => { setView("resultados"); fire("Cargando impacto esperado..."); }}
+                    onClick={() => {
+                      setView("resultados");
+                      fire("Cargando impacto esperado...");
+                    }}
                     className="flex items-center gap-1.5 rounded-lg text-[10px] font-bold px-3 py-1.5 transition-all active:scale-[0.97]"
                     style={{
-                      background:   "rgba(255,255,255,0.14)",
-                      color:        "#ffffff",
-                      border:       "1px solid rgba(255,255,255,0.25)",
+                      background: "rgba(255,255,255,0.14)",
+                      color: "#ffffff",
+                      border: "1px solid rgba(255,255,255,0.25)",
                     }}
                   >
                     <TrendingUp className="h-3 w-3" />
@@ -441,7 +443,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                       className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-white"
                       style={{
                         background: "rgba(255,255,255,0.12)",
-                        border:     "1px solid rgba(255,255,255,0.22)",
+                        border: "1px solid rgba(255,255,255,0.22)",
                       }}
                     >
                       <ArrowUpRight className="h-3 w-3" />
@@ -513,7 +515,9 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                         <button
                           key={c.id}
                           type="button"
-                          onClick={() => fire("La plataforma automatiza este proceso por completo.")}
+                          onClick={() =>
+                            fire("La plataforma automatiza este proceso por completo.")
+                          }
                           className="flex items-start gap-2 rounded-xl p-2.5 text-left transition-all hover:scale-[1.01] hover:shadow-sm"
                           style={{ background: T.card, border: `1px solid ${T.border}` }}
                         >
@@ -570,10 +574,15 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                             {i + 1}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[10px] font-semibold truncate" style={{ color: T.text }}>
+                            <p
+                              className="text-[10px] font-semibold truncate"
+                              style={{ color: T.text }}
+                            >
                               {p.title}
                             </p>
-                            <p className="text-[9px]" style={{ color: T.muted }}>{p.duration}</p>
+                            <p className="text-[9px]" style={{ color: T.muted }}>
+                              {p.duration}
+                            </p>
                           </div>
                           <ChevronRight
                             className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5"
@@ -591,16 +600,22 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                     className="mx-4 mb-4 rounded-xl px-4 py-3"
                     style={{
                       background: `${C.indigo}09`,
-                      border:     `1px solid ${C.indigo}22`,
+                      border: `1px solid ${C.indigo}22`,
                     }}
                   >
                     <div className="flex items-center gap-1.5 mb-1">
                       <Sparkles className="h-3 w-3" style={{ color: C.indigo }} />
-                      <p className="text-[10px] font-bold uppercase tracking-wide" style={{ color: C.indigo }}>
+                      <p
+                        className="text-[10px] font-bold uppercase tracking-wide"
+                        style={{ color: C.indigo }}
+                      >
                         Diagnóstico IA
                       </p>
                     </div>
-                    <p className="text-[10px] leading-relaxed line-clamp-2" style={{ color: T.text }}>
+                    <p
+                      className="text-[10px] leading-relaxed line-clamp-2"
+                      style={{ color: T.text }}
+                    >
                       {problemSummary}
                     </p>
                   </div>
@@ -610,126 +625,146 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
           )}
 
           {/* ══════════════ MÓDULOS ══════════════ */}
-          {phases.slice(0, 3).map((phase, i) =>
-            view === (`modulo-${i}` as ViewId) && (
-              <V key={`mod-${i}`}>
-                {/* Module header */}
-                <div
-                  className="shrink-0 px-5 py-4"
-                  style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
-                      style={{ background: `${C.indigo}18` }}
-                    >
-                      {(() => { const Icon = MOD_ICONS[i]; return <Icon className="h-5 w-5" style={{ color: C.indigo }} />; })()}
+          {phases.slice(0, 3).map(
+            (phase, i) =>
+              view === (`modulo-${i}` as ViewId) && (
+                <V key={`mod-${i}`}>
+                  {/* Module header */}
+                  <div
+                    className="shrink-0 px-5 py-4"
+                    style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
+                        style={{ background: `${C.indigo}18` }}
+                      >
+                        {(() => {
+                          const Icon = MOD_ICONS[i];
+                          return <Icon className="h-5 w-5" style={{ color: C.indigo }} />;
+                        })()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h2 className="text-sm font-bold" style={{ color: T.text }}>
+                            {phase.title}
+                          </h2>
+                          <span
+                            className="text-[9px] font-bold px-2 py-0.5 rounded-full border"
+                            style={{
+                              background: `${C.indigo}14`,
+                              color: C.indigo,
+                              borderColor: `${C.indigo}30`,
+                            }}
+                          >
+                            Fase {phase.phase}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 mt-0.5" style={{ color: T.muted }}>
+                          <Clock className="h-2.5 w-2.5" />
+                          <p className="text-[10px]">{phase.duration}</p>
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-sm font-bold" style={{ color: T.text }}>
-                          {phase.title}
-                        </h2>
-                        <span
-                          className="text-[9px] font-bold px-2 py-0.5 rounded-full border"
-                          style={{
-                            background:   `${C.indigo}14`,
-                            color:        C.indigo,
-                            borderColor:  `${C.indigo}30`,
-                          }}
-                        >
-                          Fase {phase.phase}
+
+                    {/* Progress bar */}
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[9px] font-medium" style={{ color: T.muted }}>
+                          Progreso del proyecto
+                        </span>
+                        <span className="text-[9px] font-bold" style={{ color: C.indigo }}>
+                          {Math.round(((i + 1) / Math.max(phases.length, 1)) * 100)}%
                         </span>
                       </div>
-                      <div className="flex items-center gap-1 mt-0.5" style={{ color: T.muted }}>
-                        <Clock className="h-2.5 w-2.5" />
-                        <p className="text-[10px]">{phase.duration}</p>
+                      <div className="h-1.5 rounded-full" style={{ background: T.trackBg }}>
+                        <div
+                          className="h-full rounded-full transition-all duration-700"
+                          style={{
+                            width: `${Math.round(((i + 1) / Math.max(phases.length, 1)) * 100)}%`,
+                            background: `linear-gradient(to right, ${C.indigo}, ${C.violet})`,
+                          }}
+                        />
                       </div>
                     </div>
+                    <p
+                      className="text-[10px] mt-2.5 leading-snug line-clamp-2"
+                      style={{ color: T.muted }}
+                    >
+                      {phase.description}
+                    </p>
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[9px] font-medium" style={{ color: T.muted }}>
-                        Progreso del proyecto
-                      </span>
-                      <span className="text-[9px] font-bold" style={{ color: C.indigo }}>
-                        {Math.round(((i + 1) / Math.max(phases.length, 1)) * 100)}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full" style={{ background: T.trackBg }}>
-                      <div
-                        className="h-full rounded-full transition-all duration-700"
-                        style={{
-                          width:      `${Math.round(((i + 1) / Math.max(phases.length, 1)) * 100)}%`,
-                          background: `linear-gradient(to right, ${C.indigo}, ${C.violet})`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-[10px] mt-2.5 leading-snug line-clamp-2" style={{ color: T.muted }}>
-                    {phase.description}
-                  </p>
-                </div>
-
-                {/* Feature grid */}
-                <div className="flex-1 overflow-y-auto px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: T.muted }}>
-                    Funcionalidades de esta fase
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(phase.actions.length > 0
-                      ? phase.actions
-                      : ["Configuración inicial", "Integración de datos", "Pruebas y ajustes", "Lanzamiento"]
-                    ).map((action, ai) => (
-                      <button
-                        key={ai}
-                        type="button"
-                        onClick={() => fire(`"${action}" activado correctamente.`)}
-                        className="flex items-start gap-2.5 rounded-xl p-3 text-left transition-all hover:scale-[1.02] hover:shadow-sm"
-                        style={{ background: T.card, border: `1px solid ${T.border}` }}
-                      >
-                        <div
-                          className="h-7 w-7 shrink-0 rounded-lg flex items-center justify-center"
-                          style={{ background: `${C.indigo}16` }}
+                  {/* Feature grid */}
+                  <div className="flex-1 overflow-y-auto px-4 py-3">
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-wider mb-2"
+                      style={{ color: T.muted }}
+                    >
+                      Funcionalidades de esta fase
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(phase.actions.length > 0
+                        ? phase.actions
+                        : [
+                            "Configuración inicial",
+                            "Integración de datos",
+                            "Pruebas y ajustes",
+                            "Lanzamiento",
+                          ]
+                      ).map((action, ai) => (
+                        <button
+                          key={ai}
+                          type="button"
+                          onClick={() => fire(`"${action}" activado correctamente.`)}
+                          className="flex items-start gap-2.5 rounded-xl p-3 text-left transition-all hover:scale-[1.02] hover:shadow-sm"
+                          style={{ background: T.card, border: `1px solid ${T.border}` }}
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" style={{ color: C.indigo }} />
-                        </div>
-                        <p className="text-[10px] font-semibold leading-snug flex-1" style={{ color: T.text }}>
-                          {action}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
+                          <div
+                            className="h-7 w-7 shrink-0 rounded-lg flex items-center justify-center"
+                            style={{ background: `${C.indigo}16` }}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" style={{ color: C.indigo }} />
+                          </div>
+                          <p
+                            className="text-[10px] font-semibold leading-snug flex-1"
+                            style={{ color: T.text }}
+                          >
+                            {action}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
 
-                  {/* Phase navigation */}
-                  <div
-                    className="flex items-center justify-between mt-4 pt-3"
-                    style={{ borderTop: `1px solid ${T.border}` }}
-                  >
-                    {i > 0 ? (
-                      <button
-                        onClick={() => setView(`modulo-${i - 1}` as ViewId)}
-                        className="text-[10px] font-medium transition-opacity hover:opacity-60"
-                        style={{ color: T.muted }}
-                      >
-                        ← Fase anterior
-                      </button>
-                    ) : <span />}
-                    {i < Math.min(2, phases.length - 1) && (
-                      <button
-                        onClick={() => setView(`modulo-${i + 1}` as ViewId)}
-                        className="flex items-center gap-1 text-[10px] font-bold transition-opacity hover:opacity-70"
-                        style={{ color: C.indigo }}
-                      >
-                        Siguiente fase <ArrowRight className="h-3 w-3" />
-                      </button>
-                    )}
+                    {/* Phase navigation */}
+                    <div
+                      className="flex items-center justify-between mt-4 pt-3"
+                      style={{ borderTop: `1px solid ${T.border}` }}
+                    >
+                      {i > 0 ? (
+                        <button
+                          onClick={() => setView(`modulo-${i - 1}` as ViewId)}
+                          className="text-[10px] font-medium transition-opacity hover:opacity-60"
+                          style={{ color: T.muted }}
+                        >
+                          ← Fase anterior
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      {i < Math.min(2, phases.length - 1) && (
+                        <button
+                          onClick={() => setView(`modulo-${i + 1}` as ViewId)}
+                          className="flex items-center gap-1 text-[10px] font-bold transition-opacity hover:opacity-70"
+                          style={{ color: C.indigo }}
+                        >
+                          Siguiente fase <ArrowRight className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </V>
-            )
+                </V>
+              ),
           )}
 
           {/* ══════════════ AUTOMATIZACIONES ══════════════ */}
@@ -787,7 +822,10 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                 </div>
 
                 {/* Automation grid */}
-                <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: T.muted }}>
+                <p
+                  className="text-[10px] font-bold uppercase tracking-wider"
+                  style={{ color: T.muted }}
+                >
                   Automatizaciones implementadas
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -910,7 +948,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                             className="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-lg"
                             style={{
                               background: `${ACCENT[i % 4]}18`,
-                              color:      ACCENT[i % 4],
+                              color: ACCENT[i % 4],
                             }}
                           >
                             {b.metric}
@@ -925,7 +963,7 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                         <div
                           className="h-full rounded-full transition-all duration-700"
                           style={{
-                            width:      `${60 + i * 9}%`,
+                            width: `${60 + i * 9}%`,
                             background: ACCENT[i % 4],
                           }}
                         />
@@ -937,11 +975,14 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                 {/* Tools grid */}
                 {tools.length > 0 && (
                   <div className="mt-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: T.muted }}>
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-wider mb-2"
+                      style={{ color: T.muted }}
+                    >
                       Herramientas integradas
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                      {tools.map(tool => (
+                      {tools.map((tool) => (
                         <button
                           key={tool.name}
                           type="button"
@@ -990,11 +1031,15 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
               <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2">
                 {(
                   [
-                    { label: "Empresa",          value: "Mi Empresa MYPE",            Icon: User    },
-                    { label: "Sector",           value: businessSector ?? "General",  Icon: LayoutDashboard },
-                    { label: "Solución activa",  value: solutionTitle,                Icon: Shield  },
-                    { label: "Estado",           value: "En preparación",             Icon: Activity },
-                    { label: "Plazo estimado",   value: timeToImplement ?? "Por definir", Icon: Clock },
+                    { label: "Empresa", value: "Mi Empresa MYPE", Icon: User },
+                    { label: "Sector", value: businessSector ?? "General", Icon: LayoutDashboard },
+                    { label: "Solución activa", value: solutionTitle, Icon: Shield },
+                    { label: "Estado", value: "En preparación", Icon: Activity },
+                    {
+                      label: "Plazo estimado",
+                      value: timeToImplement ?? "Por definir",
+                      Icon: Clock,
+                    },
                   ] as const
                 ).map(({ label, value, Icon }) => (
                   <button
@@ -1011,8 +1056,12 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
                       <Icon className="h-4 w-4" style={{ color: T.muted }} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[9px]" style={{ color: T.muted }}>{label}</p>
-                      <p className="text-xs font-semibold truncate" style={{ color: T.text }}>{value}</p>
+                      <p className="text-[9px]" style={{ color: T.muted }}>
+                        {label}
+                      </p>
+                      <p className="text-xs font-semibold truncate" style={{ color: T.text }}>
+                        {value}
+                      </p>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 shrink-0" style={{ color: T.subtle }} />
                   </button>
@@ -1039,9 +1088,9 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
       <footer
         className="flex items-center justify-between px-4 h-7 shrink-0 text-[9px]"
         style={{
-          background:   T.sidebar,
-          borderTop:    `1px solid ${T.border}`,
-          color:        T.muted,
+          background: T.sidebar,
+          borderTop: `1px solid ${T.border}`,
+          color: T.muted,
         }}
       >
         <span className="flex items-center gap-1.5">

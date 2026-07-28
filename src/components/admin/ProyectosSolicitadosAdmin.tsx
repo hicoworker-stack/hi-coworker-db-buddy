@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAdminProjectsFn } from "@/lib/server-fns";
 import {
   Building2,
   Calendar,
@@ -19,7 +20,12 @@ import {
   CheckCircle2,
   UserCheck,
   Send,
-  Award,
+  Kanban,
+  List,
+  Check,
+  Activity,
+  ArrowRight,
+  Play,
 } from "lucide-react";
 import {
   fetchRegisteredExperts,
@@ -51,6 +57,7 @@ export function ProyectosSolicitadosAdmin() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterEstado, setFilterEstado] = useState("todos");
+  const [viewMode, setViewMode] = useState<"pipeline" | "lista">("pipeline");
   const [selectedSolicitud, setSelectedSolicitud] = useState<SolicitudProyecto | null>(null);
 
   // Assignment Modal States
@@ -59,35 +66,61 @@ export function ProyectosSolicitadosAdmin() {
   const [selectedExpert, setSelectedExpert] = useState<RegisteredExpert | null>(null);
   const [assigning, setAssigning] = useState(false);
   const [assignFeedback, setAssignFeedback] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchSolicitudes = async () => {
     setLoading(true);
 
     try {
-      const { data: rawSols, error: solErr } = await supabase
-        .from("solicitudes_personalizadas")
-        .select("id, empresa_id, problema_id, descripcion, estado, creado_en, presupuesto_estimado")
-        .order("creado_en", { ascending: false });
+      let rawSols: any[] = [];
+      let rawProbs: any[] = [];
+      let rawProys: any[] = [];
+      let rawProfs: any[] = [];
 
-      if (solErr) {
-        console.error("[ProyectosSolicitadosAdmin] Error fetching solicitudes_personalizadas:", solErr);
+      // 1. Primary data source: Fetch directly via server function bypassing client RLS
+      try {
+        const serverRes = await fetchAdminProjectsFn();
+        if (serverRes && serverRes.success) {
+          rawSols = serverRes.solicitudes || [];
+          rawProbs = serverRes.problemas || [];
+          rawProys = serverRes.proyectos || [];
+          rawProfs = serverRes.perfiles || [];
+        }
+      } catch (srvErr) {
+        console.warn(
+          "[ProyectosSolicitadosAdmin] Server fn warning, trying client fallback:",
+          srvErr,
+        );
       }
 
-      const { data: rawProbs, error: probErr } = await supabase
-        .from("problemas")
-        .select("id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en")
-        .order("creado_en", { ascending: false });
+      // 2. Client fallback if server function returned empty or failed
+      if (rawSols.length === 0 && rawProbs.length === 0) {
+        const { data: solsData } = await supabase
+          .from("solicitudes_personalizadas")
+          .select(
+            "id, empresa_id, problema_id, descripcion, estado, creado_en, presupuesto_estimado",
+          )
+          .order("creado_en", { ascending: false });
+        if (solsData) rawSols = solsData;
 
-      if (probErr) {
-        console.error("[ProyectosSolicitadosAdmin] Error fetching problemas:", probErr);
-      }
+        const { data: probsData } = await supabase
+          .from("problemas")
+          .select(
+            "id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en",
+          )
+          .order("creado_en", { ascending: false });
+        if (probsData) rawProbs = probsData;
 
-      const { data: rawProfs, error: profErr } = await supabase
-        .from("perfiles")
-        .select("id, nombre_empresa, nombre_completo, email, telefono");
+        const { data: proysData } = await supabase
+          .from("proyectos")
+          .select("id, solicitud_id, builder_id, estado, notas_admin, fecha_limite, creado_en")
+          .order("creado_en", { ascending: false });
+        if (proysData) rawProys = proysData;
 
-      if (profErr) {
-        console.error("[ProyectosSolicitadosAdmin] Error fetching perfiles:", profErr);
+        const { data: profsData } = await supabase
+          .from("perfiles")
+          .select("id, nombre_empresa, nombre_completo, telefono, sector");
+        if (profsData) rawProfs = profsData;
       }
 
       interface DBPerfRel {
@@ -110,19 +143,7 @@ export function ProyectosSolicitadosAdmin() {
         creado_en?: string | null;
       }
 
-      const profilesMap: Record<string, DBPerfRel> = {};
-      ((rawProfs as unknown as DBPerfRel[]) || []).forEach((p) => {
-        if (p.id) profilesMap[p.id] = p;
-      });
-
-      const problemsMap: Record<string, DBProbRel> = {};
-      ((rawProbs as unknown as DBProbRel[]) || []).forEach((p) => {
-        if (p.id) problemsMap[p.id] = p;
-      });
-
-      const mapped: SolicitudProyecto[] = [];
-
-      ((rawSols as unknown as Array<{
+      interface DBSolRel {
         id: string;
         empresa_id: string;
         problema_id: string | null;
@@ -130,7 +151,37 @@ export function ProyectosSolicitadosAdmin() {
         estado: string;
         creado_en: string;
         presupuesto_estimado?: number | null;
-      }>) || []).forEach((item) => {
+      }
+
+      interface DBProyRel {
+        id: string;
+        solicitud_id?: string | null;
+        builder_id?: string | null;
+        estado?: string | null;
+        notas_admin?: string | null;
+        fecha_limite?: string | null;
+        creado_en?: string | null;
+      }
+
+      const profilesMap: Record<string, DBPerfRel> = {};
+      (rawProfs as DBPerfRel[]).forEach((p) => {
+        if (p && p.id) profilesMap[p.id] = p;
+      });
+
+      const problemsMap: Record<string, DBProbRel> = {};
+      (rawProbs as DBProbRel[]).forEach((p) => {
+        if (p && p.id) problemsMap[p.id] = p;
+      });
+
+      const proysMap: Record<string, DBProyRel> = {};
+      (rawProys as DBProyRel[]).forEach((pr) => {
+        if (pr && pr.id) proysMap[pr.id] = pr;
+      });
+
+      const mapped: SolicitudProyecto[] = [];
+
+      // Process solicitudes_personalizadas
+      (rawSols as DBSolRel[]).forEach((item) => {
         const prob = item.problema_id ? problemsMap[item.problema_id] : null;
         const perf = item.empresa_id ? profilesMap[item.empresa_id] : null;
 
@@ -149,7 +200,9 @@ export function ProyectosSolicitadosAdmin() {
         const empresa = perf?.nombre_empresa || perf?.nombre_completo || "Empresa MYPE";
         const responsable = perf?.nombre_completo || "Responsable de Empresa";
         const telefono = perf?.telefono || "No especificado";
-        const correo = perf?.email || "No especificado";
+        const correo = perf?.nombre_completo?.includes("@")
+          ? perf.nombre_completo
+          : "Contacto MYPE";
 
         const titulo = prob?.titulo || item.descripcion || "Solicitud de Diagnóstico Personalizado";
 
@@ -183,8 +236,9 @@ export function ProyectosSolicitadosAdmin() {
         });
       });
 
+      // Process standalone problemas (diagnostics created by MYPEs)
       const existingProblemIds = new Set(mapped.map((m) => m.problemaId).filter(Boolean));
-      ((rawProbs as unknown as DBProbRel[]) || []).forEach((prob) => {
+      (rawProbs as DBProbRel[]).forEach((prob) => {
         if (prob.id && !existingProblemIds.has(prob.id)) {
           const perf = prob.empresa_id ? profilesMap[prob.empresa_id] : null;
 
@@ -203,7 +257,9 @@ export function ProyectosSolicitadosAdmin() {
           const empresa = perf?.nombre_empresa || perf?.nombre_completo || "Empresa MYPE";
           const responsable = perf?.nombre_completo || "Responsable de Empresa";
           const telefono = perf?.telefono || "No especificado";
-          const correo = perf?.email || "No especificado";
+          const correo = perf?.nombre_completo?.includes("@")
+            ? perf.nombre_completo
+            : "Contacto MYPE";
 
           const titulo = prob.titulo || "Solicitud de Diagnóstico Personalizado";
           type RecSolType = { title?: string; description?: string };
@@ -219,14 +275,19 @@ export function ProyectosSolicitadosAdmin() {
             telefono,
             tituloProyecto: titulo,
             fechaSolicitud: prob.creado_en || new Date().toISOString(),
-            estado: prob.estado === "publicado" ? "recibido" : prob.estado || "recibido",
-            descripcionSolicitud: prob.descripcion_original || "Diagnóstico publicado para cotización.",
+            estado:
+              prob.estado === "publicado" || prob.estado === "completado"
+                ? "recibido"
+                : prob.estado || "recibido",
+            descripcionSolicitud:
+              prob.descripcion_original || "Diagnóstico publicado para cotización.",
             diagnosticoIA:
               prob.resumen_ia ||
               (parsedRoadmap?.summary as string) ||
               "Diagnóstico generado por la IA de HiCoworker.",
             problemaPrincipal: prob.descripcion_original || "Problema no especificado.",
-            solucionRecomendadaTitulo: recSol?.title || prob.categoria || "Solución a Medida con IA",
+            solucionRecomendadaTitulo:
+              recSol?.title || prob.categoria || "Solución a Medida con IA",
             solucionRecomendadaDesc:
               recSol?.description || "Propuesta técnica de implementación generada tras análisis.",
           });
@@ -321,18 +382,132 @@ export function ProyectosSolicitadosAdmin() {
     }
   };
 
+  // Explicit Status Change Action
+  const handleUpdateProjectStatus = async (
+    sol: SolicitudProyecto,
+    nuevoEstado: "recibido" | "asignado" | "en_desarrollo" | "entregado",
+  ) => {
+    setUpdatingId(sol.id);
+    try {
+      const cleanSolId = sol.id.startsWith("prob-") ? null : sol.id;
+
+      if (cleanSolId) {
+        const { error: solErr } = await supabase
+          .from("solicitudes_personalizadas")
+          .update({ estado: nuevoEstado })
+          .eq("id", cleanSolId);
+        if (solErr) console.error("[ProyectosSolicitadosAdmin] Error updating solicitud:", solErr);
+      }
+
+      if (sol.problemaId) {
+        const probEstado = nuevoEstado === "entregado" ? "completado" : "diagnostico_completado";
+        const { error: probErr } = await supabase
+          .from("problemas")
+          .update({ estado: probEstado })
+          .eq("id", sol.problemaId);
+        if (probErr) console.error("[ProyectosSolicitadosAdmin] Error updating problema:", probErr);
+      }
+
+      const updated: SolicitudProyecto = { ...sol, estado: nuevoEstado };
+      if (selectedSolicitud && selectedSolicitud.id === sol.id) {
+        setSelectedSolicitud(updated);
+      }
+      setSolicitudes((prev) => prev.map((s) => (s.id === sol.id ? updated : s)));
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("solicitud_updated", {
+            detail: { id: sol.id, problemaId: sol.problemaId, estado: nuevoEstado },
+          }),
+        );
+        window.dispatchEvent(
+          new CustomEvent("supabase_table_changed", {
+            detail: { table: "solicitudes_personalizadas" },
+          }),
+        );
+      }
+    } catch (err) {
+      console.error("[ProyectosSolicitadosAdmin] Error updating project status:", err);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const getPipelineColumnKey = (
+    estado: string,
+  ): "recibido" | "asignado" | "en_desarrollo" | "entregado" => {
+    const e = (estado || "").toLowerCase();
+    if (e === "asignado" || e === "seleccionado") return "asignado";
+    if (
+      e === "en_desarrollo" ||
+      e === "en_proceso" ||
+      e === "en_evaluacion" ||
+      e === "en_revision" ||
+      e === "en_progreso"
+    )
+      return "en_desarrollo";
+    if (e === "entregado" || e === "finalizado") return "entregado";
+    return "recibido";
+  };
+
   const filteredSolicitudes = solicitudes.filter((sol) => {
     const matchesSearch =
       sol.empresaNombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
       sol.tituloProyecto.toLowerCase().includes(searchTerm.toLowerCase()) ||
       sol.responsableNombre.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesEstado = filterEstado === "todos" || sol.estado === filterEstado;
+    const matchesEstado =
+      filterEstado === "todos" ||
+      sol.estado === filterEstado ||
+      getPipelineColumnKey(sol.estado) === filterEstado;
+
     return matchesSearch && matchesEstado;
   });
 
+  const PIPELINE_COLUMNS: Array<{
+    key: "recibido" | "asignado" | "en_desarrollo" | "entregado";
+    label: string;
+    description: string;
+    badgeBg: string;
+    badgeText: string;
+    borderColor: string;
+  }> = [
+    {
+      key: "recibido",
+      label: "Recibido",
+      description: "Diagnósticos e ingresos recientes",
+      badgeBg: "bg-amber-500/10",
+      badgeText: "text-amber-600 dark:text-amber-400",
+      borderColor: "border-amber-500/30",
+    },
+    {
+      key: "asignado",
+      label: "Asignado",
+      description: "Experto o Builder asignado",
+      badgeBg: "bg-blue-500/10",
+      badgeText: "text-blue-600 dark:text-blue-400",
+      borderColor: "border-blue-500/30",
+    },
+    {
+      key: "en_desarrollo",
+      label: "En Desarrollo",
+      description: "Fase de construcción activa",
+      badgeBg: "bg-indigo-500/10",
+      badgeText: "text-indigo-600 dark:text-indigo-400",
+      borderColor: "border-indigo-500/30",
+    },
+    {
+      key: "entregado",
+      label: "Entregado",
+      description: "Proyecto finalizado y entregado",
+      badgeBg: "bg-emerald-500/10",
+      badgeText: "text-emerald-600 dark:text-emerald-400",
+      borderColor: "border-emerald-500/30",
+    },
+  ];
+
   const getStatusBadge = (estado: string) => {
-    switch (estado) {
+    switch (getPipelineColumnKey(estado)) {
       case "recibido":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
@@ -340,28 +515,25 @@ export function ProyectosSolicitadosAdmin() {
             Recibido
           </span>
         );
-      case "en_evaluacion":
-      case "en_revision":
+      case "asignado":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-            <RefreshCw className="h-3 w-3 animate-spin" />
-            En Evaluación
-          </span>
-        );
-      case "asignado":
-      case "aprobado":
-      case "seleccionado":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
             <UserCheck className="h-3 w-3" />
             Asignado
           </span>
         );
-      case "rechazado":
-      case "desestimado":
+      case "en_desarrollo":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
-            Desestimado
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <RefreshCw className="h-3 w-3 animate-spin" />
+            En Desarrollo
+          </span>
+        );
+      case "entregado":
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <CheckCircle2 className="h-3 w-3" />
+            Entregado
           </span>
         );
       default:
@@ -375,7 +547,7 @@ export function ProyectosSolicitadosAdmin() {
 
   const formatDate = (dateStr: string) => {
     try {
-      return new Date(dateStr).toLocaleDateString("es-ES", {
+      return new Date(dateStr).toLocaleDateString("es-PE", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -384,52 +556,6 @@ export function ProyectosSolicitadosAdmin() {
       });
     } catch {
       return dateStr;
-    }
-  };
-
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-
-  const handleMarkAsReviewed = async (sol: SolicitudProyecto) => {
-    setUpdatingId(sol.id);
-    try {
-      const cleanSolId = sol.id.startsWith("prob-") ? null : sol.id;
-
-      if (cleanSolId) {
-        const { error: solErr } = await supabase
-          .from("solicitudes_personalizadas")
-          .update({ estado: "en_revision" })
-          .eq("id", cleanSolId);
-        if (solErr) console.error("[ProyectosSolicitadosAdmin] Error updating solicitud:", solErr);
-      }
-
-      if (sol.problemaId) {
-        const { error: probErr } = await supabase
-          .from("problemas")
-          .update({ estado: "completado" })
-          .eq("id", sol.problemaId);
-        if (probErr) console.error("[ProyectosSolicitadosAdmin] Error updating problema:", probErr);
-      }
-
-      const updated: SolicitudProyecto = { ...sol, estado: "en_revision" };
-      setSelectedSolicitud(updated);
-      setSolicitudes((prev) => prev.map((s) => (s.id === sol.id ? updated : s)));
-
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("solicitud_updated", {
-            detail: { id: sol.id, problemaId: sol.problemaId, estado: "en_revision" },
-          }),
-        );
-        window.dispatchEvent(
-          new CustomEvent("supabase_table_changed", {
-            detail: { table: "solicitudes_personalizadas" },
-          }),
-        );
-      }
-    } catch (err) {
-      console.error("[ProyectosSolicitadosAdmin] Error marking request as reviewed:", err);
-    } finally {
-      setUpdatingId(null);
     }
   };
 
@@ -442,20 +568,48 @@ export function ProyectosSolicitadosAdmin() {
             <FileText className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold tracking-tight">Proyectos Solicitados</h2>
+            <h2 className="text-base font-bold tracking-tight">Pipeline de Proyectos</h2>
             <p className="text-xs text-muted-foreground">
-              Solicitudes registradas por empresas MYPE y diagnósticos de Inteligencia Artificial.
+              Flujo operativo de solicitudes de empresas MYPE y proyectos asignados.
             </p>
           </div>
         </div>
 
-        <button
-          onClick={fetchSolicitudes}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-4 text-xs font-medium hover:bg-muted cursor-pointer shrink-0 transition-colors"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-primary" : ""}`} />
-          <span>Actualizar Solicitudes</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {/* View Mode Switcher */}
+          <div className="flex items-center p-1 rounded-full border border-border bg-background">
+            <button
+              onClick={() => setViewMode("pipeline")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === "pipeline"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Kanban className="h-3.5 w-3.5" />
+              <span>Pipeline</span>
+            </button>
+            <button
+              onClick={() => setViewMode("lista")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === "lista"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              <span>Lista</span>
+            </button>
+          </div>
+
+          <button
+            onClick={fetchSolicitudes}
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-4 text-xs font-medium hover:bg-muted cursor-pointer shrink-0 transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-primary" : ""}`} />
+            <span>Actualizar</span>
+          </button>
+        </div>
       </div>
 
       {/* Filters & Search */}
@@ -472,7 +626,7 @@ export function ProyectosSolicitadosAdmin() {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          {["todos", "recibido", "en_evaluacion", "asignado", "rechazado"].map((est) => (
+          {["todos", "recibido", "asignado", "en_desarrollo", "entregado"].map((est) => (
             <button
               key={est}
               onClick={() => setFilterEstado(est)}
@@ -482,29 +636,145 @@ export function ProyectosSolicitadosAdmin() {
                   : "border border-border bg-card text-muted-foreground hover:bg-muted"
               }`}
             >
-              {est === "todos" ? `Todos (${solicitudes.length})` : est.replace("_", " ")}
+              {est === "todos"
+                ? `Todos (${solicitudes.length})`
+                : est === "en_desarrollo"
+                  ? "En Desarrollo"
+                  : est.replace("_", " ")}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Cards List */}
+      {/* Main Content Area */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 text-muted-foreground space-y-3 bg-card rounded-2xl border border-border">
           <RefreshCw className="h-6 w-6 animate-spin text-primary" />
-          <p className="text-xs">Cargando proyectos solicitados desde Supabase...</p>
+          <p className="text-xs">Cargando pipeline de proyectos desde Supabase...</p>
         </div>
       ) : filteredSolicitudes.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center bg-card rounded-2xl border border-border p-6">
           <ShieldAlert className="h-10 w-10 text-muted-foreground/60 mb-3" />
-          <h3 className="text-sm font-semibold">No se encontraron solicitudes</h3>
+          <h3 className="text-sm font-semibold">No se encontraron proyectos</h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm">
             {searchTerm
               ? "No existen solicitudes que coincidan con los filtros de búsqueda."
-              : "Las empresas que completen el diagnóstico e ingresen una solicitud aparecerán automáticamente aquí."}
+              : "Las solicitudes ingresadas por empresas aparecerán automáticamente en el Pipeline."}
           </p>
         </div>
+      ) : viewMode === "pipeline" ? (
+        /* MÓDULO 2: VISUAL KANBAN PIPELINE */
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+          {PIPELINE_COLUMNS.map((col) => {
+            const colProjects = filteredSolicitudes.filter(
+              (s) => getPipelineColumnKey(s.estado) === col.key,
+            );
+
+            return (
+              <div
+                key={col.key}
+                className="flex flex-col rounded-2xl border border-border bg-card/60 p-4 space-y-4 min-h-[500px]"
+              >
+                {/* Column Header */}
+                <div className="flex items-center justify-between pb-3 border-b border-border/80">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-sm text-foreground">{col.label}</h3>
+                      <span
+                        className={`inline-flex items-center justify-center h-5 px-2 rounded-full text-xs font-extrabold ${col.badgeBg} ${col.badgeText} border ${col.borderColor}`}
+                      >
+                        {colProjects.length}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">{col.description}</p>
+                  </div>
+                </div>
+
+                {/* Column Cards Container */}
+                <div className="flex-1 space-y-3 overflow-y-auto max-h-[650px] pr-1">
+                  {colProjects.length === 0 ? (
+                    <div className="p-8 text-center border border-dashed border-border/70 rounded-xl space-y-1 my-auto">
+                      <p className="text-xs font-medium text-muted-foreground">Sin proyectos</p>
+                      <p className="text-[10px] text-muted-foreground/70">En esta columna</p>
+                    </div>
+                  ) : (
+                    colProjects.map((sol) => (
+                      <div
+                        key={sol.id}
+                        className="group relative rounded-xl border border-border bg-card p-4 hover:border-primary/50 hover:shadow-md transition-all space-y-3"
+                      >
+                        {/* Empresa Name & Status */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-primary truncate">
+                            <Building2 className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{sol.empresaNombre}</span>
+                          </div>
+                          {getStatusBadge(sol.estado)}
+                        </div>
+
+                        {/* Title & Description */}
+                        <div
+                          onClick={() => setSelectedSolicitud(sol)}
+                          className="cursor-pointer space-y-1"
+                        >
+                          <h4 className="text-xs font-bold text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+                            {sol.tituloProyecto}
+                          </h4>
+                          <p className="text-[11px] text-muted-foreground line-clamp-2">
+                            {sol.descripcionSolicitud}
+                          </p>
+                        </div>
+
+                        {/* Date & Details Action */}
+                        <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3 shrink-0" />
+                            {formatDate(sol.fechaSolicitud)}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSolicitud(sol)}
+                            className="font-bold text-primary flex items-center gap-0.5 hover:underline cursor-pointer"
+                          >
+                            Ver Detalle
+                            <ChevronRight className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        {/* Explicit Status Action Controls */}
+                        <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-medium text-muted-foreground">
+                            Mover a:
+                          </span>
+                          <select
+                            value={getPipelineColumnKey(sol.estado)}
+                            onChange={(e) =>
+                              handleUpdateProjectStatus(
+                                sol,
+                                e.target.value as
+                                  "recibido" | "asignado" | "en_desarrollo" | "entregado",
+                              )
+                            }
+                            disabled={updatingId === sol.id}
+                            className="h-7 rounded-lg border border-border bg-background px-2 text-[10px] font-semibold text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary/40"
+                          >
+                            <option value="recibido">1. Recibido</option>
+                            <option value="asignado">2. Asignado</option>
+                            <option value="en_desarrollo">3. En Desarrollo</option>
+                            <option value="entregado">4. Entregado</option>
+                          </select>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       ) : (
+        /* VISTA LISTA GRID */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSolicitudes.map((sol) => (
             <div
@@ -546,7 +816,7 @@ export function ProyectosSolicitadosAdmin() {
         </div>
       )}
 
-      {/* Modal Detail View */}
+      {/* Modal Detail View with MÓDULO 4: ACTIVIDAD DEL PROYECTO */}
       {selectedSolicitud && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-6 my-auto">
@@ -666,9 +936,107 @@ export function ProyectosSolicitadosAdmin() {
               </div>
             </div>
 
+            {/* MÓDULO 4: ACTIVIDAD DEL PROYECTO (Historial / Timeline Real) */}
+            <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-foreground uppercase tracking-wider">
+                <Activity className="h-4 w-4 text-primary" />
+                <span>Actividad del Proyecto (Línea de Tiempo)</span>
+              </div>
+
+              <div className="relative pl-6 space-y-4 border-l-2 border-border/80">
+                {/* Event 1: Solicitud creada */}
+                <div className="relative space-y-0.5">
+                  <div className="absolute -left-[31px] top-0.5 h-4 w-4 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500 flex items-center justify-center text-[10px] font-bold">
+                    <Clock className="h-2.5 w-2.5" />
+                  </div>
+                  <h5 className="text-xs font-bold text-foreground">Solicitud creada</h5>
+                  <p className="text-[11px] text-muted-foreground">
+                    Empresa {selectedSolicitud.empresaNombre} registró la necesidad inicial.
+                  </p>
+                  <span className="text-[10px] text-muted-foreground/70 font-mono">
+                    {formatDate(selectedSolicitud.fechaSolicitud)}
+                  </span>
+                </div>
+
+                {/* Event 2: Diagnóstico IA generado */}
+                {selectedSolicitud.diagnosticoIA && (
+                  <div className="relative space-y-0.5">
+                    <div className="absolute -left-[31px] top-0.5 h-4 w-4 rounded-full bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500 flex items-center justify-center text-[10px] font-bold">
+                      <Sparkles className="h-2.5 w-2.5" />
+                    </div>
+                    <h5 className="text-xs font-bold text-foreground">Diagnóstico IA generado</h5>
+                    <p className="text-[11px] text-muted-foreground">
+                      Análisis de requerimientos y propuesta técnica procesada automáticamente.
+                    </p>
+                    <span className="text-[10px] text-muted-foreground/70 font-mono">
+                      {formatDate(selectedSolicitud.fechaSolicitud)}
+                    </span>
+                  </div>
+                )}
+
+                {/* Event 3: Solicitud publicada */}
+                <div className="relative space-y-0.5">
+                  <div className="absolute -left-[31px] top-0.5 h-4 w-4 rounded-full bg-primary/20 text-primary border border-primary flex items-center justify-center text-[10px] font-bold">
+                    <Send className="h-2.5 w-2.5" />
+                  </div>
+                  <h5 className="text-xs font-bold text-foreground">
+                    Solicitud publicada en Marketplace
+                  </h5>
+                  <p className="text-[11px] text-muted-foreground">
+                    Proyecto habilitado para revisión y postulación de expertos.
+                  </p>
+                  <span className="text-[10px] text-muted-foreground/70 font-mono">
+                    {formatDate(selectedSolicitud.fechaSolicitud)}
+                  </span>
+                </div>
+
+                {/* Event 4: Experto Asignado */}
+                {(selectedSolicitud.estado === "asignado" ||
+                  selectedSolicitud.estado === "en_desarrollo" ||
+                  selectedSolicitud.estado === "entregado") && (
+                  <div className="relative space-y-0.5">
+                    <div className="absolute -left-[31px] top-0.5 h-4 w-4 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500 flex items-center justify-center text-[10px] font-bold">
+                      <UserCheck className="h-2.5 w-2.5" />
+                    </div>
+                    <h5 className="text-xs font-bold text-foreground">Experto asignado</h5>
+                    <p className="text-[11px] text-muted-foreground">
+                      El administrador asignó un creador calificado al proyecto.
+                    </p>
+                  </div>
+                )}
+
+                {/* Event 5: En desarrollo */}
+                {(selectedSolicitud.estado === "en_desarrollo" ||
+                  selectedSolicitud.estado === "entregado") && (
+                  <div className="relative space-y-0.5">
+                    <div className="absolute -left-[31px] top-0.5 h-4 w-4 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500 flex items-center justify-center text-[10px] font-bold">
+                      <Play className="h-2.5 w-2.5" />
+                    </div>
+                    <h5 className="text-xs font-bold text-foreground">Construcción en progreso</h5>
+                    <p className="text-[11px] text-muted-foreground">
+                      El experto está desarrollando la solución solicitada.
+                    </p>
+                  </div>
+                )}
+
+                {/* Event 6: Entregado */}
+                {selectedSolicitud.estado === "entregado" && (
+                  <div className="relative space-y-0.5">
+                    <div className="absolute -left-[31px] top-0.5 h-4 w-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500 flex items-center justify-center text-[10px] font-bold">
+                      <CheckCircle2 className="h-2.5 w-2.5" />
+                    </div>
+                    <h5 className="text-xs font-bold text-foreground">Proyecto entregado</h5>
+                    <p className="text-[11px] text-muted-foreground">
+                      Solución completada y entregada con éxito a la empresa.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Modal Actions */}
             <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border/60">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* BOTÓN ASIGNAR EXPERTO */}
                 <button
                   type="button"
@@ -679,26 +1047,26 @@ export function ProyectosSolicitadosAdmin() {
                   <span>Asignar Experto</span>
                 </button>
 
-                {selectedSolicitud.estado !== "en_revision" && selectedSolicitud.estado !== "aprobado" && selectedSolicitud.estado !== "asignado" && (
-                  <button
-                    type="button"
-                    onClick={() => handleMarkAsReviewed(selectedSolicitud)}
+                {/* Mover estado rápido */}
+                <div className="flex items-center gap-1.5 bg-muted/60 px-3 py-1 rounded-full border border-border text-xs font-medium">
+                  <span className="text-muted-foreground text-[11px]">Estado:</span>
+                  <select
+                    value={getPipelineColumnKey(selectedSolicitud.estado)}
+                    onChange={(e) =>
+                      handleUpdateProjectStatus(
+                        selectedSolicitud,
+                        e.target.value as "recibido" | "asignado" | "en_desarrollo" | "entregado",
+                      )
+                    }
                     disabled={updatingId === selectedSolicitud.id}
-                    className="inline-flex h-9 px-4 items-center gap-2 rounded-full border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition-all cursor-pointer disabled:opacity-50"
+                    className="bg-transparent font-bold text-foreground focus:outline-none cursor-pointer"
                   >
-                    {updatingId === selectedSolicitud.id ? (
-                      <>
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                        Actualizando...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                        Marcar como revisada
-                      </>
-                    )}
-                  </button>
-                )}
+                    <option value="recibido">1. Recibido</option>
+                    <option value="asignado">2. Asignado</option>
+                    <option value="en_desarrollo">3. En Desarrollo</option>
+                    <option value="entregado">4. Entregado</option>
+                  </select>
+                </div>
               </div>
 
               <button
@@ -735,7 +1103,8 @@ export function ProyectosSolicitadosAdmin() {
                 Asignar Experto a: {selectedSolicitud.empresaNombre}
               </h3>
               <p className="text-xs text-muted-foreground">
-                Selecciona un creador registrado para asignarle el desarrollo de {selectedSolicitud.tituloProyecto}.
+                Selecciona un creador registrado para asignarle el desarrollo de{" "}
+                {selectedSolicitud.tituloProyecto}.
               </p>
             </div>
 
@@ -773,7 +1142,9 @@ export function ProyectosSolicitadosAdmin() {
                           </span>
                         </div>
                         <p className="text-[11px] text-muted-foreground">{exp.email}</p>
-                        <p className="text-[10px] font-mono text-primary font-medium">{exp.especialidad}</p>
+                        <p className="text-[10px] font-mono text-primary font-medium">
+                          {exp.especialidad}
+                        </p>
                       </div>
 
                       {isSelected && (

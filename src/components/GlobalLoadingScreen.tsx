@@ -1,10 +1,6 @@
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Logo } from "@/components/Logo";
+import { motion } from "framer-motion";
 
 interface GlobalLoadingScreenProps {
-  /** Texto principal opcional debajo del título (por defecto "Preparando tu experiencia") */
-  text?: string;
   /** Permite forzar si es pantalla completa fixed o bloque en contenedor */
   fullScreen?: boolean;
   /** Clases CSS adicionales */
@@ -12,63 +8,64 @@ interface GlobalLoadingScreenProps {
 }
 
 /**
- * Componente Global Loading Screen oficial de Hi COWORKER.
- * Muestra una pantalla de carga minimalista, elegante y profesional en fondo #050505.
- * Se reutiliza automáticamente en cambios de ruta, carga inicial y estados pendinetes de servidor.
+ * Pantalla de Carga Ultra Minimalista Oficial de Hi COWORKER.
+ * - Mantiene únicamente el logo de Hi COWORKER con animación lenta de respiración (escala 95% - 105%).
+ * - Brillo blanco muy sutil que recorre el logo ocasionalmente con CSS mask.
+ * - Tres pequeños puntos semitransparentes con animación secuencial fade in / fade out debajo del logo.
+ * - Estilo negro puro, blanco y transparencias, transmitiendo la elegancia de Apple/Linear/Vercel.
  */
 export function GlobalLoadingScreen({
-  text = "Preparando tu experiencia",
   fullScreen = true,
   className = "",
 }: GlobalLoadingScreenProps) {
-  const [dots, setDots] = useState(".");
-
-  // Animación suave de puntos suspensores
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setDots((prev) => (prev.length >= 3 ? "." : prev + "."));
-    }, 450);
-    return () => clearInterval(interval);
-  }, []);
-
   const content = (
-    <div className="relative z-10 flex flex-col items-center justify-center gap-6 text-center">
-      {/* Glow ambiental tenue de fondo */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute h-64 w-64 rounded-full bg-primary/10 blur-[100px]"
-      />
-
-      {/* Contenedor del Logo con animación minimalista de entrada y suave respiración */}
+    <div className="relative z-10 flex flex-col items-center justify-center gap-10 text-center select-none">
+      {/* Contenedor del Logo con respiración suave e hipnótica (95% -> 105%) */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
         animate={{
-          opacity: [0.85, 1, 0.85],
-          scale: [0.97, 1, 0.97],
+          scale: [0.95, 1.05, 0.95],
         }}
         transition={{
-          duration: 2.2,
+          duration: 3.4,
           repeat: Infinity,
           ease: "easeInOut",
         }}
         className="relative flex items-center justify-center p-2"
       >
-        <Logo
-          size={64}
-          priority
-          className="h-16 w-16 drop-shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+        {/* Logo Base */}
+        <img
+          src="/logo.svg"
+          alt="Hi COWORKER"
+          width={76}
+          height={76}
+          draggable={false}
+          className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-[0_0_20px_rgba(255,255,255,0.08)] select-none"
         />
+
+        {/* Brillo blanco sutil ocasional que recorre la máscara del logo */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+          style={{
+            WebkitMaskImage: "url(/logo.svg)",
+            WebkitMaskSize: "contain",
+            WebkitMaskRepeat: "no-repeat",
+            WebkitMaskPosition: "center",
+            maskImage: "url(/logo.svg)",
+            maskSize: "contain",
+            maskRepeat: "no-repeat",
+            maskPosition: "center",
+          }}
+        >
+          <div className="h-full w-full bg-gradient-to-r from-transparent via-white/35 to-transparent animate-logo-shimmer" />
+        </div>
       </motion.div>
 
-      {/* Identidad de marca y texto de carga */}
-      <div className="flex flex-col items-center gap-1.5">
-        <h2 className="text-xl font-bold tracking-tight text-slate-100 font-sans">Hi COWORKER</h2>
-        <p className="text-xs font-medium text-slate-400 tracking-wide flex items-center justify-center gap-0.5">
-          <span>{text}</span>
-          <span className="inline-block w-4 text-left font-mono text-primary font-bold">
-            {dots}
-          </span>
-        </p>
+      {/* Indicador de carga: 3 pequeños puntos semitransparentes animados en secuencia */}
+      <div className="flex items-center justify-center gap-2.5">
+        <span className="h-1.5 w-1.5 rounded-full bg-white/90 animate-dot-1" />
+        <span className="h-1.5 w-1.5 rounded-full bg-white/90 animate-dot-2" />
+        <span className="h-1.5 w-1.5 rounded-full bg-white/90 animate-dot-3" />
       </div>
     </div>
   );
@@ -79,7 +76,7 @@ export function GlobalLoadingScreen({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.25, ease: "easeInOut" }}
+        transition={{ duration: 0.3, ease: "easeInOut" }}
         className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#050505] text-white select-none pointer-events-auto ${className}`}
       >
         {content}
@@ -89,7 +86,7 @@ export function GlobalLoadingScreen({
 
   return (
     <div
-      className={`flex min-h-[300px] w-full flex-col items-center justify-center bg-[#050505] text-white select-none py-12 ${className}`}
+      className={`flex min-h-[320px] w-full flex-col items-center justify-center bg-[#050505] text-white select-none py-16 ${className}`}
     >
       {content}
     </div>

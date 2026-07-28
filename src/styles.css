@@ -184,3 +184,64 @@
 .animate-neural-node {
   animation: neural-node 2s ease-in-out infinite;
 }
+
+/* Minimalist Logo Loading Shimmer & Sequential Dot Fade */
+@keyframes logo-shimmer {
+  0% {
+    transform: translateX(-150%) rotate(25deg);
+  }
+  28% {
+    transform: translateX(180%) rotate(25deg);
+  }
+  100% {
+    transform: translateX(180%) rotate(25deg);
+  }
+}
+
+.animate-logo-shimmer {
+  animation: logo-shimmer 4.2s ease-in-out infinite;
+}
+
+@keyframes dot-fade {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+
+.animate-dot-1 {
+  animation: dot-fade 1.3s ease-in-out infinite;
+  animation-delay: 0s;
+}
+
+.animate-dot-2 {
+  animation: dot-fade 1.3s ease-in-out infinite;
+  animation-delay: 0.22s;
+}
+
+.animate-dot-3 {
+  animation: dot-fade 1.3s ease-in-out infinite;
+  animation-delay: 0.44s;
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-marquee-left {
+  animation: marquee-left 25s linear infinite;
+}
+
+.group\/marquee:hover .animate-marquee-left,
+.animate-marquee-left:hover {
+  animation-play-state: paused;
+}

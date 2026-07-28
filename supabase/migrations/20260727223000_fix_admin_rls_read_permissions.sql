@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- FIX: Open SELECT access on perfiles, problemas, and solicitudes_personalizadas
 -- for authenticated users so that Admin Dashboard can read all project requests
 -- and requester profiles regardless of whether the user profile has rol='admin'.

@@ -75,20 +75,38 @@ export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
       .select("id, empresa_id, problema_id, descripcion, estado, creado_en, presupuesto_estimado")
       .order("creado_en", { ascending: false });
 
-    if (solErr) console.error("[Marketplace] Error fetching solicitudes_personalizadas:", solErr);
+    if (solErr) console.warn("[Marketplace] Note fetching solicitudes_personalizadas:", solErr);
 
     const { data: rawProbs, error: probErr } = await supabase
       .from("problemas")
-      .select("id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en")
+      .select(
+        "id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en",
+      )
       .order("creado_en", { ascending: false });
 
-    if (probErr) console.error("[Marketplace] Error fetching problemas:", probErr);
+    if (probErr) console.warn("[Marketplace] Note fetching problemas:", probErr);
 
     const { data: rawProfs, error: profErr } = await supabase
       .from("perfiles")
       .select("id, nombre_empresa, nombre_completo, email, telefono, sector");
 
-    if (profErr) console.error("[Marketplace] Error fetching perfiles:", profErr);
+    if (profErr) console.warn("[Marketplace] Note fetching perfiles:", profErr);
+
+    // Merge local mock entries for fallback support
+    let localSols: unknown[] = [];
+    let localProbs: unknown[] = [];
+    let localProfs: unknown[] = [];
+    try {
+      if (typeof localStorage !== "undefined") {
+        localSols = JSON.parse(
+          localStorage.getItem("sb-mock-table-solicitudes_personalizadas") || "[]",
+        );
+        localProbs = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
+        localProfs = JSON.parse(localStorage.getItem("sb-mock-table-perfiles") || "[]");
+      }
+    } catch {
+      // ignore
+    }
 
     interface DBPerfRel {
       id?: string;
@@ -109,19 +127,7 @@ export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
       creado_en?: string | null;
     }
 
-    const profilesMap: Record<string, DBPerfRel> = {};
-    ((rawProfs as unknown as DBPerfRel[]) || []).forEach((p) => {
-      if (p.id) profilesMap[p.id] = p;
-    });
-
-    const problemsMap: Record<string, DBProbRel> = {};
-    ((rawProbs as unknown as DBProbRel[]) || []).forEach((p) => {
-      if (p.id) problemsMap[p.id] = p;
-    });
-
-    const projects: Project[] = [];
-
-    ((rawSols as unknown as Array<{
+    interface DBSolRel {
       id: string;
       empresa_id: string;
       problema_id: string | null;
@@ -129,13 +135,55 @@ export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
       estado: string;
       creado_en: string;
       presupuesto_estimado?: number | null;
-    }>) || []).forEach((item) => {
+    }
+
+    const solMap = new Map<string, DBSolRel>();
+    ((rawSols as unknown as DBSolRel[]) || []).forEach((item) => solMap.set(item.id, item));
+    (localSols as DBSolRel[]).forEach((item) => {
+      if (item && item.id && !solMap.has(item.id)) solMap.set(item.id, item);
+    });
+    const finalSols = Array.from(solMap.values());
+
+    const probMap = new Map<string, DBProbRel>();
+    ((rawProbs as unknown as DBProbRel[]) || []).forEach((p) => {
+      if (p && p.id) probMap.set(p.id, p);
+    });
+    (localProbs as DBProbRel[]).forEach((p) => {
+      if (p && p.id && !probMap.has(p.id)) probMap.set(p.id, p);
+    });
+    const finalProbs = Array.from(probMap.values());
+
+    const profMap = new Map<string, DBPerfRel>();
+    ((rawProfs as unknown as DBPerfRel[]) || []).forEach((p) => {
+      if (p && p.id) profMap.set(p.id, p);
+    });
+    (localProfs as DBPerfRel[]).forEach((p) => {
+      if (p && p.id && !profMap.has(p.id)) profMap.set(p.id, p);
+    });
+    const finalProfs = Array.from(profMap.values());
+
+    const profilesMap: Record<string, DBPerfRel> = {};
+    finalProfs.forEach((p) => {
+      if (p.id) profilesMap[p.id] = p;
+    });
+
+    const problemsMap: Record<string, DBProbRel> = {};
+    finalProbs.forEach((p) => {
+      if (p.id) problemsMap[p.id] = p;
+    });
+
+    const projects: Project[] = [];
+
+    finalSols.forEach((item) => {
       const prob = item.problema_id ? problemsMap[item.problema_id] : null;
       const perf = item.empresa_id ? profilesMap[item.empresa_id] : null;
 
       const empresa = perf?.nombre_empresa || perf?.nombre_completo || "Empresa MYPE";
       const titulo = prob?.titulo || item.descripcion || "Solicitud de Diagnóstico Personalizado";
-      const problemaText = prob?.descripcion_original || item.descripcion || "Requerimiento registrado por la empresa.";
+      const problemaText =
+        prob?.descripcion_original ||
+        item.descripcion ||
+        "Requerimiento registrado por la empresa.";
 
       projects.push({
         id: item.id,
@@ -143,7 +191,8 @@ export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
         empresa,
         empresaRubro: perf?.sector || undefined,
         problema: problemaText,
-        descripcion: item.descripcion || prob?.descripcion_original || "Solicitud de solución personalizada.",
+        descripcion:
+          item.descripcion || prob?.descripcion_original || "Solicitud de solución personalizada.",
         categoria: prob?.categoria || "Automatización & IA",
         tecnologias: ["React", "TypeScript", "Supabase", "Gemini API"],
         modalidad: "Remoto",
@@ -154,7 +203,14 @@ export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
         fechaPublicacion: item.creado_en
           ? item.creado_en.slice(0, 10)
           : new Date().toISOString().slice(0, 10),
-        estado: item.estado === "cerrado" ? "cerrado" : item.estado === "en_proceso" ? "en_proceso" : item.estado === "asignado" ? "asignado" : "abierto",
+        estado:
+          item.estado === "cerrado"
+            ? "cerrado"
+            : item.estado === "en_proceso"
+              ? "en_proceso"
+              : item.estado === "asignado"
+                ? "asignado"
+                : "abierto",
       });
     });
 
@@ -179,12 +235,12 @@ export async function fetchRegisteredExperts(): Promise<RegisteredExpert[]> {
       .select("id, nombre_completo, email, rol")
       .eq("rol", "builder");
 
-    const { data: rawProjs } = await supabase
-      .from("proyectos")
-      .select("builder_id, estado");
+    const { data: rawProjs } = await supabase.from("proyectos").select("builder_id, estado");
 
     const builderProjectsCount: Record<string, number> = {};
-    (rawProjs as unknown as Array<{ builder_id?: string | null; estado?: string | null }> || []).forEach((p) => {
+    (
+      (rawProjs as unknown as Array<{ builder_id?: string | null; estado?: string | null }>) || []
+    ).forEach((p) => {
       if (p.builder_id && p.estado === "asignado") {
         builderProjectsCount[p.builder_id] = (builderProjectsCount[p.builder_id] || 0) + 1;
       }
@@ -198,15 +254,24 @@ export async function fetchRegisteredExperts(): Promise<RegisteredExpert[]> {
       email?: string | null;
     }
 
-    (rawBuilders as unknown as Array<{ id: string; estado?: string | null; habilidades?: string[] | null; resultado_reto?: string | null; perfiles?: unknown }> || []).forEach((b) => {
+    (
+      (rawBuilders as unknown as Array<{
+        id: string;
+        estado?: string | null;
+        habilidades?: string[] | null;
+        resultado_reto?: string | null;
+        perfiles?: unknown;
+      }>) || []
+    ).forEach((b) => {
       const perf = b.perfiles as unknown as DBPerfRel | null;
       let name = perf?.nombre_completo || "Experto IA";
       let email = perf?.email || "";
-      let hab = b.habilidades?.[0] || "Fullstack AI Engineer";
+      const hab = b.habilidades?.[0] || "Fullstack AI Engineer";
 
       if (b.resultado_reto) {
         try {
-          const parsed = typeof b.resultado_reto === "string" ? JSON.parse(b.resultado_reto) : b.resultado_reto;
+          const parsed =
+            typeof b.resultado_reto === "string" ? JSON.parse(b.resultado_reto) : b.resultado_reto;
           if (parsed.nombreCompleto) name = parsed.nombreCompleto;
           if (parsed.email) email = parsed.email;
         } catch {
@@ -226,7 +291,13 @@ export async function fetchRegisteredExperts(): Promise<RegisteredExpert[]> {
       };
     });
 
-    (rawProfs as unknown as Array<{ id: string; nombre_completo?: string | null; email?: string | null }> || []).forEach((p) => {
+    (
+      (rawProfs as unknown as Array<{
+        id: string;
+        nombre_completo?: string | null;
+        email?: string | null;
+      }>) || []
+    ).forEach((p) => {
       if (!expertsMap[p.id]) {
         const activeCount = builderProjectsCount[p.id] || 0;
         expertsMap[p.id] = {
@@ -242,19 +313,21 @@ export async function fetchRegisteredExperts(): Promise<RegisteredExpert[]> {
 
     try {
       const localBuilders = JSON.parse(localStorage.getItem("sb-mock-table-builders") || "[]");
-      localBuilders.forEach((b: { id: string; nombre_completo?: string; email?: string; especialidad?: string }) => {
-        if (b.id && !expertsMap[b.id]) {
-          const activeCount = builderProjectsCount[b.id] || 0;
-          expertsMap[b.id] = {
-            id: b.id,
-            nombre: b.nombre_completo || "Experto",
-            email: b.email || "",
-            especialidad: b.especialidad || "Fullstack AI",
-            estado: activeCount > 0 ? "Ocupado" : "Disponible",
-            proyectosActivosCount: activeCount,
-          };
-        }
-      });
+      localBuilders.forEach(
+        (b: { id: string; nombre_completo?: string; email?: string; especialidad?: string }) => {
+          if (b.id && !expertsMap[b.id]) {
+            const activeCount = builderProjectsCount[b.id] || 0;
+            expertsMap[b.id] = {
+              id: b.id,
+              nombre: b.nombre_completo || "Experto",
+              email: b.email || "",
+              especialidad: b.especialidad || "Fullstack AI",
+              estado: activeCount > 0 ? "Ocupado" : "Disponible",
+              proyectosActivosCount: activeCount,
+            };
+          }
+        },
+      );
     } catch {
       // ignore
     }
@@ -278,7 +351,15 @@ export async function assignExpertToProject(params: {
   projectTitle: string;
   empresaNombre: string;
 }): Promise<{ success: boolean; message: string }> {
-  const { solicitudId, problemaId, expertId, expertEmail, expertName, projectTitle, empresaNombre } = params;
+  const {
+    solicitudId,
+    problemaId,
+    expertId,
+    expertEmail,
+    expertName,
+    projectTitle,
+    empresaNombre,
+  } = params;
 
   try {
     const cleanSolId = solicitudId.startsWith("prob-") ? null : solicitudId;
@@ -302,10 +383,7 @@ export async function assignExpertToProject(params: {
     }
 
     if (problemaId) {
-      await supabase
-        .from("problemas")
-        .update({ estado: "asignado" })
-        .eq("id", problemaId);
+      await supabase.from("problemas").update({ estado: "asignado" }).eq("id", problemaId);
     }
 
     // 2. Persist assignment in local storage map for multi-tab sync
@@ -374,7 +452,9 @@ export async function fetchAssignedProjectsForExpert(
 
     const { data: rawProbs } = await supabase
       .from("problemas")
-      .select("id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en");
+      .select(
+        "id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en",
+      );
 
     const { data: rawProfs } = await supabase
       .from("perfiles")
@@ -413,8 +493,18 @@ export async function fetchAssignedProjectsForExpert(
       if (p.id) problemsMap[p.id] = p;
     });
 
-    const assignedMap: Record<string, { builderId: string; fechaAsignacion: string; expertEmail?: string }> = {};
-    (rawProjs as unknown as Array<{ solicitud_id?: string | null; builder_id?: string | null; actualizado_en?: string | null; creado_en?: string | null }> || []).forEach((p) => {
+    const assignedMap: Record<
+      string,
+      { builderId: string; fechaAsignacion: string; expertEmail?: string }
+    > = {};
+    (
+      (rawProjs as unknown as Array<{
+        solicitud_id?: string | null;
+        builder_id?: string | null;
+        actualizado_en?: string | null;
+        creado_en?: string | null;
+      }>) || []
+    ).forEach((p) => {
       if (p.solicitud_id && p.builder_id) {
         assignedMap[p.solicitud_id] = {
           builderId: p.builder_id,
@@ -435,23 +525,23 @@ export async function fetchAssignedProjectsForExpert(
 
     const assignedProjects: AssignedProject[] = [];
 
-    ((rawSols as unknown as Array<{
-      id: string;
-      empresa_id: string;
-      problema_id: string | null;
-      descripcion: string;
-      estado: string;
-      creado_en: string;
-      presupuesto_estimado?: number | null;
-    }>) || []).forEach((item) => {
+    (
+      (rawSols as unknown as Array<{
+        id: string;
+        empresa_id: string;
+        problema_id: string | null;
+        descripcion: string;
+        estado: string;
+        creado_en: string;
+        presupuesto_estimado?: number | null;
+      }>) || []
+    ).forEach((item) => {
       const assignment = assignedMap[item.id];
       const matchByEmail =
         assignment?.expertEmail?.toLowerCase() === userEmail.toLowerCase() ||
         (userEmail.toLowerCase().includes("experto") && item.estado === "asignado");
 
-      const isMyAssignment =
-        assignment &&
-        (assignment.builderId === userId || matchByEmail);
+      const isMyAssignment = assignment && (assignment.builderId === userId || matchByEmail);
 
       if (isMyAssignment) {
         const prob = item.problema_id ? problemsMap[item.problema_id] : null;
@@ -490,18 +580,28 @@ export async function fetchAssignedProjectsForExpert(
           tecnologias: ["React", "TypeScript", "Supabase", "Gemini API"],
           modalidad: "Remoto",
           tiempoEstimado: "En desarrollo",
-          presupuestoEstimado: item.presupuesto_estimado ? `$${item.presupuesto_estimado} USD` : "Por definir",
-          fechaPublicacion: item.creado_en ? item.creado_en.slice(0, 10) : new Date().toISOString().slice(0, 10),
+          presupuestoEstimado: item.presupuesto_estimado
+            ? `$${item.presupuesto_estimado} USD`
+            : "Por definir",
+          fechaPublicacion: item.creado_en
+            ? item.creado_en.slice(0, 10)
+            : new Date().toISOString().slice(0, 10),
           estado: "en_proceso",
           empresaNombre,
           responsableNombre,
           correo,
           telefono,
-          diagnosticoIA: prob?.resumen_ia || (parsedRoadmap?.summary as string) || "Diagnóstico de IA disponible para desarrollo.",
+          diagnosticoIA:
+            prob?.resumen_ia ||
+            (parsedRoadmap?.summary as string) ||
+            "Diagnóstico de IA disponible para desarrollo.",
           problemaPrincipal: prob?.descripcion_original || item.descripcion,
           solucionRecomendadaTitulo: recSol?.title || prob?.categoria || "Solución a Medida con IA",
-          solucionRecomendadaDesc: recSol?.description || item.descripcion || "Propuesta técnica de implementación.",
-          fechaAsignacion: assignment?.fechaAsignacion ? assignment.fechaAsignacion.slice(0, 10) : item.creado_en.slice(0, 10),
+          solucionRecomendadaDesc:
+            recSol?.description || item.descripcion || "Propuesta técnica de implementación.",
+          fechaAsignacion: assignment?.fechaAsignacion
+            ? assignment.fechaAsignacion.slice(0, 10)
+            : item.creado_en.slice(0, 10),
           builderId: assignment?.builderId || userId || "",
         });
       }
@@ -574,8 +674,7 @@ export function applyToMarketplaceProject(params: {
     builderTechnologies: builderTechnologies || [],
     estado: "postulado",
     fechaPostulacion: new Date().toISOString(),
-    mensajeExperto:
-      mensajeExperto || "Postulación realizada a través de la Red de Creadores.",
+    mensajeExperto: mensajeExperto || "Postulación realizada a través de la Red de Creadores.",
   };
 
   try {

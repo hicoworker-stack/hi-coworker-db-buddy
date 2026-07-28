@@ -32,24 +32,56 @@ const INSTITUTIONAL_LOGOS: LogoItem[] = [
   },
 ];
 
+// Duplicate set twice per track to ensure rich density across mobile, tablet, and desktop
+const LOGO_SEQUENCE = [...INSTITUTIONAL_LOGOS, ...INSTITUTIONAL_LOGOS];
+
 export function InstitutionalLogosSection() {
   return (
-    <div className="w-full">
-      {/* Permanent, Balanced Grid of Institutional SVG Logos */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 items-center">
-        {INSTITUTIONAL_LOGOS.map((item) => (
-          <div
-            key={item.id}
-            className="group flex h-[120px] sm:h-[140px] items-center justify-center rounded-xl border border-border/70 bg-card/60 p-4 sm:p-5 backdrop-blur-xs transition-all duration-300 hover:border-foreground/20 hover:bg-card/90 hover:shadow-xs overflow-hidden"
-            title={item.alt}
-          >
-            <img
-              src={item.src}
-              alt={item.alt}
-              className="max-h-[60px] sm:max-h-[80px] w-auto max-w-[90%] object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-        ))}
+    <div className="w-full max-w-full relative overflow-hidden py-1 group/marquee select-none">
+      {/* Side gradient fade overlays for clean SaaS presentation */}
+      <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-5 sm:w-12 bg-gradient-to-r from-background via-background/80 to-transparent z-10" />
+      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-5 sm:w-12 bg-gradient-to-l from-background via-background/80 to-transparent z-10" />
+
+      {/* Infinite marquee track container */}
+      <div className="flex w-full overflow-hidden">
+        {/* Track 1 */}
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-4 pr-2.5 sm:pr-4 animate-marquee-left will-change-transform">
+          {LOGO_SEQUENCE.map((item, idx) => (
+            <div
+              key={`track1-${item.id}-${idx}`}
+              className="flex h-[85px] sm:h-[105px] md:h-[115px] w-[130px] sm:w-[170px] md:w-[190px] shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card/60 p-2.5 sm:p-3.5 md:p-4 backdrop-blur-xs transition-all duration-300 hover:border-foreground/30 hover:bg-card/90 hover:shadow-xs"
+              title={item.alt}
+            >
+              <img
+                src={item.src}
+                alt={item.alt}
+                className="max-h-[44px] sm:max-h-[58px] md:max-h-[68px] w-auto max-w-[85%] object-contain transition-transform duration-300 hover:scale-105"
+                loading="eager"
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Track 2 (Identical clone for seamless 100% loop) */}
+        <div
+          className="flex shrink-0 items-center gap-2.5 sm:gap-4 pr-2.5 sm:pr-4 animate-marquee-left will-change-transform"
+          aria-hidden="true"
+        >
+          {LOGO_SEQUENCE.map((item, idx) => (
+            <div
+              key={`track2-${item.id}-${idx}`}
+              className="flex h-[85px] sm:h-[105px] md:h-[115px] w-[130px] sm:w-[170px] md:w-[190px] shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card/60 p-2.5 sm:p-3.5 md:p-4 backdrop-blur-xs transition-all duration-300 hover:border-foreground/30 hover:bg-card/90 hover:shadow-xs"
+              title={item.alt}
+            >
+              <img
+                src={item.src}
+                alt={item.alt}
+                className="max-h-[44px] sm:max-h-[58px] md:max-h-[68px] w-auto max-w-[85%] object-contain transition-transform duration-300 hover:scale-105"
+                loading="eager"
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

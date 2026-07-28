@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- CONSOLIDATION: Clean RLS policies for publish flow
 -- Removes duplicate/conflicting policies from previous migrations and
 -- re-declares a single, clean set for the empresa insert + admin select flow.
