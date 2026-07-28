@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   BrainCircuit,
   CheckCircle2,
@@ -11,12 +11,15 @@ import {
   ShieldCheck,
   Cpu,
   Check,
-  Layers,
-  ArrowRight,
   Clock,
+  Bot,
+  Briefcase,
 } from "lucide-react";
 import type { BuilderEvaluationResult } from "@/lib/server-fns";
 import { MarketplaceSection } from "./MarketplaceSection";
+import { ExpertAIAssistant } from "./ExpertAIAssistant";
+import { fetchAssignedProjectsForExpert, type AssignedProject } from "@/lib/marketplace";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ExpertPanelProps {
   candidateName: string;
@@ -61,7 +64,37 @@ export function ExpertPanel({
   specialty,
   onViewResultScreen,
 }: ExpertPanelProps) {
-  const [activeTab, setActiveTab] = useState<"panel" | "proyectos">("panel");
+  const [activeTab, setActiveTab] = useState<"proyectos" | "asistente" | "panel">("proyectos");
+  const [assignedProjects, setAssignedProjects] = useState<AssignedProject[]>([]);
+
+  useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const { data: s } = await supabase.auth.getSession();
+        const userId = s?.session?.user?.id;
+        const list = await fetchAssignedProjectsForExpert(userEmail, userId);
+        setAssignedProjects(list);
+      } catch (e) {
+        console.warn("[ExpertPanel] Error loading assigned projects:", e);
+      }
+    };
+
+    loadProjects();
+
+    const handleRefresh = () => {
+      loadProjects();
+    };
+
+    window.addEventListener("solicitud_created", handleRefresh);
+    window.addEventListener("solicitud_updated", handleRefresh);
+    window.addEventListener("supabase_table_changed", handleRefresh);
+
+    return () => {
+      window.removeEventListener("solicitud_created", handleRefresh);
+      window.removeEventListener("solicitud_updated", handleRefresh);
+      window.removeEventListener("supabase_table_changed", handleRefresh);
+    };
+  }, [userEmail]);
 
   const scoreGeneral = evaluationResult?.score_general ?? evaluationResult?.puntaje ?? null;
 
@@ -98,7 +131,7 @@ export function ExpertPanel({
               Hola, {candidateName}
             </h1>
             <p className="text-xs text-muted-foreground max-w-xl">
-              Gestiona tu perfil de creador, consulta proyectos disponibles y accede a guías técnicas.
+              Gestiona tus proyectos asignados, consulta a tu Asistente Experto IA y revisa tu stack técnico.
             </p>
           </div>
 
@@ -115,35 +148,68 @@ export function ExpertPanel({
         </div>
       </div>
 
-      {/* QUICK TABS SWITCHER */}
-      <div className="flex items-center gap-2 border-b border-border/60 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab("panel")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-            activeTab === "panel"
-              ? "bg-primary text-primary-foreground font-bold shadow-xs"
-              : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Mi Perfil & Stack
-        </button>
+      {/* TABS NAVIGATION */}
+      <div className="flex items-center gap-2 border-b border-border/60 pb-2 overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab("proyectos")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "proyectos"
               ? "bg-primary text-primary-foreground font-bold shadow-xs"
               : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
           }`}
         >
-          Mercado de Proyectos
+          <Briefcase className="h-3.5 w-3.5" />
+          <span>Mis Proyectos Asignados</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("asistente")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === "asistente"
+              ? "bg-primary text-primary-foreground font-bold shadow-xs"
+              : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Bot className="h-3.5 w-3.5 text-emerald-400" />
+          <span>Asistente Experto IA</span>
+          <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-extrabold">
+            Nuevo
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("panel")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === "panel"
+              ? "bg-primary text-primary-foreground font-bold shadow-xs"
+              : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Code2 className="h-3.5 w-3.5" />
+          <span>Mi Perfil & Stack</span>
         </button>
       </div>
 
-      {activeTab === "panel" ? (
+      {/* TAB CONTENT */}
+      {activeTab === "proyectos" ? (
+        <MarketplaceSection
+          candidateName={candidateName}
+          userEmail={userEmail}
+          builderScore={scoreGeneral}
+          specialty={specialty}
+          technologies={allTechs}
+          builderStatus={builderStatus}
+        />
+      ) : activeTab === "asistente" ? (
+        <ExpertAIAssistant
+          userEmail={userEmail}
+          assignedProjects={assignedProjects}
+        />
+      ) : (
         <div className="space-y-6">
-          {/* REAL EVALUATION SCORE CARD (ONLY IF REAL SCORE EXISTS) */}
           {scoreGeneral !== null ? (
             <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-3">
               <div className="flex items-center justify-between">
@@ -176,9 +242,7 @@ export function ExpertPanel({
             </div>
           )}
 
-          {/* SPECIALTIES & STACK */}
           <div className="grid gap-4 sm:grid-cols-2">
-            {/* Especialidades */}
             <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                 <BrainCircuit className="h-4 w-4 text-primary" />
@@ -197,7 +261,6 @@ export function ExpertPanel({
               </div>
             </div>
 
-            {/* Tecnologías */}
             <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                 <Code2 className="h-4 w-4 text-primary" />
@@ -217,7 +280,6 @@ export function ExpertPanel({
             </div>
           </div>
 
-          {/* RESOURCES */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-primary" />
@@ -250,15 +312,6 @@ export function ExpertPanel({
             </div>
           </div>
         </div>
-      ) : (
-        <MarketplaceSection
-          candidateName={candidateName}
-          userEmail={userEmail}
-          builderScore={scoreGeneral}
-          specialty={specialty}
-          technologies={allTechs}
-          builderStatus={builderStatus}
-        />
       )}
     </div>
   );

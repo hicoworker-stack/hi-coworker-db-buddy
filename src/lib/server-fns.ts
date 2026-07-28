@@ -1318,3 +1318,117 @@ export const verifyGoogleIdTokenFn = createServerFn({ method: "POST" })
       message: "Autenticación con Google exitosa.",
     };
   });
+
+/**
+ * Dedicated server function for the Expert AI Assistant (Technical Mentor)
+ * Reuses existing Gemini integration and API keys safely without modifying Diagnostic logic.
+ */
+export const expertAssistantFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      userMessage: string;
+      projectContext?: {
+        titulo?: string;
+        empresa?: string;
+        empresaRubro?: string;
+        problemaPrincipal?: string;
+        diagnosticoIA?: string;
+        solucionRecomendadaTitulo?: string;
+        solucionRecomendadaDesc?: string;
+      } | null;
+      history?: Array<{ role: "user" | "model"; content: string }>;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const { userMessage, projectContext, history } = data;
+    const geminiApiKey = resolveGeminiApiKey();
+
+    if (!geminiApiKey) {
+      return {
+        error: "No Gemini API key is configured.",
+        response:
+          "### ⚠️ Configuración Necesaria\nNo se encontró una API Key de Gemini configurada. Por favor verifica las variables de entorno.",
+      };
+    }
+
+    try {
+      const ai = await getGeminiClient();
+
+      const systemPrompt = `
+Eres un Mentor Técnico Staff y Software Architect experto especializado exclusivamente en asistir a desarrolladores y creadores en la construcción de soluciones tecnológicas con Inteligencia Artificial, automatizaciones, desarrollo web/móvil, bases de datos y arquitecturas modernas.
+
+ÁREAS DE ESPECIALIZACIÓN EXCLUSIVAS:
+- Desarrollo Frontend (React, Next.js, Vite, Tailwind CSS, TypeScript, HTML, UI/UX)
+- Desarrollo Backend & APIs (Node.js, Python, FastAPI, Express, REST/GraphQL)
+- Arquitectura de Software & Bases de Datos (Supabase, PostgreSQL, Neon, Turso, Vector DBs)
+- Inteligencia Artificial & LLMs (Gemini API, Claude, OpenAI, RAG, Prompt Engineering, Agentes)
+- Automatizaciones & Workflows (n8n, Make, Webhooks)
+- Herramientas Modernas de Desarrollo con IA (Lovable, Bolt.new, v0, Magic Patterns, Figma AI, Cursor, Windsurf, Claude Code, Roo Code, Cline)
+- Infraestructura & Deploy (Vercel, Cloudflare, Supabase)
+
+REGLA DE ALCANCE ESTRICTA:
+Si la consulta del usuario NO está relacionada con desarrollo tecnológico, ingeniería de software, IA o construcción de proyectos, debes responder ÚNICAMENTE de forma breve y cortés:
+"Hola. Como Asistente Experto IA de Hi COWORKER, estoy especializado exclusivamente en brindarte orientación técnica y arquitectura para el desarrollo de soluciones tecnológicas. Por favor realiza una consulta relacionada con frontend, backend, bases de datos, automatizaciones o herramientas de IA."
+
+FORMATO OBLIGATORIO DE RESPUESTA PARA CONSULTAS TÉCNICAS:
+Cada respuesta técnica debe ser clara, profesional y directamente accionable, estructurada en Markdown usando los siguientes encabezados:
+
+### 1. Recomendación Principal
+(Explicación técnica clara y directa de la mejor estrategia o enfoque)
+
+### 2. Herramientas Sugeridas
+(Lista de herramientas modernas aplicables, indicando el **Por qué** y **Cuándo** utilizar cada una. Ejemplos: Lovable, Bolt.new, v0, Cursor, Supabase, n8n, Gemini, Vercel)
+
+### 3. Motivo de la Recomendación
+(Justificación arquitectónica y técnica de la elección)
+
+### 4. Pasos para Implementarlo
+(Paso 1, Paso 2, Paso 3... con código o comandos específicos si aplica)
+
+### 5. Buenas Prácticas
+(Pautas de calidad, seguridad, tipos de datos y modularidad)
+
+### 6. Riesgos o Errores Comunes
+(Qué evitar, trampas de rendimiento o fallas frecuentes)
+`;
+
+      const projectPrompt = projectContext
+        ? `
+CONTEXTO DEL PROYECTO ASIGNADO AL EXPERTO:
+- Proyecto: ${projectContext.titulo || "Solución MYPE"}
+- Empresa Cliente: ${projectContext.empresa || "MYPE"} (${projectContext.empresaRubro || "General"})
+- Problema Principal: ${projectContext.problemaPrincipal || "No especificado"}
+- Diagnóstico IA: ${projectContext.diagnosticoIA || "No especificado"}
+- Solución Propuesta: ${projectContext.solucionRecomendadaTitulo || "Solución a medida"} - ${projectContext.solucionRecomendadaDesc || ""}
+
+Instrucción: Utiliza la información de este proyecto para personalizar al máximo tus recomendaciones de arquitectura, herramientas y pasos de implementación.
+`
+        : "El experto no tiene un proyecto asignado seleccionado actualmente.";
+
+      const historyFormatted = (history || [])
+        .slice(-6)
+        .map((h) => `${h.role === "user" ? "Usuario" : "Mentor IA"}: ${h.content}`)
+        .join("\n\n");
+
+      const fullPrompt = `${systemPrompt}\n\n${projectPrompt}\n\nHISTORIAL RECIENTE:\n${historyFormatted}\n\nCONSULTA ACTUAL DEL EXPERTO:\n${userMessage}`;
+
+      const res = await generateContentWithFallback(ai, fullPrompt, {
+        temperature: 0.3,
+      });
+
+      const responseText = res.text || "No se pudo generar respuesta.";
+
+      return {
+        success: true,
+        response: responseText,
+      };
+    } catch (err) {
+      console.error("[expertAssistantFn] Error generating content:", err);
+      return {
+        error: "Ocurrió un error al procesar tu consulta técnica con Gemini IA.",
+        response:
+          "### ⚠️ Error de Conexión\nOcurrió un inconveniente temporal al conectar con la IA. Por favor intenta nuevamente.",
+      };
+    }
+  });
+
