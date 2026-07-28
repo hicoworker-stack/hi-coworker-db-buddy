@@ -687,15 +687,15 @@ Estructura JSON requerida:
       });
 
       const responseText = response.text || "";
-      const parsed = cleanAndParseJson<Record<string, unknown>>(responseText);
+      const parsed = cleanAndParseJson<Record<string, any>>(responseText);
 
-      return { config: parsed } as { config: Record<string, unknown> | null };
+      return { config: parsed } as { config: Record<string, any> | null };
     } catch (err) {
       console.warn(
         "[generateSolutionPreviewFn] AI preview generator notice:",
         err instanceof Error ? err.message : String(err),
       );
-      return { config: null } as { config: Record<string, unknown> | null };
+      return { config: null } as { config: Record<string, any> | null };
     }
   });
 
