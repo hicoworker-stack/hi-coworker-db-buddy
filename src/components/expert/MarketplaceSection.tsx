@@ -1,15 +1,12 @@
 import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Briefcase,
   Search,
-  Filter,
-  Clock,
-  DollarSign,
   CheckCircle2,
   Building2,
   Eye,
   Send,
-  Sparkles,
   X,
   Zap,
   Calendar,
@@ -81,6 +78,44 @@ export function MarketplaceSection({
 
   useEffect(() => {
     loadProjects();
+
+    const handleRefresh = () => {
+      loadProjects();
+    };
+
+    window.addEventListener("solicitud_created", handleRefresh);
+    window.addEventListener("solicitud_updated", handleRefresh);
+    window.addEventListener("supabase_table_changed", handleRefresh);
+
+    let channelObj: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      if (typeof supabase.channel === "function") {
+        channelObj = supabase
+          .channel("public:marketplace_builder_sync")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "solicitudes_personalizadas" },
+            () => {
+              loadProjects();
+            },
+          )
+          .on("postgres_changes", { event: "*", schema: "public", table: "problemas" }, () => {
+            loadProjects();
+          })
+          .subscribe();
+      }
+    } catch (e) {
+      console.warn("[MarketplaceSection] Realtime channel subscription warning:", e);
+    }
+
+    return () => {
+      window.removeEventListener("solicitud_created", handleRefresh);
+      window.removeEventListener("solicitud_updated", handleRefresh);
+      window.removeEventListener("supabase_table_changed", handleRefresh);
+      if (channelObj && typeof channelObj.unsubscribe === "function") {
+        channelObj.unsubscribe();
+      }
+    };
   }, [userEmail]);
 
   const categories = ["Todas", ...Array.from(new Set(projects.map((p) => p.categoria)))];
@@ -137,7 +172,7 @@ export function MarketplaceSection({
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
-              <Zap className="h-3 w-3" /> Supabase Realtime
+              <Zap className="h-3 w-3" /> Supabase Realtime Sync
             </span>
             <span className="text-xs text-muted-foreground font-medium">
               {projects.length} {projects.length === 1 ? "proyecto registrado" : "proyectos registrados"}
@@ -148,7 +183,7 @@ export function MarketplaceSection({
             <span>Mercado de Proyectos</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-            Solicitudes reales de digitalización publicadas por empresas en la plataforma.
+            Solicitudes reales almacenadas en la base de datos de Supabase.
           </p>
         </div>
 
@@ -158,13 +193,13 @@ export function MarketplaceSection({
             onClick={loadProjects}
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Actualizar</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-primary" : ""}`} />
+            <span>Actualizar Solicitudes</span>
           </button>
         </div>
       </div>
 
-      {/* SEARCH & FILTERS */}
+      {/* SEARCH & FILTERS (WHEN PROJECTS EXIST) */}
       {projects.length > 0 && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {/* Categories */}
@@ -207,14 +242,14 @@ export function MarketplaceSection({
         </div>
       ) : filteredProjects.length === 0 ? (
         /* PROFESSIONAL EMPTY STATE */
-        <div className="rounded-2xl border border-border/80 bg-card p-10 sm:p-12 text-center space-y-4">
+        <div className="rounded-2xl border border-border/80 bg-card p-10 sm:p-14 text-center space-y-3">
           <div className="h-12 w-12 rounded-2xl bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
             <FolderGit2 className="h-6 w-6 opacity-60" />
           </div>
           <div className="space-y-1">
-            <h3 className="font-bold text-base text-foreground">Aún no hay proyectos publicados</h3>
+            <h3 className="font-bold text-base text-foreground">Aún no hay proyectos publicados.</h3>
             <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              Las nuevas solicitudes de digitalización e Inteligencia Artificial publicadas por empresas MYPE en Supabase aparecerán aquí automáticamente.
+              Las solicitudes de digitalización e Inteligencia Artificial registradas por empresas en Supabase aparecerán aquí automáticamente en tiempo real.
             </p>
           </div>
           {(selectedCategory !== "Todas" || searchTerm) && (
@@ -231,7 +266,7 @@ export function MarketplaceSection({
           )}
         </div>
       ) : (
-        /* PROJECTS GRID WITH REAL DATABASE DATA ONLY */
+        /* PROJECTS GRID (REAL SUPABASE RECORDS ONLY) */
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredProjects.map((project) => {
             const hasApplied = appliedProjectIds.has(project.id);
@@ -267,9 +302,9 @@ export function MarketplaceSection({
                     <h3 className="font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors">
                       {project.titulo}
                     </h3>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 font-medium">
                       <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
-                      <span className="font-medium">{project.empresa}</span>
+                      <span>{project.empresa}</span>
                       {project.empresaRubro && (
                         <span className="opacity-70">· {project.empresaRubro}</span>
                       )}
@@ -286,7 +321,7 @@ export function MarketplaceSection({
                 {/* FOOTER & REAL METADATA */}
                 <div className="pt-3 border-t border-border/50 flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-[10px] text-muted-foreground block font-medium">Estado</span>
+                    <span className="text-[10px] text-muted-foreground block font-medium">Estado DB</span>
                     <span className="text-xs font-bold capitalize text-primary">
                       {project.estado}
                     </span>
@@ -361,7 +396,7 @@ export function MarketplaceSection({
             <div className="space-y-3 text-xs">
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3 space-y-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                  Problema o Requerimiento:
+                  Problema Principal:
                 </span>
                 <p className="text-foreground leading-relaxed">{selectedProject.problema}</p>
               </div>
@@ -399,7 +434,7 @@ export function MarketplaceSection({
                     rows={3}
                     value={expertMessage}
                     onChange={(e) => setExpertMessage(e.target.value)}
-                    placeholder="Mensaje o enfoque de desarrollo para la empresa (opcional)..."
+                    placeholder="Mensaje o propuesta para la empresa (opcional)..."
                     className="w-full rounded-xl border border-border/80 bg-background p-3 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 text-foreground"
                   />
 

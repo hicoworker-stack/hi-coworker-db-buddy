@@ -15,7 +15,6 @@ export interface Project {
   presupuestoEstimado: string;
   fechaPublicacion: string;
   estado: "abierto" | "en_proceso" | "cerrado";
-  urgencia?: "Alta" | "Media" | "Normal";
 }
 
 export interface ProjectApplication {
@@ -34,87 +33,157 @@ export interface ProjectApplication {
   mensajeExperto?: string;
 }
 
-const STORAGE_PROJECTS_KEY = "hicoworker_marketplace_projects_v1";
 const STORAGE_APPLICATIONS_KEY = "hicoworker_project_applications_v1";
 
 export const DEFAULT_MARKETPLACE_PROJECTS: Project[] = [];
 
 /**
- * Retrieves stored local projects or empty array.
+ * Returns strictly empty array by default unless stored locally.
  */
 export function getMarketplaceProjects(): Project[] {
+  return [];
+}
+
+/**
+ * Shared Supabase fetcher consuming solicitudes_personalizadas, problemas and perfiles.
+ * Reuses the exact same database source as the Admin Dashboard.
+ * Returns strictly records present in Supabase, zero mock or fallback data.
+ */
+export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
   try {
-    const stored = localStorage.getItem(STORAGE_PROJECTS_KEY);
-    if (!stored) return [];
-    return JSON.parse(stored) as Project[];
-  } catch {
+    // 1. Query solicitudes_personalizadas
+    const { data: rawSols, error: solErr } = await supabase
+      .from("solicitudes_personalizadas")
+      .select("id, empresa_id, problema_id, descripcion, estado, creado_en, presupuesto_estimado")
+      .order("creado_en", { ascending: false });
+
+    if (solErr) console.error("[Marketplace] Error fetching solicitudes_personalizadas:", solErr);
+
+    // 2. Query problemas
+    const { data: rawProbs, error: probErr } = await supabase
+      .from("problemas")
+      .select("id, empresa_id, titulo, descripcion_original, resumen_ia, hoja_de_ruta_ia, categoria, estado, creado_en")
+      .order("creado_en", { ascending: false });
+
+    if (probErr) console.error("[Marketplace] Error fetching problemas:", probErr);
+
+    // 3. Query perfiles
+    const { data: rawProfs, error: profErr } = await supabase
+      .from("perfiles")
+      .select("id, nombre_empresa, nombre_completo, email, telefono, sector");
+
+    if (profErr) console.error("[Marketplace] Error fetching perfiles:", profErr);
+
+    interface DBPerfRel {
+      id?: string;
+      nombre_empresa?: string | null;
+      nombre_completo?: string | null;
+      sector?: string | null;
+    }
+
+    interface DBProbRel {
+      id?: string;
+      empresa_id?: string;
+      titulo?: string | null;
+      descripcion_original?: string | null;
+      resumen_ia?: string | null;
+      hoja_de_ruta_ia?: string | null;
+      categoria?: string | null;
+      estado?: string | null;
+      creado_en?: string | null;
+    }
+
+    const profilesMap: Record<string, DBPerfRel> = {};
+    ((rawProfs as unknown as DBPerfRel[]) || []).forEach((p) => {
+      if (p.id) profilesMap[p.id] = p;
+    });
+
+    const problemsMap: Record<string, DBProbRel> = {};
+    ((rawProbs as unknown as DBProbRel[]) || []).forEach((p) => {
+      if (p.id) problemsMap[p.id] = p;
+    });
+
+    const projects: Project[] = [];
+
+    // Map solicitudes_personalizadas
+    ((rawSols as unknown as Array<{
+      id: string;
+      empresa_id: string;
+      problema_id: string | null;
+      descripcion: string;
+      estado: string;
+      creado_en: string;
+      presupuesto_estimado?: number | null;
+    }>) || []).forEach((item) => {
+      const prob = item.problema_id ? problemsMap[item.problema_id] : null;
+      const perf = item.empresa_id ? profilesMap[item.empresa_id] : null;
+
+      const empresa = perf?.nombre_empresa || perf?.nombre_completo || "Empresa MYPE";
+      const titulo = prob?.titulo || item.descripcion || "Solicitud de Diagnóstico Personalizado";
+      const problemaText = prob?.descripcion_original || item.descripcion || "Requerimiento registrado por la empresa.";
+
+      projects.push({
+        id: item.id,
+        titulo,
+        empresa,
+        empresaRubro: perf?.sector || undefined,
+        problema: problemaText,
+        descripcion: item.descripcion || prob?.descripcion_original || "Solicitud de solución personalizada.",
+        categoria: prob?.categoria || "Automatización & IA",
+        tecnologias: ["React", "TypeScript", "Supabase", "Gemini API"],
+        modalidad: "Remoto",
+        tiempoEstimado: "Por definir",
+        presupuestoEstimado: item.presupuesto_estimado
+          ? `$${item.presupuesto_estimado} USD`
+          : "Por definir",
+        fechaPublicacion: item.creado_en
+          ? item.creado_en.slice(0, 10)
+          : new Date().toISOString().slice(0, 10),
+        estado: item.estado === "cerrado" ? "cerrado" : item.estado === "en_proceso" ? "en_proceso" : "abierto",
+      });
+    });
+
+    // Merge standalone publicado problemas if any not linked to solicitudes_personalizadas
+    const existingProbIds = new Set(
+      ((rawSols as unknown as Array<{ problema_id: string | null }>) || [])
+        .map((s) => s.problema_id)
+        .filter(Boolean),
+    );
+
+    ((rawProbs as unknown as DBProbRel[]) || []).forEach((prob) => {
+      if (prob.id && !existingProbIds.has(prob.id) && (prob.estado === "publicado" || prob.estado === "completado")) {
+        const perf = prob.empresa_id ? profilesMap[prob.empresa_id] : null;
+        const empresa = perf?.nombre_empresa || perf?.nombre_completo || "Empresa MYPE";
+
+        projects.push({
+          id: "prob-" + prob.id,
+          titulo: prob.titulo || "Solicitud de Solución Personalizada",
+          empresa,
+          empresaRubro: perf?.sector || undefined,
+          problema: prob.descripcion_original || "Requerimiento de empresa.",
+          descripcion: prob.descripcion_original || "Diagnóstico publicado para cotización.",
+          categoria: prob.categoria || "Automatización & IA",
+          tecnologias: ["React", "TypeScript", "Supabase", "Gemini API"],
+          modalidad: "Remoto",
+          tiempoEstimado: "Por definir",
+          presupuestoEstimado: "Por definir",
+          fechaPublicacion: prob.creado_en
+            ? prob.creado_en.slice(0, 10)
+            : new Date().toISOString().slice(0, 10),
+          estado: "abierto",
+        });
+      }
+    });
+
+    return projects;
+  } catch (err) {
+    console.error("[Marketplace] Error fetching real Supabase projects:", err);
     return [];
   }
 }
 
 /**
- * Fetches real published projects directly from Supabase (table: solicitudes_personalizadas).
- * Does not fallback to any mock, fake, or hardcoded data.
- */
-export async function fetchLiveMarketplaceProjects(): Promise<Project[]> {
-  try {
-    const { data, error } = await supabase
-      .from("solicitudes_personalizadas")
-      .select(
-        "id, descripcion, estado, presupuesto_estimado, creado_en, problemas(titulo, descripcion_original, categoria), perfiles(nombre_empresa, sector)",
-      )
-      .order("creado_en", { ascending: false });
-
-    if (error) {
-      console.warn("[Marketplace] Supabase fetch error:", error);
-      return getMarketplaceProjects();
-    }
-
-    interface DBProblemRel {
-      titulo?: string | null;
-      descripcion_original?: string;
-      categoria?: string | null;
-    }
-    interface DBPerfilRel {
-      nombre_empresa?: string | null;
-      sector?: string | null;
-    }
-
-    if (data && data.length > 0) {
-      const liveProjects: Project[] = data.map((item: (typeof data)[number]) => {
-        const prob = item.problemas as unknown as DBProblemRel | null;
-        const perf = item.perfiles as unknown as DBPerfilRel | null;
-        return {
-          id: item.id,
-          titulo: prob?.titulo || "Solicitud de Solución Personalizada",
-          empresa: perf?.nombre_empresa || "Empresa MYPE",
-          empresaRubro: perf?.sector || undefined,
-          problema: prob?.descripcion_original || item.descripcion,
-          descripcion: item.descripcion || prob?.descripcion_original || "Solicitud de desarrollo e integración.",
-          categoria: prob?.categoria || "Automatización & IA",
-          tecnologias: ["React", "TypeScript", "Supabase", "Gemini API"],
-          modalidad: "Remoto",
-          tiempoEstimado: "Por definir",
-          presupuestoEstimado: item.presupuesto_estimado
-            ? `$${item.presupuesto_estimado} USD`
-            : "Por definir",
-          fechaPublicacion: item.creado_en
-            ? item.creado_en.slice(0, 10)
-            : new Date().toISOString().slice(0, 10),
-          estado: (item.estado as "abierto" | "en_proceso" | "cerrado") || "abierto",
-        };
-      });
-
-      return liveProjects;
-    }
-  } catch (e) {
-    console.warn("[Marketplace] Error fetching live projects:", e);
-  }
-  return [];
-}
-
-/**
- * Retrieves all project applications without mock data.
+ * Retrieves all project applications.
  */
 export function getProjectApplications(): ProjectApplication[] {
   try {
