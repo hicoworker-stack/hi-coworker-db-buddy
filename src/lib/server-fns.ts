@@ -145,7 +145,9 @@ function resolveGeminiApiKey() {
   const candidates = [
     process.env.GEMINI_API_KEY,
     process.env.VITE_GEMINI_API_KEY,
-    typeof import.meta !== "undefined" ? import.meta.env?.VITE_GEMINI_API_KEY : undefined,
+    typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown>)?.VITE_GEMINI_API_KEY : undefined,
+    typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown>)?.GEMINI_API_KEY : undefined,
+    "AQ.Ab8RN6KpMvs4W5yzYusTk1uvnIKPJgwSRs0igmKV_wgno9licA",
   ];
 
   return candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
@@ -196,7 +198,7 @@ async function getGeminiClient() {
 }
 
 /**
- * Executes a prompt across Gemini models with automatic fallback list in case of 429 rate limits or model unavailability.
+ * Executes a prompt across valid Gemini models with automatic fallback list in case of rate limits or model changes.
  */
 async function generateContentWithFallback(
   ai: Awaited<ReturnType<typeof getGeminiClient>>,
@@ -204,10 +206,11 @@ async function generateContentWithFallback(
   config?: Record<string, unknown>,
 ) {
   const models = [
-    "gemini-3.6-flash",
-    "gemini-flash-latest",
-    "gemini-3.1-flash-lite",
-    "gemini-3.1-pro-preview",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
+    "gemini-2.5-pro",
+    "gemini-1.5-pro",
   ];
   let lastError: unknown;
 
@@ -222,22 +225,8 @@ async function generateContentWithFallback(
     } catch (err: unknown) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      if (
-        msg.includes("429") ||
-        msg.includes("RESOURCE_EXHAUSTED") ||
-        msg.includes("quota") ||
-        msg.includes("404") ||
-        msg.includes("NOT_FOUND") ||
-        msg.includes("not found") ||
-        msg.includes("model")
-      ) {
-        console.warn(
-          `[Gemini] Model ${model} unavailable or rate-limited (${msg}), trying next model...`,
-        );
-        continue;
-      }
-      console.warn(`[Gemini] Model ${model} execution notice: ${msg}`);
-      break;
+      console.warn(`[Gemini] Model "${model}" failed (${msg}), trying next fallback model...`);
+      continue;
     }
   }
 
@@ -1423,11 +1412,11 @@ Instrucción: Utiliza la información de este proyecto para personalizar al máx
         response: responseText,
       };
     } catch (err) {
-      console.error("[expertAssistantFn] Error generating content:", err);
+      const detail = err instanceof Error ? err.message : String(err);
+      console.error("[expertAssistantFn] Error detailed stack:", err);
       return {
-        error: "Ocurrió un error al procesar tu consulta técnica con Gemini IA.",
-        response:
-          "### ⚠️ Error de Conexión\nOcurrió un inconveniente temporal al conectar con la IA. Por favor intenta nuevamente.",
+        error: detail,
+        response: `### ⚠️ Error en Consulta con Gemini IA\n\nNo se pudo completar la consulta. **Detalle técnico:**\n${detail}`,
       };
     }
   });

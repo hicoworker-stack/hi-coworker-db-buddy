@@ -161,6 +161,10 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
         },
       });
 
+      if (res.error) {
+        console.warn("[ExpertAIAssistant] Gemini response notice/error:", res.error);
+      }
+
       const assistantMsg: ChatMessage = {
         id: `ast_${Date.now()}`,
         role: "assistant",
