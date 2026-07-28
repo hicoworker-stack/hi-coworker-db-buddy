@@ -47,6 +47,32 @@ interface LoginSearch {
   redirect?: string;
 }
 
+interface CountryCodeOption {
+  code: string;
+  country: string;
+  flag: string;
+  digitsMin: number;
+  digitsMax: number;
+}
+
+const COUNTRY_CODES: CountryCodeOption[] = [
+  { code: "+51", country: "Perú", flag: "🇵🇪", digitsMin: 9, digitsMax: 9 },
+  { code: "+56", country: "Chile", flag: "🇨🇱", digitsMin: 9, digitsMax: 9 },
+  { code: "+34", country: "España", flag: "🇪🇸", digitsMin: 9, digitsMax: 9 },
+  { code: "+52", country: "México", flag: "🇲🇽", digitsMin: 10, digitsMax: 10 },
+  { code: "+57", country: "Colombia", flag: "🇨🇴", digitsMin: 10, digitsMax: 10 },
+  { code: "+54", country: "Argentina", flag: "🇦🇷", digitsMin: 10, digitsMax: 11 },
+  { code: "+1", country: "Estados Unidos / Canadá", flag: "🇺🇸", digitsMin: 10, digitsMax: 10 },
+  { code: "+593", country: "Ecuador", flag: "🇪🇨", digitsMin: 9, digitsMax: 9 },
+  { code: "+502", country: "Guatemala", flag: "🇬🇹", digitsMin: 8, digitsMax: 8 },
+  { code: "+506", country: "Costa Rica", flag: "🇨🇷", digitsMin: 8, digitsMax: 8 },
+  { code: "+507", country: "Panamá", flag: "🇵🇦", digitsMin: 8, digitsMax: 8 },
+  { code: "+598", country: "Uruguay", flag: "🇺🇾", digitsMin: 8, digitsMax: 8 },
+  { code: "+591", country: "Bolivia", flag: "🇧🇴", digitsMin: 8, digitsMax: 8 },
+  { code: "+58", country: "Venezuela", flag: "🇻🇪", digitsMin: 10, digitsMax: 10 },
+  { code: "+55", country: "Brasil", flag: "🇧🇷", digitsMin: 10, digitsMax: 11 },
+];
+
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     role: typeof search.role === "string" ? search.role : undefined,
@@ -66,6 +92,8 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState<CountryCodeOption>(COUNTRY_CODES[0]);
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [showPasswordFields, setShowPasswordFields] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -99,6 +127,40 @@ function Login() {
       mounted = false;
     };
   }, [explicitRedirect]);
+
+  function validateAndGetE164Phone(): { valid: boolean; phoneE164?: string; error?: string } {
+    let cleanDigits = phoneNumber.replace(/\D/g, "");
+    if (!cleanDigits) {
+      return {
+        valid: false,
+        error: "El número de teléfono es obligatorio para crear tu cuenta.",
+      };
+    }
+
+    // Strip leading zero if user typed e.g. 0987654321
+    if (cleanDigits.startsWith("0") && cleanDigits.length > selectedCountry.digitsMin) {
+      cleanDigits = cleanDigits.substring(1);
+    }
+
+    if (
+      cleanDigits.length < selectedCountry.digitsMin ||
+      cleanDigits.length > selectedCountry.digitsMax
+    ) {
+      if (selectedCountry.digitsMin === selectedCountry.digitsMax) {
+        return {
+          valid: false,
+          error: `El número de teléfono para ${selectedCountry.country} (${selectedCountry.flag}) debe tener exactamente ${selectedCountry.digitsMin} dígitos.`,
+        };
+      }
+      return {
+        valid: false,
+        error: `El número de teléfono para ${selectedCountry.country} (${selectedCountry.flag}) debe tener entre ${selectedCountry.digitsMin} y ${selectedCountry.digitsMax} dígitos.`,
+      };
+    }
+
+    const phoneE164 = `${selectedCountry.code}${cleanDigits}`;
+    return { valid: true, phoneE164 };
+  }
 
   async function handleSignIn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -137,14 +199,24 @@ function Login() {
     setLoading(true);
     setMessage(null);
 
-    // Validate password match
+    // 1. Validate phone number first
+    const phoneCheck = validateAndGetE164Phone();
+    if (!phoneCheck.valid || !phoneCheck.phoneE164) {
+      setMessage(phoneCheck.error || "Número de teléfono inválido.");
+      setLoading(false);
+      return;
+    }
+
+    const fullPhone = phoneCheck.phoneE164;
+
+    // 2. Validate password match
     if (password !== confirmPassword) {
       setMessage("Las contraseñas no coinciden. Por favor verifica.");
       setLoading(false);
       return;
     }
 
-    // Validate password strength
+    // 3. Validate password strength
     if (password.length < 6) {
       setMessage("La contraseña debe tener al menos 6 caracteres.");
       setLoading(false);
@@ -152,27 +224,81 @@ function Login() {
     }
 
     try {
+      const roleToAssign = isBuilderRole ? "builder" : "empresa";
+      const userFullName = email.split("@")[0] || "Usuario";
+
       const res = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            telefono: fullPhone,
+            phone: fullPhone,
+            nombre_completo: userFullName,
+            pais: selectedCountry.country,
+          },
+        },
       });
+
       if (res.error) {
         setMessage(res.error.message || "Error al crear la cuenta. Por favor intenta nuevamente.");
-      } else if (res.data.session?.user) {
-        const dest = explicitRedirect
-          ? explicitRedirect
-          : await resolveRoleDashboard(res.data.session.user.id);
-        window.location.assign(dest);
       } else {
-        // Direct auto-login if session was not attached in signUp response
-        const loginRes = await supabase.auth.signInWithPassword({ email, password });
-        if (loginRes.error) {
-          setMessage(loginRes.error.message || "Cuenta creada, pero ocurrió un error al ingresar.");
-        } else if (loginRes.data.session?.user) {
+        const userId = res.data?.session?.user?.id || res.data?.user?.id;
+
+        if (userId) {
+          // Persist user profile directly into perfiles table in Supabase
+          try {
+            await supabase.from("perfiles").upsert(
+              {
+                id: userId,
+                nombre_completo: userFullName,
+                telefono: fullPhone,
+                pais: selectedCountry.country,
+                rol: roleToAssign,
+                actualizado_en: new Date().toISOString(),
+              },
+              { onConflict: "id" },
+            );
+          } catch (pe) {
+            console.warn("[Login] Could not upsert perfiles on signUp:", pe);
+          }
+        }
+
+        if (res.data.session?.user) {
           const dest = explicitRedirect
             ? explicitRedirect
-            : await resolveRoleDashboard(loginRes.data.session.user.id);
+            : await resolveRoleDashboard(res.data.session.user.id);
           window.location.assign(dest);
+        } else {
+          // Direct auto-login if session was not attached in signUp response
+          const loginRes = await supabase.auth.signInWithPassword({ email, password });
+          if (loginRes.error) {
+            setMessage(
+              loginRes.error.message || "Cuenta creada, pero ocurrió un error al ingresar.",
+            );
+          } else if (loginRes.data.session?.user) {
+            const loginUserId = loginRes.data.session.user.id;
+            try {
+              await supabase.from("perfiles").upsert(
+                {
+                  id: loginUserId,
+                  nombre_completo: userFullName,
+                  telefono: fullPhone,
+                  pais: selectedCountry.country,
+                  rol: roleToAssign,
+                  actualizado_en: new Date().toISOString(),
+                },
+                { onConflict: "id" },
+              );
+            } catch {
+              // ignore
+            }
+
+            const dest = explicitRedirect
+              ? explicitRedirect
+              : await resolveRoleDashboard(loginUserId);
+            window.location.assign(dest);
+          }
         }
       }
     } catch (err) {
@@ -266,18 +392,69 @@ function Login() {
             </label>
 
             {showPasswordFields && (
-              <label className="text-sm">
-                <span className="sr-only">Confirmar contraseña</span>
-                <input
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirmar contraseña"
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-                  aria-label="Confirmar contraseña"
-                />
-              </label>
+              <>
+                <div className="space-y-1 my-0.5">
+                  <label className="text-xs font-medium text-foreground flex items-center justify-between">
+                    <span>
+                      Número de teléfono <span className="text-destructive">*</span>
+                    </span>
+                    <span className="text-[10px] text-muted-foreground font-mono">
+                      Formato E.164
+                    </span>
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={selectedCountry.code}
+                      onChange={(e) => {
+                        const found = COUNTRY_CODES.find((c) => c.code === e.target.value);
+                        if (found) setSelectedCountry(found);
+                      }}
+                      className="rounded-md border border-input bg-background px-2.5 py-2 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer shrink-0 max-w-[130px]"
+                      aria-label="Código de país"
+                    >
+                      {COUNTRY_CODES.map((c) => (
+                        <option key={c.code + c.country} value={c.code}>
+                          {c.flag} {c.code} ({c.country})
+                        </option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="tel"
+                      required
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder={`Ej: ${
+                        selectedCountry.digitsMin === 9 ? "987654321" : "5512345678"
+                      }`}
+                      className="flex-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                      aria-label="Número de teléfono"
+                    />
+                  </div>
+                  {phoneNumber.trim().length > 0 && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Guardado como:{" "}
+                      <span className="font-mono text-foreground font-semibold">
+                        {selectedCountry.code}
+                        {phoneNumber.replace(/\D/g, "")}
+                      </span>
+                    </p>
+                  )}
+                </div>
+
+                <label className="text-sm">
+                  <span className="sr-only">Confirmar contraseña</span>
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirmar contraseña"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                    aria-label="Confirmar contraseña"
+                  />
+                </label>
+              </>
             )}
 
             <div className="flex items-center justify-between gap-4 mt-1">

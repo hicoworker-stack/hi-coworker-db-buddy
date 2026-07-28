@@ -248,12 +248,23 @@ function createMockSupabaseClient() {
       notifyAuthChange("SIGNED_IN", session);
       return { data: { session, user: session.user }, error: null };
     },
-    async signUp({ email }: { email: string }) {
+    async signUp({
+      email,
+      options,
+    }: {
+      email: string;
+      password?: string;
+      options?: { data?: Record<string, any> };
+    }) {
+      const userMeta = options?.data || {};
       const session = {
         user: {
           id: "mock-user-" + Math.random().toString(36).substring(2, 9),
           email: email || "demo@hicoworker.com",
-          user_metadata: { nombre_completo: email.split("@")[0] || "Usuario" },
+          user_metadata: {
+            nombre_completo: email.split("@")[0] || "Usuario",
+            ...userMeta,
+          },
         },
         access_token: "mock-token",
       };
@@ -331,6 +342,11 @@ function createMockSupabaseClient() {
         const updated = [...rows, ...newRows];
         setMockTable(tableName, updated);
         filtered = [...newRows];
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("supabase_table_changed", { detail: { table: tableName } }),
+          );
+        }
         return builder;
       },
       update(data: any) {
@@ -343,6 +359,11 @@ function createMockSupabaseClient() {
         });
         setMockTable(tableName, updatedRows);
         filtered = filtered.map((f) => ({ ...f, ...data }));
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("supabase_table_changed", { detail: { table: tableName } }),
+          );
+        }
         return builder;
       },
       then(onfulfilled?: (value: any) => any, onrejected?: (reason: any) => any) {
@@ -353,9 +374,19 @@ function createMockSupabaseClient() {
     return builder;
   };
 
+  const channel = (_name: string) => {
+    const channelObj = {
+      on: (_event: string, _opts: any, _callback: Function) => channelObj,
+      subscribe: (_cb?: Function) => channelObj,
+      unsubscribe: () => {},
+    };
+    return channelObj;
+  };
+
   return {
     auth,
     from,
+    channel,
   } as any;
 }
 

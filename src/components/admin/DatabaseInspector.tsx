@@ -92,20 +92,41 @@ export function DatabaseInspector() {
   const fetchTableData = async (tableName: TableName) => {
     setLoading(true);
     setErrorMsg(null);
-    setRows([]);
 
     try {
-      // 1. Fetch live from Supabase
-      const { data, error } = await supabase
+      // 1. Attempt ordered query by creado_en or created_at descending
+      let res = await supabase
         .from(tableName as unknown as never)
         .select("*")
+        .order("creado_en", { ascending: false })
         .limit(100);
 
-      if (error) {
-        console.warn(`[DatabaseInspector] Supabase error fetching ${tableName}:`, error);
-        setErrorMsg(`Aviso de consulta: ${error.message}`);
-      } else if (data) {
-        setRows(data as Record<string, unknown>[]);
+      if (res.error) {
+        res = await supabase
+          .from(tableName as unknown as never)
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(100);
+      }
+
+      if (res.error) {
+        res = await supabase
+          .from(tableName as unknown as never)
+          .select("*")
+          .limit(100);
+      }
+
+      if (res.error) {
+        console.warn(`[DatabaseInspector] Supabase error fetching ${tableName}:`, res.error);
+        setErrorMsg(`Aviso de consulta: ${res.error.message}`);
+      } else if (res.data) {
+        // Ensure newest records are always top-sorted
+        const sorted = [...(res.data as Record<string, unknown>[])].sort((a, b) => {
+          const dateA = String(a.creado_en || a.created_at || a.id || "");
+          const dateB = String(b.creado_en || b.created_at || b.id || "");
+          return dateB.localeCompare(dateA);
+        });
+        setRows(sorted);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -117,6 +138,35 @@ export function DatabaseInspector() {
 
   useEffect(() => {
     fetchTableData(selectedTable);
+
+    const handleRefresh = () => {
+      fetchTableData(selectedTable);
+    };
+
+    window.addEventListener("solicitud_created", handleRefresh);
+    window.addEventListener("supabase_table_changed", handleRefresh);
+
+    let channelObj: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      if (typeof supabase.channel === "function") {
+        channelObj = supabase
+          .channel(`public:${selectedTable}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: selectedTable }, () => {
+            fetchTableData(selectedTable);
+          })
+          .subscribe();
+      }
+    } catch (e) {
+      console.warn("[DatabaseInspector] Realtime channel setup warning:", e);
+    }
+
+    return () => {
+      window.removeEventListener("solicitud_created", handleRefresh);
+      window.removeEventListener("supabase_table_changed", handleRefresh);
+      if (channelObj && typeof channelObj.unsubscribe === "function") {
+        channelObj.unsubscribe();
+      }
+    };
   }, [selectedTable]);
 
   // Search filter

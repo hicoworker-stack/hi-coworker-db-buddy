@@ -185,7 +185,7 @@ function Hero({ session, loading }: AuthProps) {
             {/* Subtitle - Fully visible, responsive auto height/width, single-session typewriter animation */}
             <div className="w-full max-w-[520px] mb-6 sm:mb-8 min-h-[4.5rem] flex items-start">
               <SingleSessionTypewriter
-                text="Cuéntanos qué quieres mejorar. Nuestra IA lo transforma en un plan de acción con pasos prácticos y te conecta con el experto ideal para construirlo."
+                text="Cuéntanos tu problema. Nuestra IA la entiende y conecta tu desafío con jóvenes innovadores que crean soluciones tecnológicas reales."
                 storageKey="hero_subtitle_typewriter_seen"
                 typingSpeed={20}
                 className="text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed h-auto w-full max-w-full overflow-visible"

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { updateBuilderStatusFn, type BuilderEvaluationResult } from "@/lib/server-fns";
 import { ProjectApplicationsAdmin } from "@/components/admin/ProjectApplicationsAdmin";
 import { DatabaseInspector } from "@/components/admin/DatabaseInspector";
+import { ProyectosSolicitadosAdmin } from "@/components/admin/ProyectosSolicitadosAdmin";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -62,7 +63,9 @@ interface BuilderRecord {
 }
 
 function AdminPage() {
-  const [activeTab, setActiveTab] = useState<"builders" | "postulaciones" | "database">("builders");
+  const [activeTab, setActiveTab] = useState<
+    "builders" | "solicitudes" | "postulaciones" | "database"
+  >("builders");
   const [builders, setBuilders] = useState<BuilderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
@@ -295,7 +298,7 @@ function AdminPage() {
             </div>
           )}
 
-          {/* Navigation Tabs (Builders vs Postulaciones vs Base de Datos) */}
+          {/* Navigation Tabs (Builders vs Solicitudes vs Postulaciones vs Base de Datos) */}
           <div className="flex items-center gap-3 border-b border-border/80 pb-3 overflow-x-auto">
             <button
               onClick={() => setActiveTab("builders")}
@@ -307,6 +310,18 @@ function AdminPage() {
             >
               <Users className="h-4 w-4" />
               <span>Evaluación de Builders ({builders.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("solicitudes")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "solicitudes"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              <span>Proyectos Solicitados</span>
             </button>
 
             <button
@@ -336,6 +351,8 @@ function AdminPage() {
 
           {activeTab === "database" ? (
             <DatabaseInspector />
+          ) : activeTab === "solicitudes" ? (
+            <ProyectosSolicitadosAdmin />
           ) : activeTab === "postulaciones" ? (
             <ProjectApplicationsAdmin />
           ) : (

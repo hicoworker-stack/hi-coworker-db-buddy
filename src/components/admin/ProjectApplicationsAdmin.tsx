@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Briefcase,
   Search,
@@ -27,28 +28,153 @@ export function ProjectApplicationsAdmin() {
   const [searchTerm, setSearchTerm] = useState("");
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  const loadData = () => {
+  const loadData = async () => {
     setLoading(true);
-    const data = getProjectApplications();
-    setApplications(data);
+    const localApps = getProjectApplications();
+
+    try {
+      // Query ALL solicitudes_personalizadas directly from Supabase (no filters, newest first)
+      const { data, error } = await supabase
+        .from("solicitudes_personalizadas")
+        .select(
+          "*, problemas(titulo, descripcion_original, categoria), perfiles(nombre_empresa, nombre_completo, sector)",
+        )
+        .order("creado_en", { ascending: false });
+
+      if (error) {
+        console.warn("[ProjectApplicationsAdmin] Supabase error fetching solicitudes:", error);
+      }
+
+      if (data && data.length > 0) {
+        interface DBProbRel {
+          titulo?: string | null;
+          descripcion_original?: string | null;
+          categoria?: string | null;
+        }
+        interface DBPerfRel {
+          nombre_empresa?: string | null;
+          nombre_completo?: string | null;
+          sector?: string | null;
+        }
+
+        const liveApps: ProjectApplication[] = data.map((item: (typeof data)[number]) => {
+          const prob = item.problemas as unknown as DBProbRel | null;
+          const perf = item.perfiles as unknown as DBPerfRel | null;
+
+          const title = prob?.titulo || item.descripcion || "Solicitud de Empresa MYPE";
+          const empresaName = perf?.nombre_empresa || perf?.nombre_completo || "Empresa MYPE";
+
+          const statusMap: Record<
+            string,
+            "postulado" | "en_evaluacion" | "seleccionado" | "desestimado"
+          > = {
+            recibido: "postulado",
+            en_revision: "en_evaluacion",
+            en_evaluacion: "en_evaluacion",
+            aprobado: "seleccionado",
+            seleccionado: "seleccionado",
+            rechazado: "desestimado",
+            desestimado: "desestimado",
+          };
+
+          return {
+            id: item.id,
+            projectId: item.problema_id || item.id,
+            projectTitle: title,
+            empresa: empresaName,
+            builderId: item.empresa_id || item.id,
+            builderName: perf?.nombre_completo || empresaName,
+            builderEmail: "solicitud.empresa@hicoworker.com",
+            builderScore: 95,
+            builderSpecialty: prob?.categoria || "Solicitud Directa de Empresa",
+            builderTechnologies: ["Supabase", "React", "Gemini API"],
+            estado: statusMap[item.estado || "recibido"] || "postulado",
+            fechaPostulacion: item.creado_en || new Date().toISOString(),
+            mensajeExperto:
+              item.descripcion ||
+              prob?.descripcion_original ||
+              "Solicitud ingresada directamente por la empresa.",
+          };
+        });
+
+        const liveIds = new Set(liveApps.map((a) => a.id));
+        const nonDuplicateLocal = localApps.filter((a) => !liveIds.has(a.id));
+        setApplications([...liveApps, ...nonDuplicateLocal]);
+        setLoading(false);
+        return;
+      }
+    } catch (err) {
+      console.warn("[ProjectApplicationsAdmin] Error loading live solicitudes:", err);
+    }
+
+    setApplications(localApps);
     setLoading(false);
   };
 
   useEffect(() => {
     loadData();
+
+    const handleRefresh = () => {
+      loadData();
+    };
+
+    window.addEventListener("solicitud_created", handleRefresh);
+    window.addEventListener("supabase_table_changed", handleRefresh);
+
+    let channelObj: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      if (typeof supabase.channel === "function") {
+        channelObj = supabase
+          .channel("public:solicitudes_personalizadas:admin")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "solicitudes_personalizadas" },
+            () => {
+              loadData();
+            },
+          )
+          .subscribe();
+      }
+    } catch (e) {
+      console.warn("[ProjectApplicationsAdmin] Realtime subscribe warning:", e);
+    }
+
+    return () => {
+      window.removeEventListener("solicitud_created", handleRefresh);
+      window.removeEventListener("supabase_table_changed", handleRefresh);
+      if (channelObj && typeof channelObj.unsubscribe === "function") {
+        channelObj.unsubscribe();
+      }
+    };
   }, []);
 
-  const handleUpdateStatus = (
+  const handleUpdateStatus = async (
     appId: string,
     nuevoEstado: "postulado" | "en_evaluacion" | "seleccionado" | "desestimado",
   ) => {
     setProcessingId(appId);
-    setTimeout(() => {
-      updateProjectApplicationStatus(appId, nuevoEstado);
-      const updated = applications.map((a) => (a.id === appId ? { ...a, estado: nuevoEstado } : a));
-      setApplications(updated);
-      setProcessingId(null);
-    }, 400);
+
+    const dbStatusMap: Record<string, "recibido" | "en_evaluacion" | "aprobado" | "rechazado"> = {
+      postulado: "recibido",
+      en_evaluacion: "en_evaluacion",
+      seleccionado: "aprobado",
+      desestimado: "rechazado",
+    };
+
+    try {
+      await supabase
+        .from("solicitudes_personalizadas")
+        .update({ estado: dbStatusMap[nuevoEstado] })
+        .eq("id", appId);
+    } catch (err) {
+      console.warn("[ProjectApplicationsAdmin] Status update DB warning:", err);
+    }
+
+    updateProjectApplicationStatus(appId, nuevoEstado);
+    setApplications((prev) =>
+      prev.map((a) => (a.id === appId ? { ...a, estado: nuevoEstado } : a)),
+    );
+    setProcessingId(null);
   };
 
   const filteredApps = applications.filter((app) => {

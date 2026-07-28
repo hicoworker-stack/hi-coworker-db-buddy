@@ -256,18 +256,23 @@ function Diagnostico() {
     };
 
     try {
+      const isValidUUID = (idStr: string | null | undefined): boolean => {
+        if (!idStr) return false;
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idStr);
+      };
+
       // ── 1. Auth check ────────────────────────────────────────────
       const { data: sd } = await supabase.auth.getSession();
       let userId = sd.session?.user?.id;
-      if (!userId) {
+      if (!isValidUUID(userId)) {
         try {
           userId = localStorage.getItem("hi_coworker_local_user_id") || undefined;
-          if (!userId) {
-            userId = `local-user-${generateUUID().slice(0, 8)}`;
-            localStorage.setItem("hi_coworker_local_user_id", userId);
+          if (!isValidUUID(userId)) {
+            userId = generateUUID();
+            localStorage.setItem("hi_coworker_local_user_id", userId!);
           }
         } catch {
-          userId = "local-user-guest";
+          userId = generateUUID();
         }
       }
 
@@ -833,7 +838,7 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
           <Brain className="h-8 w-8 text-foreground" />
         </div>
 
-        <StepEyebrow label="Diagnóstico IA para MYPEs" />
+        <StepEyebrow label="Diagnóstico IA" />
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Cuéntanos sobre tu negocio.
           <br />

@@ -64,7 +64,7 @@ export function LiveCounter() {
           >
             {formattedCount}
           </span>
-          <span className="text-muted-foreground">soluciones creadas con IA</span>
+          <span className="text-muted-foreground">soluciones creadas</span>
         </span>
       </div>
     </div>

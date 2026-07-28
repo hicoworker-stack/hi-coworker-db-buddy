@@ -20,8 +20,6 @@ import {
   Lightbulb,
   Map,
   Clock,
-  Zap,
-  BarChart2,
   Wrench,
   TrendingUp,
   HelpCircle,
@@ -29,10 +27,13 @@ import {
   Send,
   Pencil,
   CheckCircle2,
-  Layers,
   Loader2,
   ChevronDown,
   ChevronUp,
+  ShieldAlert,
+  CheckSquare,
+  Award,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VistaPreviaSolucionModal } from "@/components/solutions-preview";
@@ -74,9 +75,66 @@ function ResultadosDiagnostico() {
   const [isPublished, setIsPublished] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
   const [submitErrorMsg, setSubmitErrorMsg] = useState<string | null>(null);
+  const [solicitudEstado, setSolicitudEstado] = useState<string | null>(null);
 
-  // Toggle for full details
+  // Toggle for detailed analysis (Section 5)
   const [showFullDetails, setShowFullDetails] = useState(false);
+
+  const checkSolicitudEstado = async () => {
+    if (!problemId) return;
+    try {
+      const { data: sol } = await supabase
+        .from("solicitudes_personalizadas")
+        .select("estado")
+        .eq("problema_id", problemId)
+        .order("creado_en", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (sol && sol.estado) {
+        setIsPublished(true);
+        setSolicitudEstado(sol.estado);
+      }
+    } catch (err) {
+      console.warn("Check solicitud estado error:", err);
+    }
+  };
+
+  useEffect(() => {
+    checkSolicitudEstado();
+
+    const handleRefresh = () => checkSolicitudEstado();
+    window.addEventListener("solicitud_updated", handleRefresh);
+    window.addEventListener("solicitud_created", handleRefresh);
+    window.addEventListener("supabase_table_changed", handleRefresh);
+
+    let channelObj: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      if (typeof supabase.channel === "function") {
+        channelObj = supabase
+          .channel("public:solicitudes_personalizadas:resultados")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "solicitudes_personalizadas" },
+            () => {
+              checkSolicitudEstado();
+            },
+          )
+          .subscribe();
+      }
+    } catch (e) {
+      console.warn("Realtime error in resultados:", e);
+    }
+
+    return () => {
+      window.removeEventListener("solicitud_updated", handleRefresh);
+      window.removeEventListener("solicitud_created", handleRefresh);
+      window.removeEventListener("supabase_table_changed", handleRefresh);
+      if (channelObj && typeof channelObj.unsubscribe === "function") {
+        channelObj.unsubscribe();
+      }
+    };
+  }, [problemId]);
 
   useEffect(() => {
     let mounted = true;
@@ -154,7 +212,6 @@ function ResultadosDiagnostico() {
               (dbData.estado !== "completado" && dbData.estado !== "publicado") ||
               !dbData.hoja_de_ruta_ia
             ) {
-              // Intenta cargar desde la tabla mock local en localStorage por si acaso
               try {
                 const list = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
                 const found = list.find(
@@ -213,61 +270,212 @@ function ResultadosDiagnostico() {
   const handlePublish = async () => {
     if (!problemId || publishing || isPublished) return;
     setPublishing(true);
-
-    let publishFailed = false;
+    setSubmitErrorMsg(null);
 
     try {
-      // 1. Resolve the current user (empresa_id) so the solicitud is owned correctly
-      const { data: sd } = await supabase.auth.getSession();
-      const empresaId = sd.session?.user?.id || localStorage.getItem("hi_coworker_local_user_id");
-
-      // 2. Update the problem status to "publicado"
-      const { error: problemErr } = await supabase
-        .from("problemas")
-        .update({ estado: "publicado" })
-        .eq("id", problemId);
-
-      if (problemErr) {
-        console.warn("[Publish] Could not update problem status:", problemErr.message);
+      // ── 0. Require an authenticated Supabase session ──────────────────
+      // RLS policies enforce `auth.uid() = empresa_id` on both `problemas`
+      // and `solicitudes_personalizadas`. Without a valid session, every
+      // INSERT is silently rejected by the database. We must detect this
+      // early and surface a clear error instead of showing false success.
+      const { data: sd, error: sessionErr } = await supabase.auth.getSession();
+      if (sessionErr || !sd.session?.user?.id) {
+        setSubmitErrorMsg(
+          "Debes iniciar sesión para publicar una solicitud. Por favor, inicia sesión y vuelve a intentarlo.",
+        );
+        return;
       }
 
-      // 3. Create a solicitudes_personalizadas row linked to the problem
-      if (empresaId) {
-        try {
-          const { data: prof } = await supabase
-            .from("perfiles")
-            .select("id")
-            .eq("id", empresaId)
-            .maybeSingle();
+      const activeEmpresaId = sd.session.user.id;
 
-          if (!prof) {
-            await supabase.from("perfiles").insert({
-              id: empresaId,
-              nombre_completo: sd.session?.user?.email?.split("@")[0] || "Empresa MYPE",
-              rol: "empresa",
-            });
+      const isValidUUID = (idStr: string | null | undefined): boolean => {
+        if (!idStr) return false;
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idStr);
+      };
+
+      // 1. Ensure profile exists in perfiles table in Supabase
+      try {
+        const { data: prof } = await supabase
+          .from("perfiles")
+          .select("id, email, telefono")
+          .eq("id", activeEmpresaId)
+          .maybeSingle();
+
+        const userEmail = sd.session.user.email || null;
+        const userPhone =
+          (sd.session.user.user_metadata?.telefono as string) ||
+          (sd.session.user.user_metadata?.phone as string) ||
+          null;
+        const userName =
+          (sd.session.user.user_metadata?.nombre_completo as string) ||
+          sd.session.user.email?.split("@")[0] ||
+          "Empresa MYPE";
+
+        if (!prof) {
+          await supabase.from("perfiles").insert({
+            id: activeEmpresaId,
+            email: userEmail,
+            telefono: userPhone,
+            nombre_completo: userName,
+            nombre_empresa: "Empresa MYPE",
+            rol: "empresa",
+          });
+        } else {
+          const updates: Record<string, unknown> = {};
+          if (!prof.email && userEmail) updates.email = userEmail;
+          if (!prof.telefono && userPhone) updates.telefono = userPhone;
+          if (Object.keys(updates).length > 0) {
+            await supabase.from("perfiles").update(updates).eq("id", activeEmpresaId);
           }
-        } catch (pe) {
-          console.warn("[Publish] Profile check warning:", pe);
         }
+      } catch (pe) {
+        console.warn("[Publish] Profile check warning:", pe);
+      }
 
-        const { error: solErr } = await supabase.from("solicitudes_personalizadas").insert({
-          empresa_id: empresaId,
-          problema_id: problemId,
-          descripcion:
-            schema?.recommendedSolution.description ||
-            schema?.summary ||
-            "Diagnóstico publicado para cotización",
-          estado: "recibido",
-        });
+      // 2. Ensure problem exists / is updated in problemas table in Supabase.
+      // Errors here are fatal: if the row can't be saved, solicitudes will
+      // have no valid FK and the admin dashboard won't have context.
+      let validProblemId: string | null = problemId || null;
+      if (validProblemId && !isValidUUID(validProblemId)) {
+        validProblemId = null;
+      }
 
-        if (solErr) {
-          console.warn("[Publish] Could not create solicitud:", solErr.message);
-          if (solErr.code !== "23505") publishFailed = true;
+      if (validProblemId) {
+        const { data: probExists } = await supabase
+          .from("problemas")
+          .select("id")
+          .eq("id", validProblemId)
+          .maybeSingle();
+
+        if (!probExists) {
+          let { error: insProbErr } = await supabase.from("problemas").insert({
+            id: validProblemId,
+            empresa_id: activeEmpresaId,
+            titulo: schema?.recommendedSolution?.title || "Diagnóstico de Empresa MYPE",
+            descripcion_original: schema?.summary || "Diagnóstico publicado para cotización",
+            estado: "publicado",
+            resumen_ia: schema?.summary || null,
+            hoja_de_ruta_ia: schema ? JSON.stringify(schema) : null,
+          });
+
+          // Fallback to "completado" if "publicado" is not accepted by DB enum
+          if (insProbErr && insProbErr.code === "22P02" && insProbErr.message?.includes("estado_diagnostico")) {
+            const { error: retryErr } = await supabase.from("problemas").insert({
+              id: validProblemId,
+              empresa_id: activeEmpresaId,
+              titulo: schema?.recommendedSolution?.title || "Diagnóstico de Empresa MYPE",
+              descripcion_original: schema?.summary || "Diagnóstico publicado para cotización",
+              estado: "completado",
+              resumen_ia: schema?.summary || null,
+              hoja_de_ruta_ia: schema ? JSON.stringify(schema) : null,
+            });
+            insProbErr = retryErr;
+          }
+
+          if (insProbErr) {
+            // Code 42501 = insufficient_privilege (RLS), 23505 = already exists (safe to ignore)
+            if (insProbErr.code === "23505") {
+              // Row already exists — not an error, continue.
+            } else if (insProbErr.code === "42501" || insProbErr.code === "PGRST301") {
+              console.error("[Publish] RLS denied INSERT on problemas:", insProbErr);
+              setSubmitErrorMsg(
+                `Sin permisos para guardar el diagnóstico (RLS): ${insProbErr.message}. Verifica que tu sesión tenga el rol correcto.`,
+              );
+              return;
+            } else if (insProbErr.code === "22P02") {
+              // Invalid UUID — drop the FK reference but continue
+              validProblemId = null;
+            } else {
+              console.error("[Publish] Could not insert problema row:", insProbErr);
+              setSubmitErrorMsg(
+                `Error al guardar el diagnóstico: ${insProbErr.message}`,
+              );
+              return;
+            }
+          }
+        } else {
+          const { error: updProbErr } = await supabase
+            .from("problemas")
+            .update({
+              estado: "completado",
+              resumen_ia: schema?.summary || undefined,
+              hoja_de_ruta_ia: schema ? JSON.stringify(schema) : undefined,
+            })
+            .eq("id", validProblemId);
+
+          if (updProbErr && updProbErr.code !== "42501") {
+            // Non-RLS update error: log but do not block
+            console.warn("[Publish] Could not update problema row:", updProbErr.message);
+          }
         }
       }
 
-      // 4. Keep a local backup for offline resilience
+      // 3. Insert into solicitudes_personalizadas — this is the critical write
+      // that feeds ProyectosSolicitadosAdmin. Any error here must be surfaced.
+      const { error: solErr } = await supabase.from("solicitudes_personalizadas").insert({
+        empresa_id: activeEmpresaId,
+        problema_id: validProblemId,
+        descripcion:
+          schema?.recommendedSolution?.description ||
+          schema?.summary ||
+          "Diagnóstico publicado para cotización",
+        estado: "recibido",
+      });
+
+      if (solErr) {
+        if (solErr.code === "23505") {
+          // Duplicate — treat as already published, continue to success.
+        } else if (solErr.code === "42501" || solErr.code === "PGRST301") {
+          console.error("[Publish] RLS denied INSERT on solicitudes_personalizadas:", solErr);
+          setSubmitErrorMsg(
+            `Sin permisos para publicar la solicitud (RLS): ${solErr.message}. Verifica que tu sesión tenga el rol correcto.`,
+          );
+          return;
+        } else if (solErr.code === "23503" && validProblemId) {
+          // FK violation — retry without the problema_id reference
+          const { error: fallbackSolErr } = await supabase
+            .from("solicitudes_personalizadas")
+            .insert({
+              empresa_id: activeEmpresaId,
+              problema_id: null,
+              descripcion:
+                schema?.recommendedSolution?.description ||
+                schema?.summary ||
+                "Diagnóstico publicado para cotización",
+              estado: "recibido",
+            });
+          if (fallbackSolErr && fallbackSolErr.code !== "23505") {
+            console.error("[Publish] Fallback solicitud insert failed:", fallbackSolErr);
+            setSubmitErrorMsg(
+              `No se pudo guardar la solicitud: ${fallbackSolErr.message}`,
+            );
+            return;
+          }
+        } else {
+          console.error("[Publish] Could not create solicitud:", solErr);
+          setSubmitErrorMsg(
+            `No se pudo publicar la solicitud: ${solErr.message}`,
+          );
+          return;
+        }
+      }
+
+      // ── Both writes confirmed. Now update local state and dispatch events. ──
+
+      // Dispatch real-time events for immediate UI update in Admin Dashboard
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("solicitud_created", {
+            detail: { empresaId: activeEmpresaId, problemId: validProblemId },
+          }),
+        );
+        window.dispatchEvent(
+          new CustomEvent("supabase_table_changed", {
+            detail: { table: "solicitudes_personalizadas" },
+          }),
+        );
+      }
+
       try {
         const list = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
         const idx = list.findIndex((p: { id: string }) => p.id === problemId);
@@ -279,15 +487,9 @@ function ResultadosDiagnostico() {
         console.warn("Local storage backup warning:", e);
       }
 
-      if (publishFailed) {
-        setSubmitErrorMsg("No se pudo publicar la solicitud. Inténtalo nuevamente.");
-        return;
-      }
-
       setIsPublished(true);
       setPublishSuccess(true);
 
-      // Smooth redirect to dashboard after 1.2s
       setTimeout(() => {
         router.navigate({ to: "/dashboard" });
       }, 1200);
@@ -305,7 +507,7 @@ function ResultadosDiagnostico() {
       <PageShell>
         <GlobalLoadingScreen
           fullScreen={false}
-          text="Analizando diagnóstico y cargando resultados"
+          text="Analizando diagnóstico y generando informe ejecutivo"
         />
       </PageShell>
     );
@@ -332,37 +534,97 @@ function ResultadosDiagnostico() {
     );
   }
 
-  /* ── Calculated KPIs ── */
-  const kpiImpacto =
+  /* ── Executive Data Extraction ── */
+
+  // 1. Estado general (1 frase) + Score
+  const rawSummary =
+    schema.summary ||
+    "El negocio presenta oportunidades clave para optimizar procesos y aumentar ventas.";
+  const summaryFrase = rawSummary.split(".")[0].trim() + ".";
+  const scoreNumber = Math.min(100, Math.max(50, schema.confidenceScore || 85));
+
+  // 2. Los 3 problemas más importantes
+  const topProblems = (
+    schema.rootCauses && schema.rootCauses.length > 0
+      ? schema.rootCauses.slice(0, 3)
+      : [
+          {
+            id: "1",
+            description: "Procesos manuales repetitivos que reducen la productividad.",
+            impact: "Alto",
+          },
+          {
+            id: "2",
+            description: "Falta de seguimiento estructurado a clientes y oportunidades de venta.",
+            impact: "Alto",
+          },
+          {
+            id: "3",
+            description: "Poca visibilidad de datos para tomar decisiones rápidas.",
+            impact: "Medio",
+          },
+        ]
+  ).map((p, idx) => ({
+    num: idx + 1,
+    desc: p.description,
+    impact: p.impact || "Alto",
+  }));
+
+  // 3. Las 3 acciones prioritarias recomendadas por la IA
+  const rawActions: Array<{ title: string; detail: string }> = [];
+  if (schema.implementationPlan?.phases?.length) {
+    schema.implementationPlan.phases.slice(0, 3).forEach((phase) => {
+      const mainAction = phase.actions?.[0] || phase.description || phase.title;
+      rawActions.push({
+        title: phase.title,
+        detail: mainAction,
+      });
+    });
+  }
+  if (rawActions.length < 3) {
+    const fallbackActions = [
+      {
+        title: "Automatización de captura de clientes",
+        detail: "Centralizar consultas en WhatsApp/Web a un registro ordenado.",
+      },
+      {
+        title: "Implementación de flujo de ventas ligero",
+        detail: "Estructurar seguimiento rápido a cotizaciones y prospectos.",
+      },
+      {
+        title: "Tablero simple de control operativo",
+        detail: "Medir tiempos y entregas de forma automática semanalmente.",
+      },
+    ];
+    while (rawActions.length < 3) {
+      rawActions.push(fallbackActions[rawActions.length]);
+    }
+  }
+  const topActions = rawActions.slice(0, 3);
+
+  // 4. Beneficios esperados
+  const primaryBenefit =
+    schema.expectedBenefits?.[0]?.description || schema.recommendedSolution.description;
+  const roiValue =
     schema.recommendedSolution.estimatedROI ||
-    schema.expectedBenefits[0]?.metric ||
-    "Alto (+30% ROI)";
-
-  const kpiTiempo =
+    schema.expectedBenefits?.[0]?.metric ||
+    "+25% en eficiencia operativa";
+  const timeFrame =
     schema.recommendedSolution.timeToImplement ||
-    schema.implementationPlan.totalDuration ||
-    "2–4 semanas";
-
-  const kpiComplejidad =
-    schema.priority === "Alta"
-      ? "Media–Alta"
-      : schema.priority === "Baja"
-        ? "Baja (Directa)"
-        : "Media (Asistida)";
-
-  const kpiBeneficio = schema.expectedBenefits[0]?.title || "Ahorro de tiempo operativo";
+    schema.implementationPlan?.totalDuration ||
+    "2 a 3 semanas";
 
   return (
     <PageShell>
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 pb-28 md:pb-12">
-        {/* ── Top Bar / Navigation ── */}
+      <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8 pb-28 md:pb-12">
+        {/* ── Top Header Bar ── */}
         <div className="flex items-center justify-between">
           <Link
             to="/dashboard"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Ir al Dashboard
+            Volver al Dashboard
           </Link>
 
           <div className="flex items-center gap-2">
@@ -371,19 +633,20 @@ function ResultadosDiagnostico() {
           </div>
         </div>
 
-        {/* ── Hero Title ── */}
-        <div className="mt-4">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Diagnóstico completado
-          </span>
+        {/* ── Title Banner ── */}
+        <div className="mt-4 mb-6">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <Sparkles className="h-4 w-4" />
+            <span>Informe Ejecutivo para Emprendedores</span>
+          </div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            {schema.recommendedSolution.title || "Solución estructurada para tu MYPE"}
+            {schema.recommendedSolution.title || "Diagnóstico de Negocio"}
           </h1>
         </div>
 
         {/* ── Success Toast Banner ── */}
         {publishSuccess && (
-          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300 animate-in fade-in-0 duration-300 flex items-center gap-3">
+          <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300 animate-in fade-in-0 duration-300 flex items-center gap-3">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
             <div className="text-xs">
               <p className="font-bold text-sm">¡Solicitud publicada con éxito!</p>
@@ -392,253 +655,278 @@ function ResultadosDiagnostico() {
           </div>
         )}
 
-        {/* ── Executive Summary (Max 3 lines) ── */}
-        <div className="mt-5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              Resumen Ejecutivo
-            </span>
-            {schema.confidenceScore > 0 && (
-              <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-600">
-                Análisis {schema.confidenceScore}%
+        {/* ════════════════════════════════════════════════════════════════
+            1. ESTADO GENERAL DEL NEGOCIO (1 frase + puntuación)
+            ════════════════════════════════════════════════════════════════ */}
+        <section className="mb-5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/50">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">
+              <Award className="h-4 w-4 text-amber-500" />
+              <span>1. Estado General del Negocio</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              <span>Puntuación:</span>
+              <span className="text-sm">{scoreNumber}/100</span>
+            </div>
+          </div>
+          <p className="mt-3 text-sm sm:text-base font-semibold leading-snug text-foreground">
+            "{summaryFrase}"
+          </p>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════════════
+            2. LOS 3 PROBLEMAS MÁS IMPORTANTES
+            ════════════════════════════════════════════════════════════════ */}
+        <section className="mb-5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-3">
+            <ShieldAlert className="h-4 w-4 text-destructive/80" />
+            <span>2. Los 3 Problemas Más Importantes</span>
+          </div>
+
+          <div className="space-y-2.5">
+            {topProblems.map((item) => (
+              <div
+                key={item.num}
+                className="flex items-start gap-3 rounded-xl border border-border/50 bg-background/60 p-3"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive font-bold text-xs">
+                  {item.num}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-foreground leading-snug">
+                    {item.desc}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[10px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                  {item.impact}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════════════
+            3. LAS 3 ACCIONES PRIORITARIAS RECOMENDADAS POR LA IA
+            ════════════════════════════════════════════════════════════════ */}
+        <section className="mb-5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-3">
+            <CheckSquare className="h-4 w-4 text-emerald-500" />
+            <span>3. Las 3 Acciones Prioritarias</span>
+          </div>
+
+          <div className="space-y-2.5">
+            {topActions.map((act, idx) => (
+              <div
+                key={idx}
+                className="flex items-start gap-3 rounded-xl border border-border/50 bg-background p-3"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground text-background font-bold text-xs">
+                  {idx + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                    {act.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{act.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════════════
+            4. BENEFICIO ESPERADO DE APLICAR ESTAS ACCIONES
+            ════════════════════════════════════════════════════════════════ */}
+        <section className="mb-6 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono mb-3">
+            <TrendingUp className="h-4 w-4 text-blue-500" />
+            <span>4. Beneficio Esperado</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="rounded-xl border border-border/50 bg-background p-3">
+              <span className="text-[10px] font-semibold text-muted-foreground block">
+                Impacto Estimado
               </span>
+              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                {roiValue}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border/50 bg-background p-3">
+              <span className="text-[10px] font-semibold text-muted-foreground block">
+                Plazo de Entrega
+              </span>
+              <p className="text-sm font-bold text-foreground mt-0.5">{timeFrame}</p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+            <p className="text-xs font-medium text-foreground leading-relaxed">
+              <span className="font-bold">Resultado directo:</span> {primaryBenefit}
+            </p>
+          </div>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════════════
+            PRIMARY ACTION BUTTONS BLOCK & STATUS CARD
+            ════════════════════════════════════════════════════════════════ */}
+        {solicitudEstado === "en_revision" ||
+        solicitudEstado === "en_evaluacion" ||
+        solicitudEstado === "asignado" ||
+        solicitudEstado === "en_progreso" ||
+        solicitudEstado === "aprobado" ||
+        solicitudEstado === "entregado" ? (
+          <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 space-y-5 shadow-sm animate-in fade-in-0 duration-300">
+            <div className="flex items-start gap-3.5">
+              <div className="h-9 w-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
+                  Solicitud Revisada por el Equipo
+                </h3>
+                <p className="text-xs sm:text-sm leading-relaxed text-emerald-800 dark:text-emerald-200 font-medium">
+                  ✅ Hemos revisado tu solicitud. Tu solución ya está en proceso de planificación y uno de nuestros asesores se comunicará contigo lo antes posible para iniciar la construcción de la solución.
+                </p>
+              </div>
+            </div>
+
+            {/* Visual Progress Indicator Stepper */}
+            <div className="pt-4 border-t border-emerald-500/20">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block mb-3">
+                Progreso de tu Solución:
+              </span>
+              <div className="flex items-center justify-between gap-1.5 overflow-x-auto pb-2">
+                {[
+                  {
+                    key: "enviada",
+                    label: "Solicitud enviada",
+                    active: (solicitudEstado as string) === "recibido" || (solicitudEstado as string) === "publicado",
+                  },
+                  {
+                    key: "revisada",
+                    label: "Revisada",
+                    active: (solicitudEstado as string) === "en_revision" || (solicitudEstado as string) === "en_evaluacion",
+                  },
+                  {
+                    key: "planificacion",
+                    label: "En planificación",
+                    active: (solicitudEstado as string) === "asignado",
+                  },
+                  {
+                    key: "contacto",
+                    label: "Contacto",
+                    active: (solicitudEstado as string) === "en_revision_contacto",
+                  },
+                  {
+                    key: "desarrollo",
+                    label: "Solución en desarrollo",
+                    active:
+                      (solicitudEstado as string) === "en_progreso" ||
+                      (solicitudEstado as string) === "aprobado" ||
+                      (solicitudEstado as string) === "entregado",
+                  },
+                ].map((step, idx, arr) => (
+                  <div key={step.key} className="flex items-center gap-1.5 shrink-0">
+                    <div
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                        step.active
+                          ? "bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400 scale-105"
+                          : "bg-emerald-500/15 text-emerald-900/60 dark:text-emerald-200/50"
+                      }`}
+                    >
+                      <span className="w-4 h-4 rounded-full bg-black/10 dark:bg-white/20 flex items-center justify-center text-[10px] font-extrabold">
+                        {idx + 1}
+                      </span>
+                      <span>{step.label}</span>
+                    </div>
+                    {idx < arr.length - 1 && (
+                      <ChevronRight className="h-3.5 w-3.5 text-emerald-600/30 shrink-0" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-6 flex flex-col gap-3 p-5 rounded-2xl border border-foreground/15 bg-muted/30">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  ¿Quieres implementar estas soluciones?
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Publica tu solicitud gratis para recibir propuestas de expertos.
+                </p>
+              </div>
+
+              <VistaPreviaSolucionModal
+                input={{
+                  solutionTitle: schema.recommendedSolution.title,
+                  solutionDescription: schema.recommendedSolution.description,
+                  solutionType: schema.recommendedSolution.type,
+                  problemSummary: schema.summary,
+                }}
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+              <Link
+                to="/diagnostico"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all w-full sm:w-auto cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Editar datos
+              </Link>
+
+              <button
+                type="button"
+                onClick={handlePublish}
+                disabled={publishing || isPublished}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground px-6 text-sm font-bold text-background transition-all hover:opacity-90 active:scale-[0.98] shadow-md w-full sm:flex-1 cursor-pointer disabled:opacity-75"
+              >
+                {publishing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Publicando solicitud...
+                  </>
+                ) : isPublished ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    Solicitud Publicada
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    Publicar solicitud a Expertos
+                  </>
+                )}
+              </button>
+            </div>
+
+            {submitErrorMsg && (
+              <p role="alert" className="mt-2 text-xs font-medium text-destructive">
+                {submitErrorMsg}
+              </p>
             )}
           </div>
-          <p className="text-sm sm:text-base font-medium leading-relaxed text-foreground line-clamp-3">
-            {schema.summary}
-          </p>
-        </div>
+        )}
 
-        {/* ── 4 KPI Cards Grid ── */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {/* KPI 1: Impacto */}
-          <div className="rounded-xl border border-border/70 bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-[11px] font-semibold">Impacto</span>
-              <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-            </div>
-            <p
-              className="text-sm sm:text-base font-bold text-foreground truncate"
-              title={kpiImpacto}
-            >
-              {kpiImpacto}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Retorno estimado</p>
-          </div>
-
-          {/* KPI 2: Tiempo */}
-          <div className="rounded-xl border border-border/70 bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-[11px] font-semibold">Tiempo</span>
-              <Clock className="h-3.5 w-3.5 text-blue-500" />
-            </div>
-            <p
-              className="text-sm sm:text-base font-bold text-foreground truncate"
-              title={kpiTiempo}
-            >
-              {kpiTiempo}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Tiempo de entrega</p>
-          </div>
-
-          {/* KPI 3: Complejidad */}
-          <div className="rounded-xl border border-border/70 bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-[11px] font-semibold">Complejidad</span>
-              <Zap className="h-3.5 w-3.5 text-amber-500" />
-            </div>
-            <p
-              className="text-sm sm:text-base font-bold text-foreground truncate"
-              title={kpiComplejidad}
-            >
-              {kpiComplejidad}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Nivel de ejecución</p>
-          </div>
-
-          {/* KPI 4: Beneficio Clave */}
-          <div className="rounded-xl border border-border/70 bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-[11px] font-semibold">Beneficio Clave</span>
-              <BarChart2 className="h-3.5 w-3.5 text-indigo-500" />
-            </div>
-            <p
-              className="text-sm sm:text-base font-bold text-foreground truncate"
-              title={kpiBeneficio}
-            >
-              {kpiBeneficio}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Ahorro y eficiencia</p>
-          </div>
-        </div>
-
-        {/* ── 3-Step Timeline: Publicas → Proposals → Select ── */}
-        <div className="mt-6 rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs">
-          <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-bold mb-4 flex items-center gap-2">
-            <Layers className="h-4 w-4 text-foreground" />
-            Cómo hacer realidad este diagnóstico
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 relative">
-            {/* Step 1 */}
-            <div className="flex flex-col p-4 rounded-xl border border-border/60 bg-background/80 shadow-2xs">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background font-mono text-xs font-bold">
-                  1
-                </span>
-                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Paso 1
-                </span>
-              </div>
-              <h3 className="text-sm font-bold text-foreground">Publicas tu diagnóstico</h3>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                Con 1 clic conviertes este análisis en una solicitud para la red de Expertos.
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="flex flex-col p-4 rounded-xl border border-border/60 bg-background/50 shadow-2xs">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground font-mono text-xs font-bold border border-border">
-                  2
-                </span>
-                <span className="text-[10px] font-medium text-muted-foreground">
-                  Recibes propuestas
-                </span>
-              </div>
-              <h3 className="text-sm font-bold text-foreground">Expertos envían propuestas</h3>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                Desarrolladores y especialistas evalúan tu caso y cotizan la solución.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="flex flex-col p-4 rounded-xl border border-border/60 bg-background/50 shadow-2xs">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground font-mono text-xs font-bold border border-border">
-                  3
-                </span>
-                <span className="text-[10px] font-medium text-muted-foreground">
-                  Sin compromiso
-                </span>
-              </div>
-              <h3 className="text-sm font-bold text-foreground">Eliges al mejor Experto</h3>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                Revisas presupuestos, eliges a la persona o equipo ideal y comienzan.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Main CTAs Block ── */}
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-2xl border border-foreground/15 bg-muted/30">
-          <div className="text-center sm:text-left">
-            <h3 className="text-base font-bold text-foreground">
-              ¿Listo para publicar esta solicitud?
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Publicar es totalmente gratuito y sin compromiso de contratación.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            {/* Secondary Discrete Button */}
-            <Link
-              to="/diagnostico"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all w-full sm:w-auto cursor-pointer"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Editar diagnóstico
-            </Link>
-
-            {/* Unique Primary CTA */}
-            <button
-              type="button"
-              onClick={handlePublish}
-              disabled={publishing || isPublished}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground px-6 text-sm font-bold text-background transition-all hover:opacity-90 active:scale-[0.98] shadow-md w-full sm:w-auto cursor-pointer disabled:opacity-75"
-            >
-              {publishing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Publicando...
-                </>
-              ) : isPublished ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  Solicitud Publicada
-                </>
-              ) : (
-                <>
-                  <Send className="h-4 w-4" />
-                  Publicar solicitud a Expertos
-                </>
-              )}
-            </button>
-          </div>
-          {submitErrorMsg && (
-            <p role="alert" className="mt-3 text-sm font-medium text-destructive">
-              {submitErrorMsg}
-            </p>
-          )}
-        </div>
-
-        {/* ── Recommended Solution Card (Preview Trigger) ── */}
-        <div className="mt-8">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Zap className="h-4 w-4 text-amber-500" />
-              Solución Sugerida
-            </h2>
-
-            <VistaPreviaSolucionModal
-              input={{
-                solutionTitle: schema.recommendedSolution.title,
-                solutionDescription: schema.recommendedSolution.description,
-                solutionType: schema.recommendedSolution.type,
-                problemSummary: schema.summary,
-              }}
-            />
-          </div>
-
-          <div className="rounded-2xl border border-border/70 bg-card p-5">
-            <h3 className="text-sm font-bold text-foreground">
-              {schema.recommendedSolution.title}
-            </h3>
-            <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {schema.recommendedSolution.description}
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground border-t border-border/40 pt-3">
-              {schema.recommendedSolution.estimatedROI && (
-                <span className="flex items-center gap-1 font-medium text-foreground">
-                  <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-                  ROI: {schema.recommendedSolution.estimatedROI}
-                </span>
-              )}
-              {schema.recommendedSolution.timeToImplement && (
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-blue-500" />
-                  Plazo: {schema.recommendedSolution.timeToImplement}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* ── Expandable Details Section (Causes, Plan, Tools, Benefits) ── */}
-        <div className="mt-6 border-t border-border/60 pt-6">
+        {/* ════════════════════════════════════════════════════════════════
+            5. BOTÓN OPCIONAL PARA VER EL ANÁLISIS DETALLADO
+            ════════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/60 pt-4">
           <button
             type="button"
             onClick={() => setShowFullDetails(!showFullDetails)}
-            className="w-full flex items-center justify-between p-4 rounded-xl border border-border/60 bg-muted/20 hover:bg-muted/40 transition-all text-xs font-semibold text-foreground cursor-pointer"
+            className="w-full flex items-center justify-between p-4 rounded-xl border border-border/60 bg-muted/20 hover:bg-muted/40 transition-all text-xs font-bold text-foreground cursor-pointer"
           >
             <span className="flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-foreground/70" />
-              {showFullDetails
-                ? "Ocultar desglose técnico detallado"
-                : "Ver desglose técnico completo (Causas, Plan y Herramientas)"}
+              <Lightbulb className="h-4 w-4 text-amber-500" />
+              <span>
+                5.{" "}
+                {showFullDetails ? "Ocultar Análisis Detallado" : "Ver Análisis Detallado Completo"}
+              </span>
             </span>
             {showFullDetails ? (
               <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -648,12 +936,22 @@ function ResultadosDiagnostico() {
           </button>
 
           {showFullDetails && (
-            <div className="mt-6 space-y-6 animate-in fade-in-0 duration-200">
-              {/* Root causes */}
+            <div className="mt-5 space-y-5 animate-in fade-in-0 duration-200">
+              {/* Full Executive Summary */}
+              <SectionCard
+                icon={<Sparkles className="h-4 w-4" />}
+                title="Resumen completo del diagnóstico"
+              >
+                <p className="text-xs sm:text-sm text-foreground leading-relaxed">
+                  {schema.summary}
+                </p>
+              </SectionCard>
+
+              {/* All Root Causes */}
               {schema.rootCauses.length > 0 && (
                 <SectionCard
                   icon={<Lightbulb className="h-4 w-4" />}
-                  title="Causas raíz identificadas"
+                  title="Todas las causas raíz identificadas"
                 >
                   <div className="grid gap-2">
                     {schema.rootCauses.map((cause) => (
@@ -663,20 +961,20 @@ function ResultadosDiagnostico() {
                 </SectionCard>
               )}
 
-              {/* Implementation plan */}
+              {/* Phased Plan */}
               {schema.implementationPlan.phases.length > 0 && (
                 <SectionCard
                   icon={<Map className="h-4 w-4" />}
-                  title="Plan de implementación por fases"
+                  title="Plan de implementación técnico por fases"
                 >
                   <div className="mb-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      Duración: {schema.implementationPlan.totalDuration}
+                      Duración total: {schema.implementationPlan.totalDuration}
                     </span>
                     {schema.implementationPlan.estimatedBudget.max > 0 && (
                       <span>
-                        Inversión: {schema.implementationPlan.estimatedBudget.currency}{" "}
+                        Presupuesto estimado: {schema.implementationPlan.estimatedBudget.currency}{" "}
                         {schema.implementationPlan.estimatedBudget.min.toLocaleString()}–
                         {schema.implementationPlan.estimatedBudget.max.toLocaleString()}
                       </span>
@@ -694,7 +992,7 @@ function ResultadosDiagnostico() {
               {schema.recommendedTools.length > 0 && (
                 <SectionCard
                   icon={<Wrench className="h-4 w-4" />}
-                  title="Herramientas tecnológicas recomendadas"
+                  title="Herramientas recomendadas"
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
                     {schema.recommendedTools.map((tool, i) => (
@@ -704,25 +1002,11 @@ function ResultadosDiagnostico() {
                 </SectionCard>
               )}
 
-              {/* Expected benefits */}
-              {schema.expectedBenefits.length > 0 && (
-                <SectionCard
-                  icon={<TrendingUp className="h-4 w-4" />}
-                  title="Beneficios medibles esperados"
-                >
-                  <div className="grid gap-3">
-                    {schema.expectedBenefits.map((benefit) => (
-                      <BenefitCard key={benefit.id} benefit={benefit} />
-                    ))}
-                  </div>
-                </SectionCard>
-              )}
-
               {/* Follow-up questions */}
               {schema.followUpQuestions.length > 0 && (
                 <SectionCard
                   icon={<HelpCircle className="h-4 w-4" />}
-                  title="Preguntas de seguimiento"
+                  title="Preguntas de profundización"
                 >
                   <div className="grid gap-2">
                     {schema.followUpQuestions.map((q) => (
@@ -733,22 +1017,20 @@ function ResultadosDiagnostico() {
               )}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* ── Sticky Mobile CTA Bar ── */}
+      {/* ── Sticky Mobile Bar ── */}
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/80 bg-background/95 backdrop-blur-md p-3 shadow-lg md:hidden">
         <div className="flex items-center gap-2 max-w-lg mx-auto">
-          {/* Secondary Edit button */}
           <Link
             to="/diagnostico"
             className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background px-3 text-xs font-semibold text-muted-foreground hover:text-foreground active:scale-[0.98]"
-            aria-label="Editar diagnóstico"
+            aria-label="Editar datos"
           >
             <Pencil className="h-4 w-4" />
           </Link>
 
-          {/* Primary CTA button */}
           <button
             type="button"
             onClick={handlePublish}
@@ -765,7 +1047,7 @@ function ResultadosDiagnostico() {
             ) : (
               <>
                 <Send className="h-3.5 w-3.5" />
-                Publicar solicitud a Expertos
+                Publicar a Expertos
               </>
             )}
           </button>
@@ -775,7 +1057,7 @@ function ResultadosDiagnostico() {
   );
 }
 
-/* ═══════════════════════ Layout components ═══════════════════════ */
+/* ═══════════════════════ Layout & Helper components ═══════════════════════ */
 
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
@@ -819,7 +1101,7 @@ function SectionCard({
 }) {
   return (
     <div className={cn("rounded-2xl border border-border/60 bg-card p-5 shadow-2xs", className)}>
-      <div className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
+      <div className="mb-3 flex items-center gap-2 text-xs font-bold text-foreground">
         <span className="text-muted-foreground">{icon}</span>
         {title}
       </div>
@@ -827,8 +1109,6 @@ function SectionCard({
     </div>
   );
 }
-
-/* ═══════════════════════ Badge components ═══════════════════════ */
 
 function CategoryBadge({ category }: { category: string }) {
   const label =
@@ -848,8 +1128,6 @@ function ProviderBadge({ provider, durationMs }: { provider: string; durationMs:
     </span>
   );
 }
-
-/* ═══════════════════════ Content components ═══════════════════════ */
 
 function RootCauseCard({ cause }: { cause: RootCause }) {
   const impactColor: Record<string, string> = {
@@ -886,7 +1164,7 @@ function PhaseCard({ phase }: { phase: ImplementationPhase }) {
       </div>
       <div className="pb-4">
         <div className="flex flex-wrap items-baseline gap-2">
-          <h3 className="text-sm font-bold">{phase.title}</h3>
+          <h3 className="text-xs font-bold">{phase.title}</h3>
           <span className="font-mono text-[10px] text-muted-foreground">{phase.duration}</span>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{phase.description}</p>
@@ -934,29 +1212,6 @@ function ToolCard({ tool }: { tool: RecommendedTool }) {
             Ver sitio →
           </a>
         )}
-      </div>
-    </div>
-  );
-}
-
-function BenefitCard({ benefit }: { benefit: ExpectedBenefit }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-border/40 bg-background p-3">
-      <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-      <div>
-        <h3 className="text-xs font-bold text-foreground">{benefit.title}</h3>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-          {benefit.description}
-        </p>
-        <div className="mt-1.5 flex flex-wrap gap-3 text-[10px] text-muted-foreground">
-          {benefit.metric && (
-            <span className="font-semibold text-foreground">{benefit.metric}</span>
-          )}
-          <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {benefit.timeframe}
-          </span>
-        </div>
       </div>
     </div>
   );
