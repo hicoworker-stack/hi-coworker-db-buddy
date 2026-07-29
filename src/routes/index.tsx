@@ -152,25 +152,6 @@ function Header({ session, loading }: AuthProps) {
 function Hero({ session, loading }: AuthProps) {
   return (
     <section className="relative overflow-x-hidden border-b border-border/60 flex flex-col justify-center pt-10 pb-12 sm:pt-28 sm:pb-20 lg:pt-36 lg:pb-24">
-      {/* Subtle clean radial background glow - noise reduced */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.25]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, oklch(1 0 0 / 0.04) 1px, transparent 1px), linear-gradient(to bottom, oklch(1 0 0 / 0.04) 1px, transparent 1px)",
-          backgroundSize: "64px 64px",
-          maskImage: "radial-gradient(ellipse at 50% 0%, black 35%, transparent 70%)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-20 top-[-5%] h-[400px] sm:h-[500px] w-[500px] sm:w-[600px] rounded-full blur-3xl opacity-40"
-        style={{
-          background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.18), transparent)",
-        }}
-      />
-
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8 w-full">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-20 xl:gap-28">
           {/* Left Column: Value Proposition & CTA */}

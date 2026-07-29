@@ -692,15 +692,15 @@ Estructura JSON requerida:
       });
 
       const responseText = response.text || "";
-      const parsed = cleanAndParseJson<Record<string, any>>(responseText);
+      const parsed = cleanAndParseJson<Record<string, unknown>>(responseText);
 
-      return { config: parsed } as { config: Record<string, any> | null };
+      return { config: parsed } as { config: Record<string, unknown> | null };
     } catch (err) {
       console.warn(
         "[generateSolutionPreviewFn] AI preview generator notice:",
         err instanceof Error ? err.message : String(err),
       );
-      return { config: null } as { config: Record<string, any> | null };
+      return { config: null } as { config: Record<string, unknown> | null };
     }
   });
 
@@ -1492,7 +1492,7 @@ export const fetchAdminBuildersFn = createServerFn({ method: "POST" }).handler(a
   try {
     const { supabaseAdmin } = await getServerSupabase();
 
-    const [bRes, pRes, proysRes] = await Promise.all([
+    const [bRes, pRes, proysRes, authRes] = await Promise.all([
       supabaseAdmin
         .from("builders")
         .select(
@@ -1501,63 +1501,130 @@ export const fetchAdminBuildersFn = createServerFn({ method: "POST" }).handler(a
         .order("creado_en", { ascending: false }),
       supabaseAdmin.from("perfiles").select("id, nombre_completo, rol, telefono, pais, creado_en"),
       supabaseAdmin.from("proyectos").select("id, builder_id, titulo, estado"),
+      (async () => {
+        try {
+          if (
+            supabaseAdmin &&
+            supabaseAdmin.auth &&
+            supabaseAdmin.auth.admin &&
+            typeof supabaseAdmin.auth.admin.listUsers === "function"
+          ) {
+            const res = await supabaseAdmin.auth.admin.listUsers();
+            return res;
+          }
+        } catch (e) {
+          console.warn("[fetchAdminBuildersFn] auth.admin.listUsers failed:", e);
+        }
+        return { data: { users: [] }, error: null };
+      })(),
     ]);
 
     const builders = bRes.data || [];
     const perfiles = pRes.data || [];
     const proyectos = proysRes.data || [];
+    const authUsers = authRes?.data?.users || [];
 
     const perfilesMap: Record<string, (typeof perfiles)[number]> = {};
     perfiles.forEach((p) => {
       if (p && p.id) perfilesMap[p.id] = p;
     });
 
-    const builderIds = new Set(builders.map((b) => b.id));
+    const authUsersMap: Record<
+      string,
+      {
+        id: string;
+        email?: string;
+        user_metadata?: Record<string, unknown>;
+        app_metadata?: Record<string, unknown>;
+        created_at?: string;
+      }
+    > = {};
+    authUsers.forEach((u) => {
+      if (u && u.id) authUsersMap[u.id] = u;
+    });
 
-    // Also capture any profiles with rol = 'builder' that are not in the builders table
-    const extraBuilderProfiles = perfiles.filter(
-      (p) => p.rol === "builder" && !builderIds.has(p.id),
-    );
+    const builderIdsSet = new Set<string>();
 
-    const items = builders.map((b) => {
-      const perf = perfilesMap[b.id];
+    // 1. Add profiles from perfiles where rol === "builder"
+    perfiles.forEach((p) => {
+      if (p && p.id) {
+        const r = (p.rol || "").toLowerCase();
+        if (r === "builder") {
+          builderIdsSet.add(p.id);
+        }
+      }
+    });
+
+    // 2. Add records from builders table ONLY IF perfiles is missing or has rol === "builder"
+    builders.forEach((b) => {
+      if (b && b.id) {
+        const p = perfilesMap[b.id];
+        if (!p || (p.rol || "").toLowerCase() === "builder") {
+          builderIdsSet.add(b.id);
+        }
+      }
+    });
+
+    // 3. Add auth users that have role === "builder"
+    authUsers.forEach((u) => {
+      if (u && u.id) {
+        const p = perfilesMap[u.id];
+        if (p && (p.rol || "").toLowerCase() === "builder") {
+          builderIdsSet.add(u.id);
+        } else if (!p) {
+          const metaRole = String(
+            u.user_metadata?.role ||
+              u.user_metadata?.rol ||
+              u.app_metadata?.role ||
+              u.app_metadata?.rol ||
+              "",
+          ).toLowerCase();
+          if (metaRole === "builder") {
+            builderIdsSet.add(u.id);
+          }
+        }
+      }
+    });
+
+    const buildersMap: Record<string, (typeof builders)[number]> = {};
+    builders.forEach((b) => {
+      if (b && b.id) buildersMap[b.id] = b;
+    });
+
+    const items = Array.from(builderIdsSet).map((id) => {
+      const b = buildersMap[id];
+      const perf = perfilesMap[id];
+      const authU = authUsersMap[id];
+
+      const nombre =
+        perf?.nombre_completo ||
+        (authU?.user_metadata?.nombre_completo as string) ||
+        (authU?.user_metadata?.full_name as string) ||
+        (authU?.user_metadata?.name as string) ||
+        (authU?.email ? authU.email.split("@")[0] : null) ||
+        "Experto Builder";
+
+      const email =
+        authU?.email ||
+        (perf?.nombre_completo?.includes("@") ? perf.nombre_completo : null) ||
+        "contacto@hicoworker.pe";
+
       return {
-        id: b.id,
-        estado: b.estado || "pendiente_revision",
-        habilidades: b.habilidades || [],
-        portafolioUrl: b.portafolio_url || null,
-        motivacion: b.motivacion || null,
-        puntajeReto: b.puntaje_reto || null,
-        resultadoReto: b.resultado_reto || null,
-        creadoEn: b.creado_en || new Date().toISOString(),
-        aprobadoEn: b.aprobado_en || null,
-        nombreCompleto: perf?.nombre_completo || "Experto sin nombre",
-        email: perf?.nombre_completo?.includes("@")
-          ? perf.nombre_completo
-          : perf?.nombre_completo || "Contacto Builder",
+        id,
+        estado: b?.estado || (perf?.rol === "builder" ? "aprobado" : "pendiente_revision"),
+        habilidades: b?.habilidades || [],
+        portafolioUrl:
+          b?.portafolio_url || (authU?.user_metadata?.portafolio_url as string) || null,
+        motivacion: b?.motivacion || "Perfil de Builder registrado en la plataforma.",
+        puntajeReto: b?.puntaje_reto ?? null,
+        resultadoReto: b?.resultado_reto || null,
+        creadoEn: b?.creado_en || perf?.creado_en || authU?.created_at || new Date().toISOString(),
+        aprobadoEn: b?.aprobado_en || null,
+        nombreCompleto: nombre,
+        email,
         telefono: perf?.telefono || "No especificado",
         pais: perf?.pais || "Perú",
       };
-    });
-
-    extraBuilderProfiles.forEach((p) => {
-      items.push({
-        id: p.id,
-        estado: "aprobado",
-        habilidades: ["Desarrollo Web", "Integración IA"],
-        portafolioUrl: null,
-        motivacion: "Perfil de Builder registrado en la plataforma.",
-        puntajeReto: 80,
-        resultadoReto: null,
-        creadoEn: p.creado_en || new Date().toISOString(),
-        aprobadoEn: p.creado_en || null,
-        nombreCompleto: p.nombre_completo || "Experto sin nombre",
-        email: p.nombre_completo?.includes("@")
-          ? p.nombre_completo
-          : p.nombre_completo || "Contacto Builder",
-        telefono: p.telefono || "No especificado",
-        pais: p.pais || "Perú",
-      });
     });
 
     return {

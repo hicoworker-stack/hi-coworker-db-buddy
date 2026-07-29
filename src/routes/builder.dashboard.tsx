@@ -31,6 +31,7 @@ import {
   Plus,
   X,
   XCircle,
+  RotateCcw,
   FileCheck2,
   Paperclip,
   BookOpen,
@@ -162,7 +163,7 @@ function BuilderDashboardPage() {
   >("sin_postular");
 
   const [activeView, setActiveView] = useState<"overview" | "postulacion" | "panel_experto">(
-    "overview",
+    "postulacion",
   );
 
   // Streamlined 3-Step Wizard state
@@ -520,9 +521,9 @@ function BuilderDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+    <div className="min-h-screen bg-transparent text-foreground flex flex-col font-sans">
       {/* HEADER BAR */}
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/30 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2">
@@ -546,7 +547,7 @@ function BuilderDashboardPage() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border border-border/80 bg-card px-2.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-border/60 bg-card/20 backdrop-blur-xs px-2.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Salir</span>
@@ -557,77 +558,11 @@ function BuilderDashboardPage() {
 
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
-        {/* TOP HERO OVERVIEW: THE 30-SECOND EXPLANATION */}
-        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs space-y-4 relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
-                  <Sparkles className="h-3 w-3" /> Red de Creadores & IA
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                Plataforma para Creadores & Desarrolladores IA
-              </h1>
-              <p className="text-xs text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-                Construye soluciones con inteligencia artificial, automatiza flujos de trabajo y
-                conecta con empresas MYPE que requieren digitalización.
-              </p>
-            </div>
-
-            {builderStatus === "sin_postular" && activeView === "overview" && (
-              <button
-                type="button"
-                onClick={() => setActiveView("postulacion")}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 text-xs font-bold shadow-xs hover:opacity-90 active:scale-[0.98] transition-all shrink-0 cursor-pointer"
-              >
-                <Rocket className="h-4 w-4" />
-                <span>Unirme a la Red</span>
-              </button>
-            )}
-          </div>
-
-          {/* 3 VISUAL PILLARS */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-1.5">
-              <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                <BrainCircuit className="h-4 w-4" />
-              </div>
-              <h3 className="text-xs font-bold text-foreground">1. Agentes e IA Generativa</h3>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Integra chatbots conversacionales, Gemini API y modelos de lenguaje.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-1.5">
-              <div className="h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                <Zap className="h-4 w-4" />
-              </div>
-              <h3 className="text-xs font-bold text-foreground">
-                2. Automatización N8N & Webhooks
-              </h3>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Conecta sistemas, hojas de datos y WhatsApp en flujos automáticos.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-1.5">
-              <div className="h-7 w-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                <Briefcase className="h-4 w-4" />
-              </div>
-              <h3 className="text-xs font-bold text-foreground">3. Proyectos Reales MYPE</h3>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Accede al mercado de requerimientos reales y desarrolla soluciones.
-              </p>
-            </div>
-          </div>
-        </div>
-
         {/* VIEW BODY BRANCHING */}
 
         {/* STATUS: UNPOSTULATED OVERVIEW */}
         {builderStatus === "sin_postular" && activeView === "overview" && (
-          <div className="rounded-2xl border border-border/80 bg-card p-6 space-y-4 text-center">
+          <div className="rounded-2xl border border-border/50 bg-card/15 backdrop-blur-md p-6 space-y-4 text-center">
             <div className="h-10 w-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
               <ShieldCheck className="h-5 w-5" />
             </div>
@@ -651,7 +586,7 @@ function BuilderDashboardPage() {
 
         {/* STREAMLINED 3-STEP POSTULATION FORM */}
         {builderStatus === "sin_postular" && activeView === "postulacion" && (
-          <div className="rounded-2xl border border-border/80 bg-card p-6 space-y-6 shadow-xs">
+          <div className="rounded-2xl border border-border/50 bg-card/15 backdrop-blur-md p-6 space-y-6 shadow-xs">
             {/* Step header */}
             <div className="flex items-center justify-between border-b border-border/60 pb-4">
               <div className="flex items-center gap-2">
@@ -688,7 +623,7 @@ function BuilderDashboardPage() {
                     value={formData.nombreCompleto}
                     onChange={(e) => updateForm({ nombreCompleto: e.target.value })}
                     placeholder="Ej. Carlos Mendoza"
-                    className="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="w-full h-10 rounded-xl border border-border/50 bg-background/20 backdrop-blur-xs px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                   />
                 </div>
 
@@ -699,7 +634,7 @@ function BuilderDashboardPage() {
                     value={formData.telefono}
                     onChange={(e) => updateForm({ telefono: e.target.value })}
                     placeholder="Ej. +51 987 654 321"
-                    className="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="w-full h-10 rounded-xl border border-border/50 bg-background/20 backdrop-blur-xs px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                   />
                 </div>
 
@@ -713,7 +648,7 @@ function BuilderDashboardPage() {
                       value={formData.linkedinUrl}
                       onChange={(e) => updateForm({ linkedinUrl: e.target.value })}
                       placeholder="https://linkedin.com/in/perfil"
-                      className="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className="w-full h-9 rounded-xl border border-border/50 bg-background/20 backdrop-blur-xs px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                     />
                   </div>
                   <div className="space-y-1">
@@ -725,7 +660,7 @@ function BuilderDashboardPage() {
                       value={formData.githubUrl}
                       onChange={(e) => updateForm({ githubUrl: e.target.value })}
                       placeholder="https://github.com/usuario"
-                      className="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className="w-full h-9 rounded-xl border border-border/50 bg-background/20 backdrop-blur-xs px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                     />
                   </div>
                 </div>
@@ -750,8 +685,8 @@ function BuilderDashboardPage() {
                           onClick={() => updateForm({ especialidad: spec.id })}
                           className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
-                              ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
-                              : "border-border/80 bg-card text-muted-foreground hover:bg-muted"
+                              ? "border-primary bg-primary/20 text-primary font-bold shadow-xs backdrop-blur-xs"
+                              : "border-border/50 bg-card/20 text-muted-foreground hover:bg-card/40 backdrop-blur-xs"
                           }`}
                         >
                           <IconComp className="h-4 w-4 shrink-0 mt-0.5" />
@@ -782,7 +717,7 @@ function BuilderDashboardPage() {
                           className={`px-3 py-1 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
                             isSelected
                               ? "border-primary bg-primary text-primary-foreground font-bold shadow-xs"
-                              : "border-border/80 bg-card text-muted-foreground hover:bg-muted"
+                              : "border-border/50 bg-card/20 text-muted-foreground hover:bg-card/40 backdrop-blur-xs"
                           }`}
                         >
                           {isSelected && "✓ "}
@@ -826,7 +761,7 @@ function BuilderDashboardPage() {
                     <button
                       type="button"
                       onClick={() => cvInputRef.current?.click()}
-                      className="w-full flex items-center justify-center gap-2 p-4 border border-dashed border-border/80 rounded-xl text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 p-4 border border-dashed border-border/60 bg-card/10 backdrop-blur-xs rounded-xl text-xs font-semibold text-muted-foreground hover:bg-card/30 transition-all cursor-pointer"
                     >
                       <Upload className="h-4 w-4" />
                       <span>Seleccionar archivo PDF</span>
@@ -844,7 +779,7 @@ function BuilderDashboardPage() {
                     value={formData.cvText}
                     onChange={(e) => updateForm({ cvText: e.target.value })}
                     placeholder="Resumen de experiencia, proyectos o herramientas..."
-                    className="w-full rounded-xl border border-border/80 bg-background p-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="w-full rounded-xl border border-border/50 bg-background/20 backdrop-blur-xs p-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                   />
                 </div>
 
@@ -906,16 +841,160 @@ function BuilderDashboardPage() {
         )}
 
         {/* STATUS: POSTULATED / EVALUATED CANDIDATE */}
-        {builderStatus !== "sin_postular" && (
-          <ExpertPanel
-            candidateName={formData.nombreCompleto || "Creador"}
-            userEmail={userEmail}
-            builderStatus={builderStatus}
-            evaluationResult={evaluationResult}
-            technologies={formData.tecnologias}
-            specialty={formData.especialidad}
-          />
-        )}
+        {builderStatus !== "sin_postular" &&
+          (() => {
+            const scoreVal = evaluationResult?.score_general ?? evaluationResult?.puntaje ?? null;
+            const isExplicitlyApproved =
+              builderStatus === "aprobado" || builderStatus === "aprobado_preliminarmente";
+            const isExplicitlyRejected =
+              builderStatus === "rechazado" || builderStatus === "rechazado_automaticamente";
+
+            // Single source of truth:
+            // Must be explicitly approved OR have score >= 70 (threshold) while not explicitly rejected
+            const isApproved =
+              isExplicitlyApproved ||
+              (scoreVal !== null && scoreVal >= 70 && !isExplicitlyRejected);
+
+            if (isApproved) {
+              return (
+                <ExpertPanel
+                  candidateName={formData.nombreCompleto || "Creador"}
+                  userEmail={userEmail}
+                  builderStatus={builderStatus}
+                  evaluationResult={evaluationResult}
+                  technologies={formData.tecnologias}
+                  specialty={formData.especialidad}
+                />
+              );
+            }
+
+            if (builderStatus === "pendiente_revision") {
+              return (
+                <div className="rounded-2xl border border-amber-500/30 bg-card/20 backdrop-blur-md p-6 sm:p-8 space-y-6 shadow-xs animate-fade-in">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-500">
+                          <Clock className="h-3.5 w-3.5 animate-pulse" />
+                          Postulación en Revisión Manual
+                        </span>
+                        <span className="text-xs text-muted-foreground font-medium">
+                          Umbral requerido: 70/100 pts
+                        </span>
+                      </div>
+                      <h2 className="text-xl font-extrabold text-foreground tracking-tight">
+                        Evaluación Recibida — Auditoría Pendiente
+                      </h2>
+                      <p className="text-xs text-muted-foreground max-w-xl">
+                        Tu perfil se encuentra en etapa de revisión humana por parte del
+                        Administrador. Una vez completada la verificación, se habilitará tu acceso
+                        al Dashboard de Proyectos.
+                      </p>
+                    </div>
+
+                    {scoreVal !== null && (
+                      <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-center shrink-0 min-w-[140px]">
+                        <div className="text-2xl font-black text-amber-500">{scoreVal} / 100</div>
+                        <div className="text-[11px] font-semibold text-muted-foreground mt-0.5">
+                          Puntaje Obtenido
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <OnboardingTimeline type="pendiente_revision" />
+
+                  {evaluationResult?.mensaje_candidato && (
+                    <div className="rounded-xl border border-border/60 bg-card/40 p-4 space-y-1 text-xs">
+                      <span className="font-bold text-foreground block">
+                        Comentario de Evaluación Técnica:
+                      </span>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {evaluationResult.mensaje_candidato}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBuilderStatus("sin_postular");
+                        setActiveView("postulacion");
+                        setCurrentStep(1);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-card/40 px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-card/60 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Modificar y Volver a Postular</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            /* REJECTED / NON-APPROVED (< 70 PTS) */
+            return (
+              <div className="rounded-2xl border border-rose-500/30 bg-card/20 backdrop-blur-md p-6 sm:p-8 space-y-6 shadow-xs animate-fade-in">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-bold text-rose-500">
+                        <XCircle className="h-3.5 w-3.5" />
+                        No Alcanzó el Umbral Mínimo
+                      </span>
+                      <span className="text-xs text-muted-foreground font-medium">
+                        Umbral requerido: 70/100 pts
+                      </span>
+                    </div>
+                    <h2 className="text-xl font-extrabold text-foreground tracking-tight">
+                      Postulación No Aprobada
+                    </h2>
+                    <p className="text-xs text-muted-foreground max-w-xl">
+                      Agradecemos tu interés en Hi COWORKER. En esta oportunidad, el resultado de tu
+                      evaluación no superó el umbral mínimo de 70 puntos necesario para acceder al
+                      Dashboard de Proyectos.
+                    </p>
+                  </div>
+
+                  {scoreVal !== null && (
+                    <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-center shrink-0 min-w-[140px]">
+                      <div className="text-2xl font-black text-rose-500">{scoreVal} / 100</div>
+                      <div className="text-[11px] font-semibold text-muted-foreground mt-0.5">
+                        Puntaje Insuficiente
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <OnboardingTimeline type="rechazado_automaticamente" />
+
+                {evaluationResult?.mensaje_candidato && (
+                  <div className="rounded-xl border border-border/60 bg-card/40 p-4 space-y-1 text-xs">
+                    <span className="font-bold text-foreground block">Informe de Evaluación:</span>
+                    <p className="text-muted-foreground leading-relaxed">
+                      {evaluationResult.mensaje_candidato}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBuilderStatus("sin_postular");
+                      setActiveView("postulacion");
+                      setCurrentStep(1);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold shadow-xs hover:opacity-90 transition-all cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Fortalecer datos y Volver a Postular</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
       </main>
     </div>
   );

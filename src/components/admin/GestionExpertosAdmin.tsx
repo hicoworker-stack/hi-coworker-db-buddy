@@ -111,49 +111,57 @@ export function GestionExpertosAdmin() {
           if (p && p.id) perfilesMap[p.id] = p;
         });
 
-        const builderIds = new Set(dbBuilders.map((b) => b.id));
-        const extraProfiles = perfiles.filter((p) => p.rol === "builder" && !builderIds.has(p.id));
-
-        rawBuilders = dbBuilders.map((b) => {
-          const perf = perfilesMap[b.id];
-          return {
-            id: b.id,
-            estado: b.estado || "pendiente_revision",
-            habilidades: b.habilidades || [],
-            portafolioUrl: b.portafolio_url || null,
-            motivacion: b.motivacion || null,
-            puntajeReto: b.puntaje_reto || null,
-            resultadoReto: b.resultado_reto || null,
-            creadoEn: b.creado_en || new Date().toISOString(),
-            aprobadoEn: b.aprobado_en || null,
-            nombreCompleto: perf?.nombre_completo || "Experto sin nombre",
-            email: perf?.nombre_completo?.includes("@")
-              ? perf.nombre_completo
-              : perf?.nombre_completo || "Contacto Builder",
-            telefono: perf?.telefono || "No especificado",
-            pais: perf?.pais || "Perú",
-          };
+        // Strict filter: ONLY users whose role in perfiles is 'builder' or builders with matching/missing profile
+        const builderIdsSet = new Set<string>();
+        perfiles.forEach((p) => {
+          if (p && (p.rol || "").toLowerCase() === "builder") {
+            builderIdsSet.add(p.id);
+          }
         });
 
-        extraProfiles.forEach((p) => {
-          rawBuilders.push({
-            id: p.id,
-            estado: "aprobado",
-            habilidades: ["Desarrollo Web", "Integración IA"],
-            portafolioUrl: null,
-            motivacion: "Perfil de Builder registrado en la plataforma.",
-            puntajeReto: 80,
-            resultadoReto: null,
-            creadoEn: p.creado_en || new Date().toISOString(),
-            aprobadoEn: p.creado_en || null,
-            nombreCompleto: p.nombre_completo || "Experto sin nombre",
-            email: p.nombre_completo?.includes("@")
-              ? p.nombre_completo
-              : p.nombre_completo || "Contacto Builder",
-            telefono: p.telefono || "No especificado",
-            pais: p.pais || "Perú",
+        dbBuilders.forEach((b) => {
+          if (b && b.id) {
+            const perf = perfilesMap[b.id];
+            if (!perf || (perf.rol || "").toLowerCase() === "builder") {
+              builderIdsSet.add(b.id);
+            }
+          }
+        });
+
+        const dbBuildersMap: Record<string, (typeof dbBuilders)[number]> = {};
+        dbBuilders.forEach((b) => {
+          if (b && b.id) dbBuildersMap[b.id] = b;
+        });
+
+        rawBuilders = Array.from(builderIdsSet)
+          .filter((id) => {
+            const perf = perfilesMap[id];
+            if (perf && (perf.rol || "").toLowerCase() !== "builder") {
+              return false;
+            }
+            return true;
+          })
+          .map((id) => {
+            const b = dbBuildersMap[id];
+            const perf = perfilesMap[id];
+            return {
+              id,
+              estado: b?.estado || (perf?.rol === "builder" ? "aprobado" : "pendiente_revision"),
+              habilidades: b?.habilidades || [],
+              portafolioUrl: b?.portafolio_url || null,
+              motivacion: b?.motivacion || null,
+              puntajeReto: b?.puntaje_reto || null,
+              resultadoReto: b?.resultado_reto || null,
+              creadoEn: b?.creado_en || new Date().toISOString(),
+              aprobadoEn: b?.aprobado_en || null,
+              nombreCompleto: perf?.nombre_completo || "Experto sin nombre",
+              email: perf?.nombre_completo?.includes("@")
+                ? perf.nombre_completo
+                : "contacto@hicoworker.pe",
+              telefono: perf?.telefono || "No especificado",
+              pais: perf?.pais || "Perú",
+            };
           });
-        });
       }
 
       // Build mapping of builder_id -> assigned project titles
@@ -282,7 +290,7 @@ export function GestionExpertosAdmin() {
   const countDisponibles = experts.filter((e) => e.disponibilidad === "Disponible").length;
   const countOcupados = experts.filter((e) => e.disponibilidad === "Ocupado").length;
   const countPendientes = experts.filter(
-    (e) => e.disponibilidad === "Pendiente" || e.estadoEvaluacion === "pendiente_revision",
+    (e) => e.disponibilidad === "Pendiente" || e.estadoEvaluacion !== "aprobado",
   ).length;
 
   const formatDate = (dateStr: string) => {

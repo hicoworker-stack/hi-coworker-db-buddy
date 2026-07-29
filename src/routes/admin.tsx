@@ -54,7 +54,7 @@ interface BuilderRecord {
 function AdminPage() {
   const searchParams =
     typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-  const initialTab = (searchParams?.get("tab") as any) || "solicitudes";
+  const initialTab = searchParams?.get("tab") || "solicitudes";
 
   const [activeTab, setActiveTab] = useState<
     "empresas" | "solicitudes" | "builders" | "postulaciones" | "database"

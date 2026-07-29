@@ -72,10 +72,10 @@ export function ProyectosSolicitadosAdmin() {
     setLoading(true);
 
     try {
-      let rawSols: any[] = [];
-      let rawProbs: any[] = [];
-      let rawProys: any[] = [];
-      let rawProfs: any[] = [];
+      let rawSols: Array<Record<string, unknown>> = [];
+      let rawProbs: Array<Record<string, unknown>> = [];
+      let rawProys: Array<Record<string, unknown>> = [];
+      let rawProfs: Array<Record<string, unknown>> = [];
 
       // 1. Primary data source: Fetch directly via server function bypassing client RLS
       try {
@@ -173,10 +173,75 @@ export function ProyectosSolicitadosAdmin() {
         if (p && p.id) problemsMap[p.id] = p;
       });
 
-      const proysMap: Record<string, DBProyRel> = {};
+      const proysBySolId: Record<string, DBProyRel> = {};
+      const proysById: Record<string, DBProyRel> = {};
       (rawProys as DBProyRel[]).forEach((pr) => {
-        if (pr && pr.id) proysMap[pr.id] = pr;
+        if (pr) {
+          if (pr.id) proysById[pr.id] = pr;
+          if (pr.solicitud_id) proysBySolId[pr.solicitud_id] = pr;
+        }
       });
+
+      let localAssignedMap: Record<
+        string,
+        { builderId?: string; expertEmail?: string; estado?: string }
+      > = {};
+      try {
+        if (typeof localStorage !== "undefined") {
+          localAssignedMap = JSON.parse(
+            localStorage.getItem("sb-project-assignments-v1") || "{}",
+          );
+        }
+      } catch {
+        // ignore
+      }
+
+      const determineEffectiveState = (
+        explicitItemState: string | null | undefined,
+        proyRecord: DBProyRel | undefined,
+        probRecord: DBProbRel | undefined,
+        localAssignment: { builderId?: string; estado?: string } | undefined,
+      ): string => {
+        const lowerExplicit = (explicitItemState || "").toLowerCase().trim();
+        const lowerProy = (proyRecord?.estado || "").toLowerCase().trim();
+        const lowerProb = (probRecord?.estado || "").toLowerCase().trim();
+        const lowerLocal = (localAssignment?.estado || "").toLowerCase().trim();
+
+        // 1. Check for delivered / completed
+        if (
+          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerProy) ||
+          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerExplicit) ||
+          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerLocal) ||
+          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerProb)
+        ) {
+          return "entregado";
+        }
+
+        // 2. Check for in development
+        if (
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerProy) ||
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerExplicit) ||
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerLocal) ||
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerProb)
+        ) {
+          return "en_desarrollo";
+        }
+
+        // 3. Check for assigned
+        const hasBuilder =
+          Boolean(proyRecord?.builder_id) ||
+          Boolean(localAssignment?.builderId) ||
+          lowerProy === "asignado" ||
+          lowerExplicit === "asignado" ||
+          lowerLocal === "asignado" ||
+          lowerProb === "asignado";
+
+        if (hasBuilder) {
+          return "asignado";
+        }
+
+        return "recibido";
+      };
 
       const mapped: SolicitudProyecto[] = [];
 
@@ -184,6 +249,11 @@ export function ProyectosSolicitadosAdmin() {
       (rawSols as DBSolRel[]).forEach((item) => {
         const prob = item.problema_id ? problemsMap[item.problema_id] : null;
         const perf = item.empresa_id ? profilesMap[item.empresa_id] : null;
+        const proy = proysBySolId[item.id] || proysById[item.id];
+        const local =
+          localAssignedMap[item.id] ||
+          (item.problema_id ? localAssignedMap[item.problema_id] : undefined) ||
+          (item.problema_id ? localAssignedMap["prob-" + item.problema_id] : undefined);
 
         let parsedRoadmap: Record<string, unknown> | null = null;
         if (prob?.hoja_de_ruta_ia) {
@@ -209,6 +279,8 @@ export function ProyectosSolicitadosAdmin() {
         type RecSolType = { title?: string; description?: string };
         const recSol = parsedRoadmap?.recommendedSolution as RecSolType | undefined;
 
+        const effectiveState = determineEffectiveState(item.estado, proy, prob || undefined, local);
+
         mapped.push({
           id: item.id,
           empresaId: item.empresa_id,
@@ -219,7 +291,7 @@ export function ProyectosSolicitadosAdmin() {
           telefono,
           tituloProyecto: titulo,
           fechaSolicitud: item.creado_en || new Date().toISOString(),
-          estado: item.estado || "recibido",
+          estado: effectiveState,
           descripcionSolicitud: item.descripcion,
           diagnosticoIA:
             prob?.resumen_ia ||
@@ -241,6 +313,8 @@ export function ProyectosSolicitadosAdmin() {
       (rawProbs as DBProbRel[]).forEach((prob) => {
         if (prob.id && !existingProblemIds.has(prob.id)) {
           const perf = prob.empresa_id ? profilesMap[prob.empresa_id] : null;
+          const proy = proysBySolId[prob.id] || proysBySolId["prob-" + prob.id] || proysById[prob.id];
+          const local = localAssignedMap["prob-" + prob.id] || localAssignedMap[prob.id];
 
           let parsedRoadmap: Record<string, unknown> | null = null;
           if (prob.hoja_de_ruta_ia) {
@@ -265,6 +339,8 @@ export function ProyectosSolicitadosAdmin() {
           type RecSolType = { title?: string; description?: string };
           const recSol = parsedRoadmap?.recommendedSolution as RecSolType | undefined;
 
+          const effectiveState = determineEffectiveState(prob.estado, proy, prob, local);
+
           mapped.push({
             id: "prob-" + prob.id,
             empresaId: prob.empresa_id || "",
@@ -275,10 +351,7 @@ export function ProyectosSolicitadosAdmin() {
             telefono,
             tituloProyecto: titulo,
             fechaSolicitud: prob.creado_en || new Date().toISOString(),
-            estado:
-              prob.estado === "publicado" || prob.estado === "completado"
-                ? "recibido"
-                : prob.estado || "recibido",
+            estado: effectiveState,
             descripcionSolicitud:
               prob.descripcion_original || "Diagnóstico publicado para cotización.",
             diagnosticoIA:
@@ -290,6 +363,38 @@ export function ProyectosSolicitadosAdmin() {
               recSol?.title || prob.categoria || "Solución a Medida con IA",
             solucionRecomendadaDesc:
               recSol?.description || "Propuesta técnica de implementación generada tras análisis.",
+          });
+        }
+      });
+
+      // Process standalone proyectos table rows
+      const mappedIds = new Set(mapped.map((m) => m.id));
+      (rawProys as DBProyRel[]).forEach((pr) => {
+        if (
+          pr &&
+          pr.id &&
+          !mappedIds.has(pr.id) &&
+          (!pr.solicitud_id || !mappedIds.has(pr.solicitud_id))
+        ) {
+          const local = localAssignedMap[pr.id] || (pr.solicitud_id ? localAssignedMap[pr.solicitud_id] : undefined);
+          const effectiveState = determineEffectiveState(pr.estado, pr, undefined, local);
+
+          mapped.push({
+            id: pr.id,
+            empresaId: "",
+            problemaId: null,
+            empresaNombre: "Empresa MYPE",
+            responsableNombre: "Responsable de Empresa",
+            correo: "Contacto MYPE",
+            telefono: "No especificado",
+            tituloProyecto: pr.notas_admin || "Proyecto en Desarrollo",
+            fechaSolicitud: pr.creado_en || new Date().toISOString(),
+            estado: effectiveState,
+            descripcionSolicitud: "Proyecto registrado en la plataforma.",
+            diagnosticoIA: "Diagnóstico de IA disponible para desarrollo.",
+            problemaPrincipal: "Proyecto asignado a experto.",
+            solucionRecomendadaTitulo: "Desarrollo y Solución con IA",
+            solucionRecomendadaDesc: "Proyecto en ejecución por la red de expertos.",
           });
         }
       });
@@ -391,21 +496,67 @@ export function ProyectosSolicitadosAdmin() {
     try {
       const cleanSolId = sol.id.startsWith("prob-") ? null : sol.id;
 
+      // Map UI state to valid DB enum values for solicitudes_personalizadas:
+      // "recibido" | "en_revision" | "asignado" | "en_progreso" | "entregado" | "cancelado"
+      const solDbEstado = nuevoEstado === "en_desarrollo" ? "en_progreso" : nuevoEstado;
+
       if (cleanSolId) {
         const { error: solErr } = await supabase
           .from("solicitudes_personalizadas")
-          .update({ estado: nuevoEstado })
+          .update({ estado: solDbEstado as Database["public"]["Enums"]["estado_solicitud"] })
           .eq("id", cleanSolId);
-        if (solErr) console.error("[ProyectosSolicitadosAdmin] Error updating solicitud:", solErr);
+        if (solErr) {
+          console.warn(
+            "[ProyectosSolicitadosAdmin] DB update warning for solicitud:",
+            solErr.message,
+          );
+          // Fallback update in local storage mock if table update fails or RLS applies
+          try {
+            const raw = localStorage.getItem("sb-mock-table-solicitudes_personalizadas");
+            if (raw) {
+              const list = JSON.parse(raw);
+              const idx = list.findIndex((x: { id: string }) => x.id === cleanSolId);
+              if (idx !== -1) {
+                list[idx].estado = solDbEstado;
+                localStorage.setItem(
+                  "sb-mock-table-solicitudes_personalizadas",
+                  JSON.stringify(list),
+                );
+              }
+            }
+          } catch {
+            // ignore
+          }
+        }
       }
 
       if (sol.problemaId) {
-        const probEstado = nuevoEstado === "entregado" ? "completado" : "diagnostico_completado";
+        // Map UI state to valid DB enum values for problemas:
+        // "en_progreso" | "completado" | "abandonado" | "publicado"
+        const probEstado = nuevoEstado === "entregado" ? "completado" : "en_progreso";
         const { error: probErr } = await supabase
           .from("problemas")
-          .update({ estado: probEstado })
+          .update({ estado: probEstado as Database["public"]["Enums"]["estado_diagnostico"] })
           .eq("id", sol.problemaId);
-        if (probErr) console.error("[ProyectosSolicitadosAdmin] Error updating problema:", probErr);
+        if (probErr) {
+          console.warn(
+            "[ProyectosSolicitadosAdmin] DB update warning for problema:",
+            probErr.message,
+          );
+          try {
+            const raw = localStorage.getItem("sb-mock-table-problemas");
+            if (raw) {
+              const list = JSON.parse(raw);
+              const idx = list.findIndex((x: { id: string }) => x.id === sol.problemaId);
+              if (idx !== -1) {
+                list[idx].estado = probEstado;
+                localStorage.setItem("sb-mock-table-problemas", JSON.stringify(list));
+              }
+            }
+          } catch {
+            // ignore
+          }
+        }
       }
 
       const updated: SolicitudProyecto = { ...sol, estado: nuevoEstado };

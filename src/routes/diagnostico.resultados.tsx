@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
@@ -80,7 +80,7 @@ function ResultadosDiagnostico() {
   // Toggle for detailed analysis (Section 5)
   const [showFullDetails, setShowFullDetails] = useState(false);
 
-  const checkSolicitudEstado = async () => {
+  const checkSolicitudEstado = useCallback(async () => {
     if (!problemId) return;
     try {
       const { data: sol } = await supabase
@@ -98,7 +98,7 @@ function ResultadosDiagnostico() {
     } catch (err) {
       console.warn("Check solicitud estado error:", err);
     }
-  };
+  }, [problemId]);
 
   useEffect(() => {
     checkSolicitudEstado();
@@ -134,7 +134,7 @@ function ResultadosDiagnostico() {
         channelObj.unsubscribe();
       }
     };
-  }, [problemId]);
+  }, [problemId, checkSolicitudEstado]);
 
   useEffect(() => {
     let mounted = true;

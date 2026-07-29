@@ -41,9 +41,9 @@ export function EmpresasAdmin() {
   const fetchEmpresas = async () => {
     setLoading(true);
     try {
-      let profiles: any[] = [];
-      let problemas: any[] = [];
-      let solicitudes: any[] = [];
+      let profiles: Array<Record<string, unknown>> = [];
+      let problemas: Array<Record<string, unknown>> = [];
+      let solicitudes: Array<Record<string, unknown>> = [];
 
       try {
         const res = await fetchAdminProjectsFn();
@@ -59,14 +59,18 @@ export function EmpresasAdmin() {
       if (profiles.length === 0) {
         const { data: pData } = await supabase
           .from("perfiles")
-          .select("id, nombre_empresa, nombre_completo, email, telefono, sector, tamano_empresa, pais, creado_en, rol")
+          .select(
+            "id, nombre_empresa, nombre_completo, email, telefono, sector, tamano_empresa, pais, creado_en, rol",
+          )
           .order("creado_en", { ascending: false });
         if (pData) profiles = pData;
 
         const { data: probData } = await supabase.from("problemas").select("empresa_id");
         if (probData) problemas = probData;
 
-        const { data: solData } = await supabase.from("solicitudes_personalizadas").select("empresa_id");
+        const { data: solData } = await supabase
+          .from("solicitudes_personalizadas")
+          .select("empresa_id");
         if (solData) solicitudes = solData;
       }
 
@@ -90,7 +94,7 @@ export function EmpresasAdmin() {
           p.rol === "empresa" ||
           (p.nombre_empresa && p.nombre_empresa.trim().length > 0) ||
           (diagCounts[p.id] || 0) > 0 ||
-          (solCounts[p.id] || 0) > 0
+          (solCounts[p.id] || 0) > 0,
       );
 
       const items: EmpresaItem[] = empresaProfiles.map((p) => ({
@@ -120,9 +124,7 @@ export function EmpresasAdmin() {
   }, []);
 
   // Unique list of sectors for dropdown filter
-  const sectorsList = Array.from(
-    new Set(empresas.map((e) => e.sector).filter(Boolean))
-  ).sort();
+  const sectorsList = Array.from(new Set(empresas.map((e) => e.sector).filter(Boolean))).sort();
 
   // Filter & Search logic
   const filteredEmpresas = empresas
@@ -134,8 +136,7 @@ export function EmpresasAdmin() {
         emp.email.toLowerCase().includes(search) ||
         emp.sector.toLowerCase().includes(search);
 
-      const matchesSector =
-        selectedSector === "todos" || emp.sector === selectedSector;
+      const matchesSector = selectedSector === "todos" || emp.sector === selectedSector;
 
       return matchesSearch && matchesSector;
     })
@@ -182,7 +183,10 @@ export function EmpresasAdmin() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `empresas_registradas_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `empresas_registradas_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -226,7 +230,10 @@ export function EmpresasAdmin() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `empresas_registradas_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `empresas_registradas_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -267,7 +274,9 @@ export function EmpresasAdmin() {
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Diagnósticos IA Generados</p>
-            <h3 className="text-2xl font-bold tracking-tight text-foreground">{totalDiagnosticos}</h3>
+            <h3 className="text-2xl font-bold tracking-tight text-foreground">
+              {totalDiagnosticos}
+            </h3>
           </div>
         </div>
 
@@ -277,7 +286,9 @@ export function EmpresasAdmin() {
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Solicitudes Publicadas</p>
-            <h3 className="text-2xl font-bold tracking-tight text-foreground">{totalSolicitudes}</h3>
+            <h3 className="text-2xl font-bold tracking-tight text-foreground">
+              {totalSolicitudes}
+            </h3>
           </div>
         </div>
       </div>

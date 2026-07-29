@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Briefcase,
@@ -46,7 +46,7 @@ export function MarketplaceSection({
   // Detail Modal State
   const [selectedProject, setSelectedProject] = useState<AssignedProject | null>(null);
 
-  const loadAssignedProjects = async () => {
+  const loadAssignedProjects = useCallback(async () => {
     setLoading(true);
     try {
       const { data: s } = await supabase.auth.getSession();
@@ -60,7 +60,7 @@ export function MarketplaceSection({
     } finally {
       setLoading(false);
     }
-  };
+  }, [userEmail]);
 
   useEffect(() => {
     loadAssignedProjects();
@@ -102,7 +102,7 @@ export function MarketplaceSection({
         channelObj.unsubscribe();
       }
     };
-  }, [userEmail]);
+  }, [userEmail, loadAssignedProjects]);
 
   const filteredProjects = assignedProjects.filter((p) => {
     const searchLower = searchTerm.toLowerCase().trim();
@@ -126,10 +126,22 @@ export function MarketplaceSection({
     }
   };
 
+  if (builderStatus === "rechazado" || builderStatus === "rechazado_automaticamente") {
+    return (
+      <div className="rounded-2xl border border-rose-500/30 bg-card/15 backdrop-blur-md p-8 text-center space-y-3">
+        <h3 className="font-bold text-base text-rose-500">Acceso No Autorizado</h3>
+        <p className="text-xs text-muted-foreground max-w-md mx-auto">
+          El Dashboard de Proyectos de la Red de Creadores está reservado exclusivamente para
+          expertos aprobados que hayan superado el umbral técnico de 70 puntos.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* HEADER CARD */}
-      <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-border/50 bg-card/15 backdrop-blur-md p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
@@ -205,7 +217,7 @@ export function MarketplaceSection({
           {filteredProjects.map((project) => (
             <div
               key={project.id}
-              className="rounded-2xl border border-border/80 bg-card p-5 space-y-3.5 flex flex-col justify-between shadow-2xs hover:border-primary/40 hover:shadow-md transition-all group"
+              className="rounded-2xl border border-border/50 bg-card/15 backdrop-blur-md p-5 space-y-3.5 flex flex-col justify-between shadow-2xs hover:border-primary/40 hover:bg-card/25 transition-all group"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">

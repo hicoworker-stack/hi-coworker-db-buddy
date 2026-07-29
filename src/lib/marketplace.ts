@@ -228,11 +228,11 @@ export async function fetchRegisteredExperts(): Promise<RegisteredExpert[]> {
   try {
     const { data: rawBuilders } = await supabase
       .from("builders")
-      .select("id, estado, habilidades, resultado_reto, perfiles(nombre_completo, email)");
+      .select("id, estado, habilidades, resultado_reto, perfiles(nombre_completo)");
 
     const { data: rawProfs } = await supabase
       .from("perfiles")
-      .select("id, nombre_completo, email, rol")
+      .select("id, nombre_completo, rol")
       .eq("rol", "builder");
 
     const { data: rawProjs } = await supabase.from("proyectos").select("builder_id, estado");
@@ -310,27 +310,6 @@ export async function fetchRegisteredExperts(): Promise<RegisteredExpert[]> {
         };
       }
     });
-
-    try {
-      const localBuilders = JSON.parse(localStorage.getItem("sb-mock-table-builders") || "[]");
-      localBuilders.forEach(
-        (b: { id: string; nombre_completo?: string; email?: string; especialidad?: string }) => {
-          if (b.id && !expertsMap[b.id]) {
-            const activeCount = builderProjectsCount[b.id] || 0;
-            expertsMap[b.id] = {
-              id: b.id,
-              nombre: b.nombre_completo || "Experto",
-              email: b.email || "",
-              especialidad: b.especialidad || "Fullstack AI",
-              estado: activeCount > 0 ? "Ocupado" : "Disponible",
-              proyectosActivosCount: activeCount,
-            };
-          }
-        },
-      );
-    } catch {
-      // ignore
-    }
 
     return Object.values(expertsMap);
   } catch (err) {
@@ -513,15 +492,20 @@ export async function fetchAssignedProjectsForExpert(
       }
     });
 
-    Object.entries(localAssigned).forEach(([solId, info]: [string, any]) => {
-      if (info && (info.builderId || info.expertEmail)) {
-        assignedMap[solId] = {
-          builderId: info.builderId || "",
-          expertEmail: info.expertEmail || "",
-          fechaAsignacion: info.fechaAsignacion || new Date().toISOString(),
-        };
-      }
-    });
+    Object.entries(localAssigned).forEach(
+      ([solId, info]: [
+        string,
+        { builderId?: string; expertEmail?: string; fechaAsignacion?: string },
+      ]) => {
+        if (info && (info.builderId || info.expertEmail)) {
+          assignedMap[solId] = {
+            builderId: info.builderId || "",
+            expertEmail: info.expertEmail || "",
+            fechaAsignacion: info.fechaAsignacion || new Date().toISOString(),
+          };
+        }
+      },
+    );
 
     const assignedProjects: AssignedProject[] = [];
 

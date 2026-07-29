@@ -154,11 +154,14 @@ export function ProjectApplicationsAdmin() {
   ) => {
     setProcessingId(appId);
 
-    const dbStatusMap: Record<string, "recibido" | "en_evaluacion" | "aprobado" | "rechazado"> = {
+    const dbStatusMap: Record<
+      string,
+      "recibido" | "en_revision" | "asignado" | "en_progreso" | "entregado" | "cancelado"
+    > = {
       postulado: "recibido",
-      en_evaluacion: "en_evaluacion",
-      seleccionado: "aprobado",
-      desestimado: "rechazado",
+      en_evaluacion: "en_revision",
+      seleccionado: "asignado",
+      desestimado: "cancelado",
     };
 
     try {
