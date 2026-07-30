@@ -13,6 +13,7 @@ import type {
   ImplementationPhase,
 } from "@/lib/ai";
 import { PROBLEM_CATEGORY_LABELS } from "@/lib/ai";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   Sparkles,
@@ -34,9 +35,14 @@ import {
   CheckSquare,
   Award,
   ChevronRight,
+  MessageSquare,
+  X,
+  Check,
+  Circle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VistaPreviaSolucionModal } from "@/components/solutions-preview";
+import { generateDiagnosisTxt, saveDiagnosisTxtToStorage } from "@/lib/diagnosisTxtGenerator";
 
 export const Route = createFileRoute("/diagnostico/resultados")({
   head: () => ({
@@ -76,6 +82,7 @@ function ResultadosDiagnostico() {
   const [publishSuccess, setPublishSuccess] = useState(false);
   const [submitErrorMsg, setSubmitErrorMsg] = useState<string | null>(null);
   const [solicitudEstado, setSolicitudEstado] = useState<string | null>(null);
+  const [showConfirmationModal, setShowConfirmationModal] = useState(false);
 
   // Toggle for detailed analysis (Section 5)
   const [showFullDetails, setShowFullDetails] = useState(false);
@@ -83,6 +90,7 @@ function ResultadosDiagnostico() {
   const checkSolicitudEstado = useCallback(async () => {
     if (!problemId) return;
     try {
+      // 1. Check solicitudes_personalizadas in Supabase by problema_id
       const { data: sol } = await supabase
         .from("solicitudes_personalizadas")
         .select("estado")
@@ -91,9 +99,50 @@ function ResultadosDiagnostico() {
         .limit(1)
         .maybeSingle();
 
-      if (sol && sol.estado) {
+      if (sol) {
         setIsPublished(true);
-        setSolicitudEstado(sol.estado);
+        setSolicitudEstado(sol.estado || "recibido");
+        return;
+      }
+
+      // 2. Check problemas in Supabase
+      const { data: prob } = await supabase
+        .from("problemas")
+        .select("estado")
+        .eq("id", problemId)
+        .maybeSingle();
+
+      if (prob && prob.estado === "publicado") {
+        setIsPublished(true);
+        setSolicitudEstado("recibido");
+        return;
+      }
+
+      // 3. Fallback check in local storage mock table
+      try {
+        const mockSols = JSON.parse(
+          localStorage.getItem("sb-mock-table-solicitudes_personalizadas") || "[]",
+        );
+        const foundSol = mockSols.find(
+          (s: { problema_id?: string }) => s.problema_id === problemId,
+        );
+        if (foundSol) {
+          setIsPublished(true);
+          setSolicitudEstado(foundSol.estado || "recibido");
+          return;
+        }
+
+        const mockProbs = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
+        const foundProb = mockProbs.find(
+          (p: { id: string; estado?: string }) => p.id === problemId,
+        );
+        if (foundProb && foundProb.estado === "publicado") {
+          setIsPublished(true);
+          setSolicitudEstado("recibido");
+          return;
+        }
+      } catch {
+        // ignore
       }
     } catch (err) {
       console.warn("Check solicitud estado error:", err);
@@ -293,6 +342,17 @@ function ResultadosDiagnostico() {
         return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idStr);
       };
 
+      const userEmail = sd.session.user.email || null;
+      const userPhone =
+        (sd.session.user.user_metadata?.telefono as string) ||
+        (sd.session.user.user_metadata?.phone as string) ||
+        null;
+      const userName =
+        (sd.session.user.user_metadata?.nombre_completo as string) ||
+        (sd.session.user.user_metadata?.nombre_empresa as string) ||
+        sd.session.user.email?.split("@")[0] ||
+        "Empresa MYPE";
+
       // 1. Ensure profile exists in perfiles table in Supabase
       try {
         const { data: prof } = await supabase
@@ -300,16 +360,6 @@ function ResultadosDiagnostico() {
           .select("id, email, telefono")
           .eq("id", activeEmpresaId)
           .maybeSingle();
-
-        const userEmail = sd.session.user.email || null;
-        const userPhone =
-          (sd.session.user.user_metadata?.telefono as string) ||
-          (sd.session.user.user_metadata?.phone as string) ||
-          null;
-        const userName =
-          (sd.session.user.user_metadata?.nombre_completo as string) ||
-          sd.session.user.email?.split("@")[0] ||
-          "Empresa MYPE";
 
         if (!prof) {
           await supabase.from("perfiles").insert({
@@ -396,19 +446,52 @@ function ResultadosDiagnostico() {
             }
           }
         } else {
-          const { error: updProbErr } = await supabase
+          let { error: updProbErr } = await supabase
             .from("problemas")
             .update({
-              estado: "completado",
+              estado: "publicado",
               resumen_ia: schema?.summary || undefined,
               hoja_de_ruta_ia: schema ? JSON.stringify(schema) : undefined,
             })
             .eq("id", validProblemId);
 
+          if (
+            updProbErr &&
+            updProbErr.code === "22P02" &&
+            updProbErr.message?.includes("estado_diagnostico")
+          ) {
+            const { error: retryUpdErr } = await supabase
+              .from("problemas")
+              .update({
+                estado: "completado",
+                resumen_ia: schema?.summary || undefined,
+                hoja_de_ruta_ia: schema ? JSON.stringify(schema) : undefined,
+              })
+              .eq("id", validProblemId);
+            updProbErr = retryUpdErr;
+          }
+
           if (updProbErr && updProbErr.code !== "42501") {
             // Non-RLS update error: log but do not block
             console.warn("[Publish] Could not update problema row:", updProbErr.message);
           }
+        }
+      }
+
+      // 2.5 Prevent duplicate publication check in Supabase before insertion
+      if (validProblemId) {
+        const { data: existingSol } = await supabase
+          .from("solicitudes_personalizadas")
+          .select("id, estado")
+          .eq("problema_id", validProblemId)
+          .maybeSingle();
+
+        if (existingSol) {
+          setIsPublished(true);
+          setSolicitudEstado(existingSol.estado || "recibido");
+          setShowConfirmationModal(true);
+          setPublishSuccess(true);
+          return;
         }
       }
 
@@ -427,6 +510,10 @@ function ResultadosDiagnostico() {
       if (solErr) {
         if (solErr.code === "23505") {
           // Duplicate — treat as already published, continue to success.
+          setIsPublished(true);
+          setShowConfirmationModal(true);
+          setPublishSuccess(true);
+          return;
         } else if (solErr.code === "42501" || solErr.code === "PGRST301") {
           console.error("[Publish] RLS denied INSERT on solicitudes_personalizadas:", solErr);
           setSubmitErrorMsg(
@@ -481,16 +568,47 @@ function ResultadosDiagnostico() {
           list[idx].estado = "publicado";
           localStorage.setItem("sb-mock-table-problemas", JSON.stringify(list));
         }
+
+        const solList = JSON.parse(
+          localStorage.getItem("sb-mock-table-solicitudes_personalizadas") || "[]",
+        );
+        if (!solList.some((s: { problema_id?: string }) => s.problema_id === problemId)) {
+          solList.push({
+            id: `sol_${Date.now()}`,
+            empresa_id: activeEmpresaId,
+            problema_id: validProblemId || problemId,
+            descripcion:
+              schema?.recommendedSolution?.description ||
+              schema?.summary ||
+              "Diagnóstico publicado",
+            estado: "recibido",
+            creado_en: new Date().toISOString(),
+          });
+          localStorage.setItem("sb-mock-table-solicitudes_personalizadas", JSON.stringify(solList));
+        }
       } catch (e) {
         console.warn("Local storage backup warning:", e);
       }
 
+      // Generate automatic TXT summary and save to persistent storage for admin download
+      const txtSummary = generateDiagnosisTxt(schema, {
+        empresaNombre: userName || "Empresa MYPE",
+        fecha: new Date().toISOString(),
+        problemaPrincipal: schema?.summary || "Diagnóstico publicado para cotización",
+        resumenEjecutivo: schema?.summary,
+        solucionTitulo: schema?.recommendedSolution?.title,
+        solucionDescripcion: schema?.recommendedSolution?.description,
+      });
+
+      if (validProblemId) {
+        saveDiagnosisTxtToStorage(validProblemId, txtSummary);
+      }
+      saveDiagnosisTxtToStorage(activeEmpresaId, txtSummary);
+      saveDiagnosisTxtToStorage(`sol_${activeEmpresaId}_${validProblemId || "draft"}`, txtSummary);
+
       setIsPublished(true);
       setPublishSuccess(true);
-
-      setTimeout(() => {
-        router.navigate({ to: "/dashboard" });
-      }, 1200);
+      setShowConfirmationModal(true);
     } catch (err) {
       console.error("Publish error:", err);
       setSubmitErrorMsg("Error inesperado al publicar. Inténtalo nuevamente.");
@@ -534,12 +652,11 @@ function ResultadosDiagnostico() {
 
   /* ── Executive Data Extraction ── */
 
-  // 1. Estado general (1 frase) + Score
+  // 1. Estado general (1 frase)
   const rawSummary =
     schema.summary ||
     "El negocio presenta oportunidades clave para optimizar procesos y aumentar ventas.";
   const summaryFrase = rawSummary.split(".")[0].trim() + ".";
-  const scoreNumber = Math.min(100, Math.max(50, schema.confidenceScore || 85));
 
   // 2. Los 3 problemas más importantes
   const topProblems = (
@@ -654,18 +771,12 @@ function ResultadosDiagnostico() {
         )}
 
         {/* ════════════════════════════════════════════════════════════════
-            1. ESTADO GENERAL DEL NEGOCIO (1 frase + puntuación)
+            1. ESTADO GENERAL DEL NEGOCIO (1 frase)
             ════════════════════════════════════════════════════════════════ */}
         <section className="mb-5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/50">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono">
-              <Award className="h-4 w-4 text-amber-500" />
-              <span>1. Estado General del Negocio</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              <span>Puntuación:</span>
-              <span className="text-sm">{scoreNumber}/100</span>
-            </div>
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground font-mono pb-3 border-b border-border/50">
+            <Award className="h-4 w-4 text-amber-500" />
+            <span>1. Estado General del Negocio</span>
           </div>
           <p className="mt-3 text-sm sm:text-base font-semibold leading-snug text-foreground">
             "{summaryFrase}"
@@ -904,7 +1015,7 @@ function ResultadosDiagnostico() {
                 ) : isPublished ? (
                   <>
                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    Solicitud Publicada
+                    Solicitud publicada
                   </>
                 ) : (
                   <>
@@ -1053,7 +1164,7 @@ function ResultadosDiagnostico() {
             ) : isPublished ? (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                ¡Solicitud Publicada!
+                Solicitud publicada
               </>
             ) : (
               <>
@@ -1064,6 +1175,171 @@ function ResultadosDiagnostico() {
           </button>
         </div>
       </div>
+
+      {/* ── Modal de Confirmación de Solicitud Publicada (Glassmorphism & Sequential Motion) ── */}
+      <AnimatePresence>
+        {showConfirmationModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 8 }}
+              transition={{
+                duration: 0.35,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="relative w-full max-w-[460px] rounded-3xl border border-white/10 dark:border-white/15 bg-card/85 dark:bg-card/90 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl text-center space-y-5 my-auto overflow-hidden"
+            >
+              {/* Botón X de Cierre */}
+              <button
+                type="button"
+                onClick={() => setShowConfirmationModal(false)}
+                className="absolute top-4 right-4 rounded-full p-1.5 text-muted-foreground/70 hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                aria-label="Cerrar modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              {/* 1. Icono Outline Minimalista */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.25, delay: 0.05 }}
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 shadow-2xs"
+              >
+                <CheckCircle2 className="h-7 w-7 stroke-[1.75]" />
+              </motion.div>
+
+              {/* 2. Encabezado */}
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: 0.12 }}
+                className="space-y-1"
+              >
+                <h3 className="text-xl font-bold tracking-tight text-foreground">
+                  Solicitud enviada
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Tu proyecto ya ingresó a nuestra cola de revisión.
+                </p>
+              </motion.div>
+
+              {/* 3. Flujo del Proyecto (Timeline Minimalista) */}
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: 0.19 }}
+                className="rounded-2xl border border-border/60 bg-muted/20 p-4 text-left"
+              >
+                <div className="relative pl-6 space-y-3 text-xs">
+                  {/* Línea vertical conectora */}
+                  <div className="absolute left-[9px] top-2 bottom-2 w-px bg-border/80" />
+
+                  {/* Paso 1: Completado / Activo */}
+                  <div className="relative flex items-center justify-between gap-2">
+                    <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-500">
+                      <Check className="h-2.5 w-2.5 stroke-[2.5]" />
+                    </div>
+                    <span className="font-semibold text-foreground">Solicitud recibida</span>
+                    <span className="text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      En curso
+                    </span>
+                  </div>
+
+                  {/* Paso 2 */}
+                  <div className="relative flex items-center gap-2 text-muted-foreground/80">
+                    <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-muted border border-border/70 text-muted-foreground/50">
+                      <Circle className="h-2 w-2 stroke-[2]" />
+                    </div>
+                    <span>Revisión técnica</span>
+                  </div>
+
+                  {/* Paso 3 */}
+                  <div className="relative flex items-center gap-2 text-muted-foreground/80">
+                    <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-muted border border-border/70 text-muted-foreground/50">
+                      <Circle className="h-2 w-2 stroke-[2]" />
+                    </div>
+                    <span>Asignación de experto</span>
+                  </div>
+
+                  {/* Paso 4 */}
+                  <div className="relative flex items-center gap-2 text-muted-foreground/80">
+                    <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-muted border border-border/70 text-muted-foreground/50">
+                      <Circle className="h-2 w-2 stroke-[2]" />
+                    </div>
+                    <span>Inicio del desarrollo</span>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* 4. Tiempo Estimado */}
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: 0.26 }}
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-muted/30 px-3.5 py-2.5 text-xs"
+              >
+                <div className="flex items-center gap-2 text-muted-foreground font-medium">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0 stroke-[1.75]" />
+                  <span>Tiempo estimado de respuesta</span>
+                </div>
+                <span className="font-semibold text-foreground shrink-0">
+                  Menos de 24 horas hábiles.
+                </span>
+              </motion.div>
+
+              {/* 5. Mensaje Principal & Contacto Rápido */}
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: 0.33 }}
+                className="space-y-2 text-center"
+              >
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Hemos recibido tu solicitud. Muy pronto uno de nuestros expertos se comunicará
+                  contigo mediante los datos que registraste.
+                </p>
+                <p className="text-[11px] text-muted-foreground/80">
+                  ¿Necesitas una respuesta más rápida? Contáctanos directamente por WhatsApp.
+                </p>
+              </motion.div>
+
+              {/* 6. Botones de Acción */}
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: 0.4 }}
+                className="space-y-2 pt-1"
+              >
+                <a
+                  href="https://wa.me/51929533430?text=Hola%2C%20ya%20envi%C3%A9%20mi%20diagn%C3%B3stico%20IA%20de%20mi%20negocio.%20%C2%BFPodr%C3%ADas%20ayudarme%20a%20tener%20la%20soluci%C3%B3n%20en%20menos%20tiempo%2C%20por%20favor%3F"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-foreground text-background hover:opacity-90 font-bold text-xs transition-all shadow-xs active:scale-[0.98] cursor-pointer"
+                >
+                  <MessageSquare className="h-3.5 w-3.5 stroke-[2]" />
+                  <span>Contactar por WhatsApp</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => router.navigate({ to: "/dashboard" })}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <span>Volver a mi Dashboard</span>
+                </button>
+              </motion.div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </PageShell>
   );
 }

@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Logo } from "@/components/Logo";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,7 @@ import { Bot, Clock, Lock, Trophy, ArrowRight, LogOut, User, Building2 } from "l
 export const Route = createFileRoute("/builder/onboarding")({
   head: () => ({
     meta: [
-      { title: "Postulación de Experto — Hi COWORKER" },
+      { title: "Bienvenido a la Red de Expertos IA — Hi COWORKER" },
       {
         name: "description",
         content:
@@ -19,11 +20,14 @@ export const Route = createFileRoute("/builder/onboarding")({
   component: ExpertOnboardingPage,
 });
 
+const DEFAULT_SUBTITLE = "Completa la evaluación técnica asistida por IA para ingresar a la red.";
+
 function ExpertOnboardingPage() {
   const navigate = useNavigate();
   const [session, setSession] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [userEmail, setUserEmail] = useState<string>("");
+  const [activeCardIndex, setActiveCardIndex] = useState<number | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -81,24 +85,36 @@ function ExpertOnboardingPage() {
 
   const cards = [
     {
+      id: "evaluacion",
       icon: Bot,
       title: "Evaluación con IA",
       description: "IA analiza tus habilidades.",
+      hoverBenefit:
+        "Una IA analizará tu perfil para identificar tus fortalezas y asignarte proyectos acordes a tus habilidades.",
     },
     {
+      id: "tiempo",
       icon: Clock,
       title: "5 minutos",
       description: "Proceso rápido.",
+      hoverBenefit:
+        "Completa la evaluación en pocos minutos y obtén una respuesta inmediata para acceder a la plataforma.",
     },
     {
+      id: "confidencial",
       icon: Lock,
       title: "Confidencial",
       description: "Tus datos están protegidos.",
+      hoverBenefit:
+        "Tus respuestas estarán protegidas y se utilizarán únicamente para evaluar tu perfil profesional.",
     },
     {
+      id: "resultado",
       icon: Trophy,
       title: "Resultado",
       description: "Obtén tu evaluación al finalizar.",
+      hoverBenefit:
+        "Si apruebas, accederás a proyectos reales, herramientas de IA para potenciar tu desarrollo y formarás parte de una comunidad exclusiva de jóvenes creadores e innovadores que construyen soluciones con Inteligencia Artificial.",
     },
   ];
 
@@ -135,32 +151,79 @@ function ExpertOnboardingPage() {
 
       {/* Main Container - High Contrast, Minimalist & Focused Conversion */}
       <main className="flex-1 flex flex-col justify-center items-center py-12 sm:py-20 px-6 max-w-4xl mx-auto w-full">
-        {/* Header Title & Single Short Line */}
-        <div className="text-center max-w-2xl mx-auto">
+        {/* Header Title & Subtitle */}
+        <div className="text-center max-w-2xl mx-auto w-full">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Postulación de Experto
+            Bienvenido a la Red de Expertos IA
           </h1>
-          <p className="mt-3 sm:mt-4 text-sm sm:text-base text-zinc-400 font-normal leading-relaxed">
-            Completa la evaluación técnica asistida por IA para ingresar a la red.
+          <p className="mt-3 sm:mt-4 text-sm sm:text-base text-zinc-400 font-normal leading-relaxed max-w-xl mx-auto">
+            {DEFAULT_SUBTITLE}
           </p>
         </div>
 
-        {/* 4 Minimalist Silhouette Cards */}
-        <div className="mt-10 sm:mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
+        {/* 4 Minimalist Silhouette Cards with In-Card Interactive Benefit Content */}
+        <div className="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
           {cards.map((card, idx) => {
             const Icon = card.icon;
+            const isActive = activeCardIndex === idx;
+
             return (
               <div
-                key={idx}
-                className="flex flex-col items-center text-center p-5 sm:p-6 rounded-2xl border border-white/10 bg-transparent transition-all duration-300 hover:border-white/25 hover:bg-white/[0.03]"
+                key={card.id}
+                onMouseEnter={() => setActiveCardIndex(idx)}
+                onMouseLeave={() =>
+                  setActiveCardIndex((current) => (current === idx ? null : current))
+                }
+                onClick={() => setActiveCardIndex((current) => (current === idx ? null : idx))}
+                tabIndex={0}
+                onFocus={() => setActiveCardIndex(idx)}
+                onBlur={() => setActiveCardIndex((current) => (current === idx ? null : current))}
+                className={`group relative h-48 sm:h-52 w-full flex flex-col items-center justify-center p-4 sm:p-5 text-center rounded-2xl border transition-all duration-300 cursor-pointer select-none outline-none overflow-hidden ${
+                  isActive
+                    ? "border-white/50 bg-white/[0.08] shadow-[0_0_30px_rgba(255,255,255,0.12)] scale-[1.02]"
+                    : "border-white/10 bg-transparent hover:border-white/25 hover:bg-white/[0.03]"
+                }`}
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-transparent border border-white/10 text-white mb-3">
-                  <Icon className="h-5 w-5 stroke-[1.75]" />
-                </div>
-                <h3 className="text-sm sm:text-base font-semibold text-white tracking-tight">
-                  {card.title}
-                </h3>
-                <p className="mt-1 text-xs text-zinc-400 leading-snug">{card.description}</p>
+                <AnimatePresence mode="wait">
+                  {isActive ? (
+                    <motion.div
+                      key="hover-content"
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.96 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="flex flex-col items-center justify-center h-full w-full px-1"
+                    >
+                      <p className="text-xs sm:text-[13px] text-zinc-100 font-medium leading-relaxed">
+                        {card.hoverBenefit}
+                      </p>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="default-content"
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.96 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="flex flex-col items-center justify-center h-full w-full"
+                    >
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-transparent text-white group-hover:border-white/20 group-hover:bg-white/5 mb-3 transition-colors duration-300">
+                        <Icon className="h-5 w-5 stroke-[1.75]" />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-semibold text-white tracking-tight">
+                        {card.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-zinc-400 leading-snug">{card.description}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Subtle visual bottom accent bar when active */}
+                <div
+                  className={`absolute bottom-2 h-1 w-6 rounded-full bg-white transition-all duration-300 ${
+                    isActive ? "opacity-100 scale-100" : "opacity-0 scale-50"
+                  }`}
+                />
               </div>
             );
           })}

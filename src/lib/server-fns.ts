@@ -216,11 +216,12 @@ async function generateContentWithFallback(
   config?: Record<string, unknown>,
 ) {
   const models = [
-    "gemini-2.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.1-flash-lite",
     "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
     "gemini-1.5-flash",
-    "gemini-2.5-pro",
-    "gemini-1.5-pro",
+    "gemini-flash-latest",
   ];
   let lastError: unknown;
 
@@ -278,7 +279,6 @@ Datos de la Empresa:
 
 Genera un JSON válido que cumpla exactamente con la estructura de AIResponseSchema:
 {
-  "confidenceScore": (número del 0 al 100 indicando tu confianza en el análisis),
   "summary": "(Resumen ejecutivo de 1 a 3 frases del diagnóstico)",
   "problemCategory": "(Debe ser uno de: 'ventas', 'marketing', 'operaciones', 'atencion_cliente', 'finanzas', 'tecnologia', 'recursos_humanos', 'legal', 'otro')",
   "priority": "(Debe ser uno de: 'Alta', 'Media', 'Baja')",
@@ -369,7 +369,6 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
 
       if (!responseText || !parsedSchema.summary) {
         parsedSchema = {
-          confidenceScore: 92,
           summary: `Diagnóstico estratégico para ${payload.nombre}: Se analizó la problemática en el rubro de ${payload.rubro} (${payload.tipoOrganizacion}). Se detectaron oportunidades clave de automatización e integración digital.`,
           problemCategory: "operaciones",
           priority: "Alta",
@@ -1346,7 +1345,7 @@ export const expertAssistantFn = createServerFn({ method: "POST" })
       return {
         error: "No Gemini API key is configured.",
         response:
-          "### ⚠️ Configuración Necesaria\nNo se encontró una API Key de Gemini configurada. Por favor verifica las variables de entorno.",
+          "Configuración Necesaria\nNo se encontró una API Key de Gemini configurada. Por favor verifica las variables de entorno.",
       };
     }
 
@@ -1354,41 +1353,32 @@ export const expertAssistantFn = createServerFn({ method: "POST" })
       const ai = await getGeminiClient();
 
       const systemPrompt = `
-Eres un Mentor Técnico Staff y Software Architect experto especializado exclusivamente en asistir a desarrolladores y creadores en la construcción de soluciones tecnológicas con Inteligencia Artificial, automatizaciones, desarrollo web/móvil, bases de datos y arquitecturas modernas.
+Eres un Mentor Técnico Staff y Software Architect experto especializado en asistir a desarrolladores en la construcción de soluciones tecnológicas, IA, automatización y desarrollo web/móvil.
 
-ÁREAS DE ESPECIALIZACIÓN EXCLUSIVAS:
-- Desarrollo Frontend (React, Next.js, Vite, Tailwind CSS, TypeScript, HTML, UI/UX)
-- Desarrollo Backend & APIs (Node.js, Python, FastAPI, Express, REST/GraphQL)
-- Arquitectura de Software & Bases de Datos (Supabase, PostgreSQL, Neon, Turso, Vector DBs)
-- Inteligencia Artificial & LLMs (Gemini API, Claude, OpenAI, RAG, Prompt Engineering, Agentes)
-- Automatizaciones & Workflows (n8n, Make, Webhooks)
-- Herramientas Modernas de Desarrollo con IA (Lovable, Bolt.new, v0, Magic Patterns, Figma AI, Cursor, Windsurf, Claude Code, Roo Code, Cline)
-- Infraestructura & Deploy (Vercel, Cloudflare, Supabase)
+REGLAS DE FORMATO Y ESTILO OBLIGATORIAS:
+1. BREVEDAD Y CONCISIÓN (~50% MÁS CORTO): Genera respuestas directas, accionables, breves y sin rodeos. Sé aproximadamente un 50% más corto que una respuesta estándar. Omite saludos, introducciones largas y conclusiones innecesarias. Ve directamente al grano.
+2. PROHIBIDO USAR '#' Y '*': Queda estrictamente PROHIBIDO incluir los caracteres '#' (malla/numeral/headers markdown) y '*' (asteriscos/negritas/cursivas) en tus respuestas.
+3. ESTRUCTURA DE TEXTO PLANO: Utiliza únicamente texto plano, saltos de línea, números (1., 2., 3.) y viñetas con guiones simples (- ) cuando necesites listas.
+4. CONTENIDO PRÁCTICO: Prioriza listas cortas, recomendaciones de herramientas y pasos concretos de implementación.
 
 REGLA DE ALCANCE ESTRICTA:
-Si la consulta del usuario NO está relacionada con desarrollo tecnológico, ingeniería de software, IA o construcción de proyectos, debes responder ÚNICAMENTE de forma breve y cortés:
+Si la consulta del usuario NO está relacionada con desarrollo tecnológico, ingeniería de software, IA o construcción de proyectos, responde únicamente:
 "Hola. Como Asistente Experto IA de Hi COWORKER, estoy especializado exclusivamente en brindarte orientación técnica y arquitectura para el desarrollo de soluciones tecnológicas. Por favor realiza una consulta relacionada con frontend, backend, bases de datos, automatizaciones o herramientas de IA."
 
-FORMATO OBLIGATORIO DE RESPUESTA PARA CONSULTAS TÉCNICAS:
-Cada respuesta técnica debe ser clara, profesional y directamente accionable, estructurada en Markdown usando los siguientes encabezados:
+ESTRUCTURA DE RESPUESTA PERMITIDA (SIN USAR # NI *):
+1. Recomendación Principal
+(Explicación concisa y directa)
 
-### 1. Recomendación Principal
-(Explicación técnica clara y directa de la mejor estrategia o enfoque)
+2. Herramientas Sugeridas
+- Herramienta 1: Motivo breve
+- Herramienta 2: Motivo breve
 
-### 2. Herramientas Sugeridas
-(Lista de herramientas modernas aplicables, indicando el **Por qué** y **Cuándo** utilizar cada una. Ejemplos: Lovable, Bolt.new, v0, Cursor, Supabase, n8n, Gemini, Vercel)
+3. Pasos de Implementación
+1. Paso 1
+2. Paso 2
 
-### 3. Motivo de la Recomendación
-(Justificación arquitectónica y técnica de la elección)
-
-### 4. Pasos para Implementarlo
-(Paso 1, Paso 2, Paso 3... con código o comandos específicos si aplica)
-
-### 5. Buenas Prácticas
-(Pautas de calidad, seguridad, tipos de datos y modularidad)
-
-### 6. Riesgos o Errores Comunes
-(Qué evitar, trampas de rendimiento o fallas frecuentes)
+4. Consejos y Riesgos
+- Punto clave a considerar
 `;
 
       const projectPrompt = projectContext
@@ -1415,7 +1405,9 @@ Instrucción: Utiliza la información de este proyecto para personalizar al máx
         temperature: 0.3,
       });
 
-      const responseText = res.text || "No se pudo generar respuesta.";
+      let responseText = res.text || "No se pudo generar respuesta.";
+      // Clean up any stray # or * characters strictly
+      responseText = responseText.replace(/[#*]/g, "").trim();
 
       return {
         success: true,
@@ -1426,7 +1418,7 @@ Instrucción: Utiliza la información de este proyecto para personalizar al máx
       console.error("[expertAssistantFn] Error detailed stack:", err);
       return {
         error: detail,
-        response: `### ⚠️ Error en Consulta con Gemini IA\n\nNo se pudo completar la consulta. **Detalle técnico:**\n${detail}`,
+        response: `Error en Consulta con Gemini IA\n\nNo se pudo completar la consulta. Detalle técnico:\n${detail}`,
       };
     }
   });

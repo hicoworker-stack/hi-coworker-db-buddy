@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { DashboardSubtitleTypewriter } from "@/components/DashboardSubtitleTypewriter";
 import { supabase } from "@/integrations/supabase/client";
 import {
   LayoutDashboard,
@@ -19,6 +20,7 @@ import {
   Search,
   Bot,
   LogOut,
+  MessageSquare,
 } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard")({
@@ -346,10 +348,7 @@ function DashboardPage() {
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                 Hola, <span className="text-primary">{userEmail.split("@")[0]}</span>
               </h1>
-              <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
-                Gestiona tus diagnósticos con Inteligencia Artificial, monitorea la automatización
-                de tus procesos y conecta con nuestros expertos.
-              </p>
+              <DashboardSubtitleTypewriter />
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
@@ -566,22 +565,36 @@ function DashboardPage() {
               )}
             </div>
 
-            {/* Quick Contact Builder Box */}
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <Building2 className="h-4 w-4 text-primary" />
-                ¿Necesitas una solución a medida?
+            {/* Quick Contact Builder Box - Premium WhatsApp CTA */}
+            <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-slate-950/90 text-slate-100 p-5 space-y-4 shadow-sm transition-all duration-200 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 hover:-translate-y-0.5 group">
+              <div className="flex items-center justify-between gap-2">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 shrink-0">
+                  <MessageSquare className="h-4 w-4" />
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[10px] font-medium text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Respuesta habitual: menos de 24 horas</span>
+                </div>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Nuestros expertos crean software, automatizaciones e IA adaptadas al 100% a tu
-                negocio.
-              </p>
-              <Link
-                to="/solicitudes"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2 text-xs font-semibold hover:bg-muted transition-colors"
+
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-100 leading-snug">
+                  ¿Necesitas una solución para tu negocio?
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Habla directamente con nuestro equipo y recibe orientación personalizada.
+                </p>
+              </div>
+
+              <a
+                href="https://wa.me/51929533430?text=Hola%2C%20necesito%20una%20asesor%C3%ADa%20personalizada.%20%C2%BFPodemos%20agendar%20una%20reuni%C3%B3n%20para%20ver%20qu%C3%A9%20soluci%C3%B3n%20se%20adapta%20mejor%20a%20mi%20negocio%3F"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all group/btn"
               >
-                Solicitar Asesoría
-              </Link>
+                <span>Hablar por WhatsApp</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-1" />
+              </a>
             </div>
           </div>
         </div>

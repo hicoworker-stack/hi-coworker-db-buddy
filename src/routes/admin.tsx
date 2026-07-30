@@ -2,20 +2,11 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
-import { ProjectApplicationsAdmin } from "@/components/admin/ProjectApplicationsAdmin";
 import { DatabaseInspector } from "@/components/admin/DatabaseInspector";
 import { ProyectosSolicitadosAdmin } from "@/components/admin/ProyectosSolicitadosAdmin";
 import { EmpresasAdmin } from "@/components/admin/EmpresasAdmin";
 import { GestionExpertosAdmin } from "@/components/admin/GestionExpertosAdmin";
-import {
-  ShieldCheck,
-  Building2,
-  Kanban,
-  RefreshCw,
-  Users,
-  Briefcase,
-  Database,
-} from "lucide-react";
+import { ShieldCheck, Building2, Kanban, RefreshCw, Users, Database } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -56,11 +47,9 @@ function AdminPage() {
     typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const initialTab = searchParams?.get("tab") || "solicitudes";
 
-  const [activeTab, setActiveTab] = useState<
-    "empresas" | "solicitudes" | "builders" | "postulaciones" | "database"
-  >(
-    ["empresas", "solicitudes", "builders", "postulaciones", "database"].includes(initialTab)
-      ? initialTab
+  const [activeTab, setActiveTab] = useState<"empresas" | "solicitudes" | "builders" | "database">(
+    ["empresas", "solicitudes", "builders", "database"].includes(initialTab)
+      ? (initialTab as "empresas" | "solicitudes" | "builders" | "database")
       : "solicitudes",
   );
   const [builders, setBuilders] = useState<BuilderRecord[]>([]);
@@ -327,18 +316,6 @@ function AdminPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("postulaciones")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === "postulaciones"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Briefcase className="h-4 w-4" />
-              <span>Postulaciones a Proyectos</span>
-            </button>
-
-            <button
               onClick={() => setActiveTab("database")}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === "database"
@@ -357,8 +334,6 @@ function AdminPage() {
             <DatabaseInspector />
           ) : activeTab === "solicitudes" ? (
             <ProyectosSolicitadosAdmin />
-          ) : activeTab === "postulaciones" ? (
-            <ProjectApplicationsAdmin />
           ) : (
             <GestionExpertosAdmin />
           )}

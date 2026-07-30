@@ -18,6 +18,7 @@ import { HeroShowcase } from "@/components/HeroShowcase";
 import { LiveCounter } from "@/components/LiveCounter";
 import { TypewriterHeading } from "@/components/TypewriterHeading";
 import { SingleSessionTypewriter } from "@/components/SingleSessionTypewriter";
+import { DynamicCtaText } from "@/components/DynamicCtaText";
 import { NetworkSphereCanvas } from "@/components/NetworkSphereCanvas";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -150,6 +151,8 @@ function Header({ session, loading }: AuthProps) {
 }
 
 function Hero({ session, loading }: AuthProps) {
+  const [isCtaPaused, setIsCtaPaused] = useState(false);
+
   return (
     <section className="relative overflow-x-hidden border-b border-border/60 flex flex-col justify-center pt-10 pb-12 sm:pt-28 sm:pb-20 lg:pt-36 lg:pb-24">
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8 w-full">
@@ -163,7 +166,14 @@ function Hero({ session, loading }: AuthProps) {
             </div>
 
             {/* Headline with Typewriter Effect */}
-            <TypewriterHeading />
+            <TypewriterHeading
+              phrases={[
+                "Bienvenido a la Red de Expertos IA.",
+                "Impulsa tu negocio con IA.",
+                "Automatiza tareas, multiplica ventas.",
+                "Soluciones inteligentes para tu empresa.",
+              ]}
+            />
 
             {/* Subtitle - Fully visible, responsive auto height/width, single-session typewriter animation */}
             <div className="w-full max-w-[520px] mb-6 sm:mb-8 min-h-[4.5rem] flex items-start">
@@ -179,9 +189,13 @@ function Hero({ session, loading }: AuthProps) {
             <div className="mb-3 w-full sm:w-auto max-w-sm sm:max-w-none">
               <Link
                 to={session ? "/diagnostico" : "/login"}
+                onMouseEnter={() => setIsCtaPaused(true)}
+                onMouseLeave={() => setIsCtaPaused(false)}
+                onFocus={() => setIsCtaPaused(true)}
+                onBlur={() => setIsCtaPaused(false)}
                 className="group flex w-full sm:inline-flex h-12 sm:h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 sm:px-6 text-xs xs:text-sm sm:text-base font-semibold text-background shadow-[0_10px_35px_-8px_oklch(0.65_0.19_265/0.5)] transition-all hover:translate-y-[-1px] hover:shadow-[0_15px_40px_-6px_oklch(0.65_0.19_265/0.65)] active:translate-y-[0px] cursor-pointer whitespace-nowrap"
               >
-                <span className="whitespace-nowrap text-center">Obtener Diagnóstico Gratis</span>
+                <DynamicCtaText isPaused={isCtaPaused} />
                 <ArrowRight
                   className="h-4 w-4 transition-transform group-hover:translate-x-1 shrink-0"
                   aria-hidden
@@ -216,6 +230,8 @@ function Hero({ session, loading }: AuthProps) {
 }
 
 function HowItWorks({ session }: { session?: Session | null }) {
+  const [isCtaPaused, setIsCtaPaused] = useState(false);
+
   const steps = [
     {
       stepNumber: "01",
@@ -312,9 +328,13 @@ function HowItWorks({ session }: { session?: Session | null }) {
         <div className="mt-12 flex flex-col items-center justify-center text-center">
           <Link
             to={session ? "/diagnostico" : "/login"}
+            onMouseEnter={() => setIsCtaPaused(true)}
+            onMouseLeave={() => setIsCtaPaused(false)}
+            onFocus={() => setIsCtaPaused(true)}
+            onBlur={() => setIsCtaPaused(false)}
             className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-foreground px-7 text-sm font-semibold text-background shadow-md transition-all hover:translate-y-[-1px] hover:shadow-lg hover:opacity-95 active:translate-y-[0px] cursor-pointer"
           >
-            <span>Comenzar Diagnóstico Gratis</span>
+            <DynamicCtaText isPaused={isCtaPaused} />
             <ArrowRight
               className="h-4 w-4 transition-transform group-hover:translate-x-1"
               aria-hidden

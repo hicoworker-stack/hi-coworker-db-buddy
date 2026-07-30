@@ -31,8 +31,28 @@ interface ChatMessage {
   timestamp: string;
 }
 
+interface DailyUsage {
+  date?: string;
+  used?: number;
+}
+
+function stripHashesAndStars(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/[#*]/g, "")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .trim();
+}
+
 const STORAGE_KEY_PREFIX = "hicoworker_expert_ai_chat_v1_";
-const MAX_MVP_QUERIES = 5;
+const MAX_DAILY_QUERIES = 20;
+
+function getTodayString(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 const QUICK_PROMPTS = [
   "¿Qué herramientas de IA (Lovable, Cursor, Bolt) me recomiendas para este proyecto?",
@@ -43,7 +63,7 @@ const QUICK_PROMPTS = [
 
 export function ExpertAIAssistant({ userEmail, assignedProjects }: ExpertAIAssistantProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [remainingQueries, setRemainingQueries] = useState<number>(MAX_MVP_QUERIES);
+  const [remainingQueries, setRemainingQueries] = useState<number>(MAX_DAILY_QUERIES);
   const [inputMessage, setInputMessage] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
@@ -53,53 +73,109 @@ export function ExpertAIAssistant({ userEmail, assignedProjects }: ExpertAIAssis
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const storageKey = `${STORAGE_KEY_PREFIX}${userEmail.replace(/[^a-zA-Z0-9]/g, "_")}`;
 
-  // Restore chat history & query count from localStorage & Supabase
+  // Restore chat history & query count from localStorage & Supabase with daily reset
   useEffect(() => {
+    const today = getTodayString();
+    let initialRemaining = MAX_DAILY_QUERIES;
+
     try {
       const storedData = localStorage.getItem(storageKey);
       if (storedData) {
         const parsed = JSON.parse(storedData);
-        if (typeof parsed.remainingQueries === "number") {
-          setRemainingQueries(parsed.remainingQueries);
-        }
         if (Array.isArray(parsed.messages) && parsed.messages.length > 0) {
-          setMessages(parsed.messages);
-          return;
+          const sanitized = parsed.messages.map((m: ChatMessage) => ({
+            ...m,
+            content: stripHashesAndStars(m.content),
+          }));
+          setMessages(sanitized);
+        }
+        if (parsed.date === today && typeof parsed.remainingQueries === "number") {
+          initialRemaining = parsed.remainingQueries;
+        } else if (parsed.date && parsed.date !== today) {
+          initialRemaining = MAX_DAILY_QUERIES;
         }
       }
     } catch (e) {
       console.warn("[ExpertAIAssistant] Error loading chat history:", e);
     }
 
-    // Default initial welcome message if no history
-    const initialWelcome: ChatMessage = {
-      id: "welcome-msg",
-      role: "assistant",
-      content: `### 🤖 ¡Hola! Soy tu Mentor Técnico de IA
+    setRemainingQueries(initialRemaining);
 
-Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico, arquitectura e integración de herramientas** para tus proyectos de la plataforma.
+    // Initial welcome message if no history loaded
+    setMessages((prevMsgs) => {
+      if (prevMsgs.length > 0) return prevMsgs;
+      return [
+        {
+          id: "welcome-msg",
+          role: "assistant",
+          content: `Hola. Soy tu Mentor Técnico de IA.
 
-**Temas en los que te puedo guiar:**
-- **Frontend con IA**: Lovable, Bolt.new, v0, Magic Patterns, Figma AI, React, Next.js.
-- **Backend & IDEs**: Cursor, Windsurf, Claude Code, Roo Code, Node.js, Python.
-- **Bases de Datos**: Supabase, PostgreSQL, Neon, Turso, Vector DBs.
-- **Automatización & IA**: n8n, Make, Gemini API, RAG, Webhooks.
-- **Deploy & DevOps**: Vercel, Cloudflare, Supabase.
+Estoy especializado exclusivamente en asistirte durante el desarrollo técnico, arquitectura e integración de herramientas para tus proyectos.
 
-¿En qué aspecto técnico o arquitectura de tu proyecto deseas trabajar hoy?`,
-      timestamp: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+Temas principales:
+- Frontend con IA: Lovable, Bolt.new, v0, Magic Patterns, Figma AI, React, Next.js
+- Backend e IDEs: Cursor, Windsurf, Claude Code, Roo Code, Node.js, Python
+- Bases de Datos: Supabase, PostgreSQL, Neon, Turso, Vector DBs
+- Automatización e IA: n8n, Make, Gemini API, RAG, Webhooks
+- Deploy y DevOps: Vercel, Cloudflare, Supabase
+
+¿En qué aspecto técnico o arquitectura deseas trabajar hoy?`,
+          timestamp: new Date().toLocaleTimeString("es-ES", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        },
+      ];
+    });
+
+    // Also sync/verify with Supabase for user's stored daily limit
+    const syncWithSupabase = async () => {
+      try {
+        const { data: s } = await supabase.auth.getSession();
+        if (s?.session?.user?.id) {
+          const { data: builderData } = await supabase
+            .from("builders")
+            .select("resultado_reto")
+            .eq("id", s.session.user.id)
+            .maybeSingle();
+
+          if (builderData?.resultado_reto) {
+            let retoObj: Record<string, unknown> = {};
+            try {
+              retoObj =
+                typeof builderData.resultado_reto === "string"
+                  ? JSON.parse(builderData.resultado_reto)
+                  : (builderData.resultado_reto as Record<string, unknown>);
+            } catch {
+              retoObj = {};
+            }
+
+            const dailyData = retoObj?.ai_assistant_daily as DailyUsage | undefined;
+            if (dailyData?.date === today && typeof dailyData.used === "number") {
+              const remainingFromSupa = Math.max(0, MAX_DAILY_QUERIES - dailyData.used);
+              setRemainingQueries(remainingFromSupa);
+            } else if (dailyData?.date && dailyData.date !== today) {
+              setRemainingQueries(MAX_DAILY_QUERIES);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("[ExpertAIAssistant] Error syncing with Supabase:", err);
+      }
     };
 
-    setMessages([initialWelcome]);
+    syncWithSupabase();
   }, [storageKey]);
 
-  // Persist chat state to localStorage
+  // Persist chat state & today's date to localStorage
   useEffect(() => {
     if (messages.length > 0) {
       try {
+        const today = getTodayString();
         localStorage.setItem(
           storageKey,
           JSON.stringify({
+            date: today,
             remainingQueries,
             messages,
           }),
@@ -120,7 +196,25 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
 
   const handleSendMessage = async (customText?: string) => {
     const textToSend = (customText || inputMessage).trim();
-    if (!textToSend || loading || remainingQueries <= 0) return;
+    if (!textToSend || loading) return;
+
+    const today = getTodayString();
+    let currentRemaining = remainingQueries;
+
+    // Check if day changed while app was open
+    const stored = localStorage.getItem(storageKey);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (parsed.date && parsed.date !== today) {
+          currentRemaining = MAX_DAILY_QUERIES;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (currentRemaining <= 0) return;
 
     const userMsg: ChatMessage = {
       id: `usr_${Date.now()}`,
@@ -134,7 +228,8 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
     setInputMessage("");
     setLoading(true);
 
-    const nextRemaining = Math.max(0, remainingQueries - 1);
+    const nextRemaining = Math.max(0, currentRemaining - 1);
+    const queriesUsedToday = MAX_DAILY_QUERIES - nextRemaining;
 
     try {
       const historyFormatted = newMessages
@@ -166,32 +261,59 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
         console.warn("[ExpertAIAssistant] Gemini response notice/error:", res.error);
       }
 
+      // Ensure clean plain text without '#' or '*'
+      const cleanedResponse = stripHashesAndStars(
+        res.response || "No se obtuvo respuesta del mentor.",
+      );
+
       const assistantMsg: ChatMessage = {
         id: `ast_${Date.now()}`,
         role: "assistant",
-        content: res.response || "No se obtuvo respuesta del mentor.",
+        content: cleanedResponse,
         timestamp: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
       setRemainingQueries(nextRemaining);
 
-      // Optionally sync user metadata with Supabase
+      // Persist daily usage count to Supabase
       try {
         const { data: s } = await supabase.auth.getSession();
         if (s?.session?.user?.id) {
+          const { data: builderData } = await supabase
+            .from("builders")
+            .select("resultado_reto")
+            .eq("id", s.session.user.id)
+            .maybeSingle();
+
+          let prevReto: Record<string, unknown> = {};
+          if (builderData?.resultado_reto) {
+            try {
+              prevReto =
+                typeof builderData.resultado_reto === "string"
+                  ? JSON.parse(builderData.resultado_reto)
+                  : (builderData.resultado_reto as Record<string, unknown>);
+            } catch {
+              prevReto = {};
+            }
+          }
+
           await supabase
             .from("builders")
             .update({
               resultado_reto: JSON.stringify({
-                assistant_queries_used: MAX_MVP_QUERIES - nextRemaining,
+                ...prevReto,
+                ai_assistant_daily: {
+                  date: today,
+                  used: queriesUsedToday,
+                },
                 last_interaction: new Date().toISOString(),
               }),
             })
             .eq("id", s.session.user.id);
         }
-      } catch {
-        // ignore fallback errors
+      } catch (err) {
+        console.warn("[ExpertAIAssistant] Error persisting to Supabase:", err);
       }
     } catch (err) {
       console.error("[ExpertAIAssistant] Error executing query:", err);
@@ -199,7 +321,7 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
         id: `err_${Date.now()}`,
         role: "assistant",
         content:
-          "### ⚠️ Error Temporal\nOcurrió un problema de conexión con el Asistente IA. Por favor intenta nuevamente.",
+          "Error Temporal\nOcurrió un problema de conexión con el Asistente IA. Por favor intenta nuevamente.",
         timestamp: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -234,7 +356,7 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
         <div className="flex items-center gap-3 shrink-0">
           <div
             className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 ${
-              remainingQueries > 2
+              remainingQueries > 5
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                 : remainingQueries > 0
                   ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
@@ -243,7 +365,7 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
           >
             <Cpu className="h-3.5 w-3.5" />
             <span>
-              Consultas restantes: {remainingQueries} / {MAX_MVP_QUERIES}
+              Consultas disponibles hoy: {remainingQueries}/{MAX_DAILY_QUERIES}
             </span>
           </div>
         </div>
@@ -302,7 +424,7 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
                 </div>
 
                 <div className="prose prose-xs dark:prose-invert max-w-none space-y-2 whitespace-pre-wrap">
-                  {msg.content}
+                  {stripHashesAndStars(msg.content)}
                 </div>
               </div>
 
@@ -355,7 +477,10 @@ Estoy especializado exclusivamente en asistirte durante el **desarrollo técnico
         {remainingQueries <= 0 ? (
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-center text-xs text-rose-600 dark:text-rose-400 font-semibold space-y-1 flex items-center justify-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0" />
-            <span>Has alcanzado el límite de consultas disponible para esta versión MVP.</span>
+            <span>
+              Has alcanzado el límite diario de consultas. Podrás volver a utilizar el Asistente
+              Experto IA mañana.
+            </span>
           </div>
         ) : (
           <div className="flex items-center gap-2">

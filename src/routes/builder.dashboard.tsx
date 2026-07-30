@@ -300,12 +300,23 @@ function BuilderDashboardPage() {
   useEffect(() => {
     if (builderStatus === "sin_postular") {
       try {
-        localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(formData));
+        const draftToSave = {
+          ...formData,
+          cvFileDataUrl:
+            formData.cvFileDataUrl && formData.cvFileDataUrl.length > 5000
+              ? ""
+              : formData.cvFileDataUrl,
+          portafolioFileDataUrl:
+            formData.portafolioFileDataUrl && formData.portafolioFileDataUrl.length > 5000
+              ? ""
+              : formData.portafolioFileDataUrl,
+        };
+        localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(draftToSave));
         setIsDraftSaved(true);
         const timer = setTimeout(() => setIsDraftSaved(false), 2000);
         return () => clearTimeout(timer);
       } catch (e) {
-        console.error("Error saving draft", e);
+        console.warn("[BuilderDashboard] Could not save draft to localStorage:", e);
       }
     }
   }, [formData, builderStatus]);
@@ -483,8 +494,12 @@ function BuilderDashboardPage() {
             creado_en: new Date().toISOString(),
           },
         ];
-        localStorage.setItem("sb-mock-table-builders", JSON.stringify(updatedBuilders));
-        localStorage.removeItem(STORAGE_DRAFT_KEY);
+        try {
+          localStorage.setItem("sb-mock-table-builders", JSON.stringify(updatedBuilders));
+          localStorage.removeItem(STORAGE_DRAFT_KEY);
+        } catch (e) {
+          console.warn("[BuilderDashboard] Could not update local builders table:", e);
+        }
       }
     } catch (err) {
       console.error("[BuilderDashboard] Error during evaluation:", err);

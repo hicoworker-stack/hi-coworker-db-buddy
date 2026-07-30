@@ -248,7 +248,7 @@ export function validateAIResponseSchema(raw: unknown): ValidationResult {
 
   if (!isValidISOTimestamp(o.timestamp)) addError("timestamp", "Must be a valid ISO 8601 string");
 
-  if (!isValidConfidenceScore(o.confidenceScore))
+  if (o.confidenceScore !== undefined && !isValidConfidenceScore(o.confidenceScore))
     addError("confidenceScore", `Must be a number 0–100, got ${String(o.confidenceScore)}`);
 
   if (typeof o.summary !== "string") addError("summary", "Must be a string");

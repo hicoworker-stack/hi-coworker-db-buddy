@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 
 const DEFAULT_PHRASES = [
+  "Bienvenido a la Red de Expertos IA.",
   "Impulsa tu negocio con IA.",
   "Automatiza tareas, multiplica ventas.",
   "Soluciones inteligentes para tu empresa.",
   "Convierte tus ideas en software con IA.",
-  "Tecnología que acelera tu crecimiento.",
 ];
 
 interface TypewriterHeadingProps {

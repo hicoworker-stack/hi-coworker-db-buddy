@@ -26,12 +26,18 @@ import {
   Activity,
   ArrowRight,
   Play,
+  Download,
 } from "lucide-react";
 import {
   fetchRegisteredExperts,
   assignExpertToProject,
   type RegisteredExpert,
 } from "@/lib/marketplace";
+import {
+  getDiagnosisTxtFromStorage,
+  generateDiagnosisTxt,
+  downloadTxtFile,
+} from "@/lib/diagnosisTxtGenerator";
 
 export interface SolicitudProyecto {
   id: string;
@@ -67,6 +73,31 @@ export function ProyectosSolicitadosAdmin() {
   const [assigning, setAssigning] = useState(false);
   const [assignFeedback, setAssignFeedback] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const handleDownloadDiagnosis = (sol: SolicitudProyecto) => {
+    let content = getDiagnosisTxtFromStorage(sol.id);
+    if (!content && sol.problemaId) {
+      content = getDiagnosisTxtFromStorage(sol.problemaId);
+    }
+    if (!content && sol.empresaId) {
+      content = getDiagnosisTxtFromStorage(sol.empresaId);
+    }
+
+    if (!content) {
+      content = generateDiagnosisTxt(null, {
+        empresaNombre: sol.empresaNombre,
+        fecha: sol.fechaSolicitud,
+        problemaPrincipal: sol.problemaPrincipal,
+        resumenEjecutivo: sol.diagnosticoIA,
+        solucionTitulo: sol.solucionRecomendadaTitulo,
+        solucionDescripcion: sol.solucionRecomendadaDesc,
+      });
+    }
+
+    const cleanName = (sol.empresaNombre || "Empresa").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const filename = `Diagnostico_IA_${cleanName}_${sol.id.slice(0, 8)}.txt`;
+    downloadTxtFile(filename, content);
+  };
 
   const fetchSolicitudes = async () => {
     setLoading(true);
@@ -188,9 +219,7 @@ export function ProyectosSolicitadosAdmin() {
       > = {};
       try {
         if (typeof localStorage !== "undefined") {
-          localAssignedMap = JSON.parse(
-            localStorage.getItem("sb-project-assignments-v1") || "{}",
-          );
+          localAssignedMap = JSON.parse(localStorage.getItem("sb-project-assignments-v1") || "{}");
         }
       } catch {
         // ignore
@@ -210,8 +239,12 @@ export function ProyectosSolicitadosAdmin() {
         // 1. Check for delivered / completed
         if (
           ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerProy) ||
-          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerExplicit) ||
-          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerLocal) ||
+          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(
+            lowerExplicit,
+          ) ||
+          ["entregado", "completado", "finalizado", "delivered", "completed"].includes(
+            lowerLocal,
+          ) ||
           ["entregado", "completado", "finalizado", "delivered", "completed"].includes(lowerProb)
         ) {
           return "entregado";
@@ -219,10 +252,18 @@ export function ProyectosSolicitadosAdmin() {
 
         // 2. Check for in development
         if (
-          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerProy) ||
-          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerExplicit) ||
-          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerLocal) ||
-          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(lowerProb)
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(
+            lowerProy,
+          ) ||
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(
+            lowerExplicit,
+          ) ||
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(
+            lowerLocal,
+          ) ||
+          ["en_desarrollo", "en_proceso", "en_progreso", "desarrollo", "in_progress"].includes(
+            lowerProb,
+          )
         ) {
           return "en_desarrollo";
         }
@@ -313,7 +354,8 @@ export function ProyectosSolicitadosAdmin() {
       (rawProbs as DBProbRel[]).forEach((prob) => {
         if (prob.id && !existingProblemIds.has(prob.id)) {
           const perf = prob.empresa_id ? profilesMap[prob.empresa_id] : null;
-          const proy = proysBySolId[prob.id] || proysBySolId["prob-" + prob.id] || proysById[prob.id];
+          const proy =
+            proysBySolId[prob.id] || proysBySolId["prob-" + prob.id] || proysById[prob.id];
           const local = localAssignedMap["prob-" + prob.id] || localAssignedMap[prob.id];
 
           let parsedRoadmap: Record<string, unknown> | null = null;
@@ -376,7 +418,9 @@ export function ProyectosSolicitadosAdmin() {
           !mappedIds.has(pr.id) &&
           (!pr.solicitud_id || !mappedIds.has(pr.solicitud_id))
         ) {
-          const local = localAssignedMap[pr.id] || (pr.solicitud_id ? localAssignedMap[pr.solicitud_id] : undefined);
+          const local =
+            localAssignedMap[pr.id] ||
+            (pr.solicitud_id ? localAssignedMap[pr.solicitud_id] : undefined);
           const effectiveState = determineEffectiveState(pr.estado, pr, undefined, local);
 
           mapped.push({
@@ -986,6 +1030,16 @@ export function ProyectosSolicitadosAdmin() {
                 <p className="text-xs text-muted-foreground mt-0.5">
                   ID: <span className="font-mono">{selectedSolicitud.id}</span>
                 </p>
+                <div className="mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadDiagnosis(selectedSolicitud)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:opacity-90 transition-all cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Descargar Diagnóstico</span>
+                  </button>
+                </div>
               </div>
 
               <button
@@ -1061,10 +1115,20 @@ export function ProyectosSolicitadosAdmin() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-1.5">
-                <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
-                  <Sparkles className="h-4 w-4 shrink-0" />
-                  <span>Diagnóstico Generado por la IA</span>
+              <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
+                    <Sparkles className="h-4 w-4 shrink-0" />
+                    <span>Diagnóstico Generado por la IA</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadDiagnosis(selectedSolicitud)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Descargar Diagnóstico (.TXT)</span>
+                  </button>
                 </div>
                 <p className="text-xs text-foreground/90 leading-relaxed pl-6">
                   {selectedSolicitud.diagnosticoIA}

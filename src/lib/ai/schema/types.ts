@@ -146,13 +146,8 @@ export interface AIResponseSchema {
   provider: ProviderName;
   /** ISO 8601 generation timestamp, e.g. "2026-07-18T15:30:00.000Z" */
   timestamp: string;
-  /**
-   * Confidence score (0–100).
-   * Represents the model's self-assessed confidence in the analysis quality.
-   * 0  = mock / no real analysis
-   * 80+= high-quality, specific analysis with enough context
-   */
-  confidenceScore: number;
+  /** Optional confidence score (0–100) */
+  confidenceScore?: number;
 
   // ── Diagnosis ───────────────────────────────────────────────
   /** One-to-three sentence executive summary of the diagnosis */
