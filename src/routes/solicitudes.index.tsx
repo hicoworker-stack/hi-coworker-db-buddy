@@ -27,14 +27,27 @@ function SolicitudesListPage() {
     async function fetchSolicitudes() {
       setLoading(true);
       try {
+        const { data: sd } = await supabase.auth.getSession();
+        const userId = sd?.session?.user?.id;
+
+        if (!userId) {
+          if (mounted) {
+            setSolicitudes([]);
+            setLoading(false);
+          }
+          return;
+        }
+
         const { data: solsData } = await supabase
           .from("solicitudes_personalizadas")
           .select("*, problemas(titulo, descripcion_original)")
+          .eq("empresa_id", userId)
           .order("creado_en", { ascending: false });
 
         const { data: probsData } = await supabase
           .from("problemas")
           .select("*")
+          .eq("empresa_id", userId)
           .order("creado_en", { ascending: false });
 
         interface ProblemaRelIndex {
@@ -87,9 +100,21 @@ function SolicitudesListPage() {
           return;
         }
 
-        // Fallback mock
-        const mockTable: MockSolicitudIndexItem[] = JSON.parse(
+        // Fallback mock scoped strictly to current user
+        interface MockSolicitudIndexItem {
+          id: string;
+          empresa_id?: string;
+          titulo?: string;
+          descripcion?: string;
+          estado?: string;
+          creado_en?: string;
+        }
+
+        const rawMock = JSON.parse(
           localStorage.getItem("sb-mock-table-solicitudes_personalizadas") || "[]",
+        );
+        const mockTable: MockSolicitudIndexItem[] = rawMock.filter(
+          (item: MockSolicitudIndexItem) => item.empresa_id === userId,
         );
 
         if (mockTable.length > 0) {

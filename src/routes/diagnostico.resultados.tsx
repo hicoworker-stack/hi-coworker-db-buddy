@@ -43,6 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 import { VistaPreviaSolucionModal } from "@/components/solutions-preview";
 import { generateDiagnosisTxt, saveDiagnosisTxtToStorage } from "@/lib/diagnosisTxtGenerator";
+import { sendAdminNotificationEmailFn } from "@/lib/server-fns";
 
 export const Route = createFileRoute("/diagnostico/resultados")({
   head: () => ({
@@ -221,18 +222,44 @@ function ResultadosDiagnostico() {
         // Fallback: load from Supabase database
         (async () => {
           try {
+            const { data: sd } = await supabase.auth.getSession();
+            const currentUserId = sd?.session?.user?.id;
+
             const { data: dbData, error: dbErr } = await supabase
               .from("problemas")
-              .select("hoja_de_ruta_ia, estado")
+              .select("empresa_id, hoja_de_ruta_ia, estado")
               .eq("id", problemId)
               .single();
+
+            if (
+              dbData &&
+              dbData.empresa_id &&
+              currentUserId &&
+              dbData.empresa_id !== currentUserId
+            ) {
+              // Check if user is admin
+              const { data: prof } = await supabase
+                .from("perfiles")
+                .select("rol")
+                .eq("id", currentUserId)
+                .maybeSingle();
+              if (prof?.rol !== "admin") {
+                if (mounted) {
+                  setErrorMsg("No tienes permiso para acceder a este diagnóstico.");
+                  setPageState("error");
+                }
+                return;
+              }
+            }
 
             if (dbErr || !dbData) {
               // Intenta cargar desde la tabla mock local en localStorage
               try {
                 const list = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
                 const found = list.find(
-                  (p: { id: string; hoja_de_ruta_ia?: string }) => p.id === problemId,
+                  (p: { id: string; empresa_id?: string; hoja_de_ruta_ia?: string }) =>
+                    p.id === problemId &&
+                    (!p.empresa_id || !currentUserId || p.empresa_id === currentUserId),
                 );
                 if (found && found.hoja_de_ruta_ia) {
                   const parsedSchema = JSON.parse(found.hoja_de_ruta_ia);
@@ -591,6 +618,7 @@ function ResultadosDiagnostico() {
       }
 
       // Generate automatic TXT summary and save to persistent storage for admin download
+      console.log("[PUBLICAR_SOLICITUD] Paso 2: Generando archivo TXT del diagnóstico...");
       const txtSummary = generateDiagnosisTxt(schema, {
         empresaNombre: userName || "Empresa MYPE",
         fecha: new Date().toISOString(),
@@ -600,11 +628,71 @@ function ResultadosDiagnostico() {
         solucionDescripcion: schema?.recommendedSolution?.description,
       });
 
+      console.log(
+        `[PUBLICAR_SOLICITUD] Paso 3: Resumen TXT generado exitosamente (${txtSummary.length} caracteres). Guardando en almacenamiento...`,
+      );
+
       if (validProblemId) {
         saveDiagnosisTxtToStorage(validProblemId, txtSummary);
       }
       saveDiagnosisTxtToStorage(activeEmpresaId, txtSummary);
       saveDiagnosisTxtToStorage(`sol_${activeEmpresaId}_${validProblemId || "draft"}`, txtSummary);
+
+      // Send automated email notification to admin (hicoworker@gmail.com) from backend
+      try {
+        const cleanEmpresaName =
+          (userName || "empresa")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]/g, "_")
+            .replace(/_+/g, "_")
+            .replace(/^_+|_+$/g, "") || "empresa";
+
+        const currentDateStr = new Date().toISOString().split("T")[0];
+        const formattedDateStr = new Date().toLocaleDateString("es-PE", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        const targetFileName = `diagnostico-${cleanEmpresaName}-${currentDateStr}.txt`;
+        console.log(
+          `[PUBLICAR_SOLICITUD] Paso 4: Invocando sendAdminNotificationEmailFn a hicoworker@gmail.com con adjunto "${targetFileName}"...`,
+        );
+
+        const emailResult = await sendAdminNotificationEmailFn({
+          data: {
+            empresaId: activeEmpresaId,
+            empresaNombre: userName || "Empresa MYPE",
+            contactoNombre: userName || "Contacto MYPE",
+            correo: userEmail || "No especificado",
+            telefono: userPhone || "No especificado",
+            fechaRegistro: formattedDateStr,
+            txtContent: txtSummary,
+            fileName: targetFileName,
+          },
+        });
+
+        if (emailResult.success) {
+          console.log(
+            `[PUBLICAR_SOLICITUD] Paso 5: ¡ÉXITO! Correo de notificación enviado correctamente a hicoworker@gmail.com (ID Resend: ${emailResult.emailId})`,
+          );
+        } else {
+          console.error(
+            "[PUBLICAR_SOLICITUD] ERROR en envío de correo a hicoworker@gmail.com:",
+            emailResult.error || emailResult.warning,
+          );
+        }
+      } catch (emailErr) {
+        console.error(
+          "[PUBLICAR_SOLICITUD] EXCEPCIÓN en invocación de sendAdminNotificationEmailFn:",
+          emailErr,
+        );
+        // Error when sending notification email must NEVER stop publication or modal display
+      }
 
       setIsPublished(true);
       setPublishSuccess(true);

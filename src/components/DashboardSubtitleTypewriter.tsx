@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const DASHBOARD_SUBTITLE_PHRASES = [
@@ -33,7 +33,19 @@ export function DashboardSubtitleTypewriter({
   const [displayedLength, setDisplayedLength] = useState(0);
   const [phase, setPhase] = useState<"typing" | "holding" | "fading">("typing");
 
-  const currentPhrase = phrases[phraseIndex % phrases.length];
+  const prevIndexRef = useRef(0);
+
+  const safePhrases = phrases.length > 0 ? phrases : DASHBOARD_SUBTITLE_PHRASES;
+  const currentPhrase = safePhrases[phraseIndex % safePhrases.length] || safePhrases[0];
+
+  const getNextRandomIndex = (currentIndex: number, total: number) => {
+    if (total <= 1) return 0;
+    let nextIndex = Math.floor(Math.random() * total);
+    while (nextIndex === currentIndex) {
+      nextIndex = Math.floor(Math.random() * total);
+    }
+    return nextIndex;
+  };
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -44,7 +56,7 @@ export function DashboardSubtitleTypewriter({
           setDisplayedLength((prev) => prev + 1);
         }, typingSpeed);
       } else {
-        // Completed phrase -> hold visible for 4 seconds
+        // Completed phrase -> hold visible
         setPhase("holding");
       }
     } else if (phase === "holding") {
@@ -52,10 +64,12 @@ export function DashboardSubtitleTypewriter({
         setPhase("fading");
       }, holdDuration);
     } else if (phase === "fading") {
-      // Smooth fade out over 300ms
+      // Smooth fade out then pick next random phrase without repeating previous
       timer = setTimeout(() => {
+        const nextIndex = getNextRandomIndex(phraseIndex, safePhrases.length);
+        prevIndexRef.current = phraseIndex;
         setDisplayedLength(0);
-        setPhraseIndex((prev) => (prev + 1) % phrases.length);
+        setPhraseIndex(nextIndex);
         setPhase("typing");
       }, fadeDuration * 1000);
     }
@@ -69,7 +83,7 @@ export function DashboardSubtitleTypewriter({
     typingSpeed,
     holdDuration,
     fadeDuration,
-    phrases,
+    safePhrases.length,
   ]);
 
   return (

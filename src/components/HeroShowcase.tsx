@@ -60,14 +60,14 @@ export function HeroShowcase() {
       <motion.div
         animate={{ y: [0, -6, 0] }}
         transition={{ duration: 7, ease: "easeInOut", repeat: Infinity }}
-        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-zinc-950 text-zinc-100 p-4 sm:p-7 shadow-2xl backdrop-blur-xl flex flex-col justify-between min-h-[480px] sm:min-h-[530px] lg:min-h-[560px]"
+        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-zinc-950 text-zinc-100 p-3.5 sm:p-7 shadow-2xl backdrop-blur-xl flex flex-col justify-between min-h-[480px] sm:min-h-[530px] lg:min-h-[560px]"
       >
         {/* Top Solution Tabs / Navigation Bar */}
-        <div className="border-b border-zinc-800/80 pb-3 mb-4">
-          <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs w-full">
+        <div className="border-b border-zinc-800/80 pb-2.5 sm:pb-3 mb-3 sm:mb-4">
+          <div className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs w-full overflow-x-auto no-scrollbar">
             <button
               onClick={() => handleSelect(0)}
-              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 sm:px-2 rounded-lg text-[10px] xs:text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 sm:shrink ${
                 activeIndex === 0
                   ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
@@ -80,7 +80,7 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(1)}
-              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 sm:px-2 rounded-lg text-[10px] xs:text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 sm:shrink ${
                 activeIndex === 1
                   ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
@@ -93,7 +93,7 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(2)}
-              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 sm:px-2 rounded-lg text-[10px] xs:text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 sm:shrink ${
                 activeIndex === 2
                   ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
@@ -106,7 +106,7 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(3)}
-              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 sm:px-2 rounded-lg text-[10px] xs:text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 sm:shrink ${
                 activeIndex === 3
                   ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
@@ -119,7 +119,7 @@ export function HeroShowcase() {
 
             <button
               onClick={() => handleSelect(4)}
-              className={`py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-1.5 px-2 sm:px-2 rounded-lg text-[10px] xs:text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 sm:shrink ${
                 activeIndex === 4
                   ? "bg-zinc-800 text-white shadow-xs border border-zinc-700 font-semibold"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"

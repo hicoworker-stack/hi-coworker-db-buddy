@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
   MessageSquare,
@@ -11,6 +11,8 @@ import {
   Medal,
   GraduationCap,
   MapPin,
+  Menu,
+  X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { InstitutionalLogosSection } from "@/components/InstitutionalLogosSection";
@@ -59,9 +61,9 @@ function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-transparent text-foreground">
+    <div className="min-h-screen bg-transparent text-foreground overflow-x-hidden w-full max-w-full">
       <Header session={session} loading={loading} />
-      <main>
+      <main className="w-full max-w-full overflow-x-hidden">
         <Hero session={session} loading={loading} />
         <HowItWorks session={session} />
         <Examples />
@@ -81,13 +83,17 @@ interface AuthProps {
 }
 
 function Header({ session, loading }: AuthProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl w-full max-w-full">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="Hi COWORKER — Inicio">
           <Logo size={26} priority className="h-6.5 w-6.5 sm:h-7 sm:w-7" />
           <span className="text-xs sm:text-sm font-semibold tracking-tight">Hi COWORKER</span>
         </Link>
+
+        {/* Desktop Navigation */}
         <nav className="hidden items-center gap-5 md:gap-7 text-sm text-muted-foreground sm:flex">
           <a href="#como-funciona" className="transition-colors hover:text-foreground">
             Cómo funciona
@@ -106,6 +112,7 @@ function Header({ session, loading }: AuthProps) {
           </a>
         </nav>
 
+        {/* Actions & Mobile Menu Toggle */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {!loading && session && (
             <Link
@@ -140,12 +147,108 @@ function Header({ session, loading }: AuthProps) {
 
           <Link
             to={session ? "/diagnostico" : "/login"}
-            className="inline-flex h-8 sm:h-9 items-center rounded-full bg-foreground px-3.5 sm:px-4 text-[11px] sm:text-xs font-medium text-background transition-opacity hover:opacity-90 shrink-0"
+            className="inline-flex h-8 sm:h-9 items-center rounded-full bg-foreground px-3 sm:px-4 text-[11px] sm:text-xs font-medium text-background transition-opacity hover:opacity-90 shrink-0"
           >
             {session ? "Nuevo Diagnóstico" : "Iniciar Sesión"}
           </Link>
+
+          {/* Mobile Hamburger Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="flex sm:hidden h-8 w-8 items-center justify-center rounded-lg border border-border/80 bg-card/60 text-foreground hover:bg-card transition-colors cursor-pointer shrink-0"
+            aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+          >
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile Menu Dropdown Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="sm:hidden border-t border-border/60 bg-background/95 backdrop-blur-2xl px-5 py-4 space-y-4 overflow-hidden shadow-2xl"
+          >
+            <nav className="flex flex-col space-y-1 text-sm font-medium">
+              <a
+                href="#como-funciona"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Cómo funciona
+              </a>
+              <a
+                href="#ejemplos"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Ejemplos
+              </a>
+              <a
+                href="#builders"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Expertos
+              </a>
+              <a
+                href="#nosotros"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Qué somos
+              </a>
+              <a
+                href="#comunidad"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Comunidad
+              </a>
+            </nav>
+
+            <div className="pt-3 border-t border-border/60 flex flex-col gap-2">
+              {!loading && session && (
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-between w-full rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-400 font-medium"
+                >
+                  <span className="truncate max-w-[200px]">{session.user?.email}</span>
+                  <span className="font-semibold">Dashboard →</span>
+                </Link>
+              )}
+
+              {session && (
+                <button
+                  onClick={async () => {
+                    setMobileMenuOpen(false);
+                    await supabase.auth.signOut();
+                    localStorage.removeItem("hi_coworker_local_user_id");
+                    localStorage.setItem("sb-mock-session", "none");
+                    window.location.assign("/login");
+                  }}
+                  className="w-full text-left py-2 px-3 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                >
+                  Cerrar Sesión
+                </button>
+              )}
+
+              <Link
+                to={session ? "/diagnostico" : "/login"}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center w-full rounded-xl bg-foreground px-4 py-2.5 text-xs font-semibold text-background shadow-sm"
+              >
+                {session ? "Nuevo Diagnóstico" : "Iniciar Sesión"}
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
@@ -186,7 +289,7 @@ function Hero({ session, loading }: AuthProps) {
             </div>
 
             {/* Single Main CTA */}
-            <div className="mb-3 w-full sm:w-auto max-w-sm sm:max-w-none">
+            <div className="inline-flex flex-col items-center justify-center w-full sm:w-auto mb-6 sm:mb-8">
               <Link
                 to={session ? "/diagnostico" : "/login"}
                 onMouseEnter={() => setIsCtaPaused(true)}
@@ -201,20 +304,6 @@ function Hero({ session, loading }: AuthProps) {
                   aria-hidden
                 />
               </Link>
-            </div>
-
-            {/* Session / Micro-copy */}
-            <div className="text-[11px] sm:text-xs text-muted-foreground/80 mb-6 sm:mb-8">
-              {loading ? (
-                "Verificando estado..."
-              ) : session ? (
-                <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium truncate max-w-[280px]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  Sesión activa: {session.user?.email}
-                </span>
-              ) : (
-                "Acceso inmediato • Sin tarjeta de crédito"
-              )}
             </div>
 
             {/* Trust metric - Live solutions counter */}

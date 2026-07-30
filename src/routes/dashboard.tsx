@@ -166,10 +166,11 @@ function DashboardPage() {
         }
 
         // 2. Local storage fallback if database returned no items
-        if (!loadedDiagnosis) {
+        if (!loadedDiagnosis && userId) {
           const localProblems = JSON.parse(localStorage.getItem("sb-mock-table-problemas") || "[]");
           const completedLocals = localProblems.filter(
-            (lp: { estado?: string }) => lp.estado === "completado" || lp.estado === "publicado",
+            (lp: { estado?: string; empresa_id?: string }) =>
+              (lp.estado === "completado" || lp.estado === "publicado") && lp.empresa_id === userId,
           );
           if (completedLocals.length > 0) {
             const last = completedLocals[completedLocals.length - 1];
@@ -218,7 +219,7 @@ function DashboardPage() {
         console.warn("[Dashboard] Error loading diagnosis:", err);
       }
 
-      // Load solicitudes (scoped to current user)
+      // Load solicitudes (scoped strictly to current user)
       try {
         let solQuery = supabase
           .from("solicitudes_personalizadas")
@@ -242,7 +243,8 @@ function DashboardPage() {
         } else {
           const mockSols = JSON.parse(
             localStorage.getItem("sb-mock-table-solicitudes_personalizadas") || "[]",
-          );
+          ).filter((s: { empresa_id?: string }) => s.empresa_id === userId);
+
           if (mockSols.length > 0 && mounted) {
             setSolicitudes(
               mockSols
@@ -261,6 +263,8 @@ function DashboardPage() {
                   }),
                 ),
             );
+          } else if (mounted) {
+            setSolicitudes([]);
           }
         }
       } catch (err) {
@@ -343,7 +347,7 @@ function DashboardPage() {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                 <BrainCircuit className="h-3.5 w-3.5" />
-                Panel de Inteligencia MYPE
+                Panel Inteligente
               </div>
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                 Hola, <span className="text-primary">{userEmail.split("@")[0]}</span>

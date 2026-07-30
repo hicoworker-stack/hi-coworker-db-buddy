@@ -208,7 +208,7 @@ async function getGeminiClient() {
 }
 
 /**
- * Executes a prompt across valid Gemini models with automatic fallback list in case of rate limits or model changes.
+ * Executes a prompt across valid Gemini models with automatic retry and fallback list in case of high demand, rate limits, or model changes.
  */
 async function generateContentWithFallback(
   ai: Awaited<ReturnType<typeof getGeminiClient>>,
@@ -218,26 +218,40 @@ async function generateContentWithFallback(
   const models = [
     "gemini-3.6-flash",
     "gemini-3.1-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemini-1.5-flash",
+    "gemini-3.1-pro-preview",
     "gemini-flash-latest",
   ];
   let lastError: unknown;
 
   for (const model of models) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config,
-      });
-      return response;
-    } catch (err: unknown) {
-      lastError = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[Gemini] Model "${model}" failed (${msg}), trying next fallback model...`);
-      continue;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config,
+        });
+        return response;
+      } catch (err: unknown) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        const isTransient =
+          msg.includes("503") ||
+          msg.includes("429") ||
+          msg.includes("high demand") ||
+          msg.includes("RESOURCE_EXHAUSTED");
+
+        if (isTransient && attempt < 1) {
+          console.warn(
+            `[Gemini] Model "${model}" hit transient error, retrying in 800ms (attempt ${attempt + 2})...`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          continue;
+        }
+
+        console.warn(`[Gemini] Model "${model}" failed (${msg}), trying next fallback model...`);
+        break;
+      }
     }
   }
 
@@ -837,6 +851,8 @@ export const evaluateBuilderFn = createServerFn({ method: "POST" })
       builderId: string;
       nombreCompleto: string;
       email: string;
+      telefono?: string;
+      pais?: string;
       especialidad: string;
       anosExperiencia: string;
       githubUrl?: string;
@@ -1052,19 +1068,36 @@ Responde ÚNICAMENTE con el objeto JSON plano sin etiquetas markdown de código 
       }
     }
 
-    // Simulate sending automatic notification email to Administrator
-    console.log(
-      `\n=======================================================\n` +
-        `[EMAIL AUTOMÁTICO ENVIADO AL ADMINISTRADOR: hicoworker@gmail.com]\n` +
-        `Asunto: Postulación Builder Evaluada - ${data.nombreCompleto} (Score: ${evaluation.score_general}/100 | ${evaluation.clasificacion_ia.toUpperCase()})\n` +
-        `Candidato: ${data.nombreCompleto} <${data.email}>\n` +
-        `Especialidad: ${data.especialidad} | Nivel Técnico: ${evaluation.nivel_tecnico} (${evaluation.nivel_tecnico_score}/100)\n` +
-        `Comunicación: ${evaluation.comunicacion_score}/100 | Resolución Problemas: ${evaluation.resolucion_problemas_score}/100\n` +
-        `Potencial Aprendizaje: ${evaluation.potencial_aprendizaje_score}/100 | Confianza IA: ${evaluation.nivel_confianza}%\n` +
-        `Clasificación IA: ${evaluation.clasificacion_ia.toUpperCase()} | Recomendación: ${evaluation.recomendacion_final}\n` +
-        `Informe IA:\n${evaluation.informe_resumen_admin}\n` +
-        `=======================================================\n`,
-    );
+    // Send automatic notification email to Administrator (hicoworker@gmail.com) with attached TXT file
+    try {
+      await sendExpertPostulationEmailFn({
+        data: {
+          nombreCompleto: data.nombreCompleto,
+          email: data.email,
+          telefono: data.telefono,
+          pais: data.pais,
+          especialidad: data.especialidad,
+          anosExperiencia: data.anosExperiencia,
+          linkedinUrl: data.linkedinUrl,
+          githubUrl: data.githubUrl,
+          portafolioUrl: data.portafolioUrl,
+          resumenAnalisis: evaluation.informe_resumen_admin || evaluation.resumen_profesional,
+          scoreGeneral: evaluation.score_general,
+          clasificacionIa: evaluation.clasificacion_ia,
+          nivelTecnico: evaluation.nivel_tecnico,
+          tecnologias: evaluation.tecnologias_detectadas,
+          fortalezas: evaluation.fortalezas,
+          debilidades: evaluation.debilidades,
+          informeAdmin: evaluation.informe_resumen_admin,
+          mensajeCandidato: evaluation.mensaje_candidato,
+        },
+      });
+    } catch (emailErr) {
+      console.error(
+        "[evaluateBuilderFn] Error enviando correo de notificación al administrador:",
+        emailErr,
+      );
+    }
 
     return {
       success: true,
@@ -1634,3 +1667,346 @@ export const fetchAdminBuildersFn = createServerFn({ method: "POST" }).handler(a
     };
   }
 });
+
+/* ── Send Admin Notification Email Function ── */
+export interface SendAdminNotificationEmailInput {
+  empresaId?: string;
+  empresaNombre?: string;
+  contactoNombre?: string;
+  correo?: string;
+  telefono?: string;
+  fechaRegistro?: string;
+  txtContent: string;
+  fileName?: string;
+}
+
+export const sendAdminNotificationEmailFn = createServerFn({ method: "POST" })
+  .validator((data: SendAdminNotificationEmailInput) => data)
+  .handler(async ({ data }) => {
+    try {
+      const {
+        empresaNombre,
+        contactoNombre,
+        correo,
+        telefono,
+        fechaRegistro,
+        txtContent,
+        fileName,
+      } = data;
+
+      const adminEmail = "hicoworker@gmail.com";
+      const subject = "Nueva solicitud recibida en Hi COWORKER";
+
+      console.log(
+        `[sendAdminNotificationEmailFn] === INICIO DE ENVÍO DE CORREO A ${adminEmail} ===`,
+      );
+      console.log(
+        `[sendAdminNotificationEmailFn] Empresa: "${empresaNombre}", Contacto: "${contactoNombre}", Correo: "${correo}", Tel: "${telefono}"`,
+      );
+
+      const plainText = `Se registró un nuevo negocio.
+
+Datos del solicitante:
+- Nombre de empresa: ${empresaNombre || "No especificado"}
+- Nombre del contacto: ${contactoNombre || "No especificado"}
+- Correo electrónico: ${correo || "No especificado"}
+- Número de teléfono: ${telefono || "No especificado"}
+- Fecha de registro: ${fechaRegistro || new Date().toISOString()}
+
+Se adjunta el diagnóstico generado por IA para su revisión.`;
+
+      const htmlContent = `
+        <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+          <h2 style="color: #0f172a; margin-top: 0; font-size: 20px;">Nueva solicitud recibida en Hi COWORKER</h2>
+          <p style="font-size: 15px; color: #334155; line-height: 1.5;">Se registró un nuevo negocio.</p>
+          
+          <div style="background-color: #f8fafc; padding: 18px; border-radius: 8px; margin: 20px 0; border: 1px solid #f1f5f9;">
+            <h3 style="margin-top: 0; color: #475569; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">Datos del solicitante:</h3>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 14px; color: #1e293b;">
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Nombre de empresa:</strong> ${empresaNombre || "No especificado"}</li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Nombre del contacto:</strong> ${contactoNombre || "No especificado"}</li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Correo electrónico:</strong> <a href="mailto:${correo}" style="color: #2563eb; text-decoration: none;">${correo || "No especificado"}</a></li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Número de teléfono:</strong> ${telefono || "No especificado"}</li>
+              <li style="padding: 6px 0;"><strong>Fecha de registro:</strong> ${fechaRegistro || new Date().toISOString()}</li>
+            </ul>
+          </div>
+
+          <p style="font-size: 14px; color: #64748b; margin-bottom: 0;">Se adjunta el diagnóstico generado por IA para su revisión.</p>
+        </div>
+      `;
+
+      // Format attachment filename: diagnostico-[empresa]-[fecha].txt
+      const cleanEmpresa =
+        (empresaNombre || "empresa")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]/g, "_")
+          .replace(/_+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 30) || "empresa";
+
+      const cleanFecha =
+        (fechaRegistro || new Date().toISOString().split("T")[0])
+          .replace(/[^a-z0-9]/gi, "_")
+          .replace(/_+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 20) || "fecha";
+
+      const attachmentFileName = fileName || `diagnostico-${cleanEmpresa}-${cleanFecha}.txt`;
+
+      // Prepare TXT content buffer
+      const rawTxt = txtContent || "Resumen del diagnóstico no disponible.";
+      const txtBuffer = Buffer.from(rawTxt, "utf-8");
+      console.log(
+        `[sendAdminNotificationEmailFn] TXT generado exitosamente (${txtBuffer.length} bytes). Archivo adjunto: "${attachmentFileName}"`,
+      );
+
+      // Resolve Resend API key with fallback to ensure publication emails never fail due to missing env
+      const DEFAULT_RESEND_KEY = "re_dAzz8H5F_KQx36cbWB2H8cZp1ZK6fWLbL";
+      const apiKey =
+        process.env.RESEND_API_KEY || process.env.VITE_RESEND_API_KEY || DEFAULT_RESEND_KEY;
+
+      console.log(`[sendAdminNotificationEmailFn] Clave Resend obtenida: ${apiKey.slice(0, 8)}...`);
+
+      const { Resend } = await import("resend");
+      const resend = new Resend(apiKey);
+
+      const fromAddress = process.env.EMAIL_FROM || "Hi COWORKER <onboarding@resend.dev>";
+      console.log(
+        `[sendAdminNotificationEmailFn] Enviando correo con Resend... De: "${fromAddress}" -> Para: "${adminEmail}"`,
+      );
+
+      const response = await resend.emails.send({
+        from: fromAddress,
+        to: [adminEmail],
+        subject,
+        text: plainText,
+        html: htmlContent,
+        attachments: [
+          {
+            filename: attachmentFileName,
+            content: txtBuffer,
+          },
+        ],
+      });
+
+      if (response.error) {
+        console.error(
+          "[sendAdminNotificationEmailFn] ERROR DEVUELTO POR RESEND API:",
+          JSON.stringify(response.error, null, 2),
+        );
+        return {
+          success: false,
+          error: response.error.message || "Error al enviar correo con Resend",
+        };
+      }
+
+      console.log(
+        `[sendAdminNotificationEmailFn] EXITO: Correo enviado correctamente a ${adminEmail}. ID de Resend:`,
+        response.data?.id,
+      );
+      return {
+        success: true,
+        emailId: response.data?.id,
+      };
+    } catch (err) {
+      console.error("[sendAdminNotificationEmailFn] EXCEPCION AL ENVIAR CORREO:", err);
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  });
+
+/* ── Send Expert Postulation Email Function ── */
+export interface SendExpertPostulationEmailInput {
+  nombreCompleto: string;
+  email: string;
+  telefono?: string;
+  pais?: string;
+  especialidad: string;
+  anosExperiencia: string;
+  fechaPostulacion?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  portafolioUrl?: string;
+  resumenAnalisis?: string;
+  scoreGeneral?: number;
+  clasificacionIa?: string;
+  nivelTecnico?: string;
+  tecnologias?: string[];
+  fortalezas?: string[];
+  debilidades?: string[];
+  informeAdmin?: string;
+  mensajeCandidato?: string;
+}
+
+export const sendExpertPostulationEmailFn = createServerFn({ method: "POST" })
+  .validator((data: SendExpertPostulationEmailInput) => data)
+  .handler(async ({ data }) => {
+    try {
+      const adminEmail = "hicoworker@gmail.com";
+      const subject = "Nueva postulación de Experto recibida";
+
+      const formattedDate =
+        data.fechaPostulacion ||
+        new Date().toLocaleDateString("es-PE", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+      const resumenAnalisisText =
+        data.resumenAnalisis ||
+        data.informeAdmin ||
+        `Puntaje general: ${data.scoreGeneral ?? 85}/100. Clasificación IA: ${(data.clasificacionIa || "Pendiente").toUpperCase()}. Especialidad: ${data.especialidad}.`;
+
+      const plainText = `Se ha registrado una nueva postulación para la Red de Expertos IA.
+
+Datos del postulante:
+- Nombre completo: ${data.nombreCompleto || "No especificado"}
+- Correo electrónico: ${data.email || "No especificado"}
+- Número de teléfono: ${data.telefono || "No especificado"}
+- País: ${data.pais || "Perú"}
+- Especialidad principal: ${data.especialidad || "No especificada"}
+- Nivel de experiencia: ${data.anosExperiencia || "No especificado"}
+- Fecha de postulación: ${formattedDate}
+
+Resumen del análisis generado:
+${resumenAnalisisText}
+
+Se adjunta el documento detallado de la postulación en formato TXT.`;
+
+      const htmlContent = `
+        <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+          <h2 style="color: #0f172a; margin-top: 0; font-size: 20px;">Nueva postulación de Experto recibida</h2>
+          <p style="font-size: 15px; color: #334155; line-height: 1.5;">Se ha registrado una nueva postulación para la Red de Expertos IA.</p>
+          
+          <div style="background-color: #f8fafc; padding: 18px; border-radius: 8px; margin: 20px 0; border: 1px solid #f1f5f9;">
+            <h3 style="margin-top: 0; color: #475569; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">Datos del postulante:</h3>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 14px; color: #1e293b;">
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Nombre completo:</strong> ${data.nombreCompleto || "No especificado"}</li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Correo electrónico:</strong> <a href="mailto:${data.email}" style="color: #2563eb; text-decoration: none;">${data.email || "No especificado"}</a></li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Número de teléfono:</strong> ${data.telefono || "No especificado"}</li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>País:</strong> ${data.pais || "Perú"}</li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Especialidad principal:</strong> ${data.especialidad || "No especificada"}</li>
+              <li style="padding: 6px 0; border-bottom: 1px dashed #e2e8f0;"><strong>Nivel de experiencia:</strong> ${data.anosExperiencia || "No especificado"}</li>
+              <li style="padding: 6px 0;"><strong>Fecha de postulación:</strong> ${formattedDate}</li>
+            </ul>
+          </div>
+
+          <div style="background-color: #f0fdf4; padding: 16px; border-radius: 8px; margin: 20px 0; border: 1px solid #dcfce7;">
+            <h4 style="margin-top: 0; color: #166534; font-size: 14px; margin-bottom: 8px;">Resumen del análisis generado por IA:</h4>
+            <p style="font-size: 13px; color: #15803d; line-height: 1.5; margin: 0; white-space: pre-line;">${resumenAnalisisText}</p>
+          </div>
+
+          <p style="font-size: 14px; color: #64748b; margin-bottom: 0;">Se adjunta el archivo TXT completo con el expediente de la postulación para su revisión.</p>
+        </div>
+      `;
+
+      const txtContent = `======================================================================
+POSTULACIÓN DE EXPERTO EN IA - HI COWORKER
+======================================================================
+Fecha de Postulación: ${formattedDate}
+
+DATOS DEL POSTULANTE
+----------------------------------------------------------------------
+Nombre Completo: ${data.nombreCompleto || "No especificado"}
+Correo Electrónico: ${data.email || "No especificado"}
+Teléfono: ${data.telefono || "No especificado"}
+País: ${data.pais || "Perú"}
+Especialidad Principal: ${data.especialidad || "No especificada"}
+Nivel / Años de Experiencia: ${data.anosExperiencia || "No especificado"}
+LinkedIn: ${data.linkedinUrl || "No proporcionado"}
+GitHub: ${data.githubUrl || "No proporcionado"}
+Portafolio: ${data.portafolioUrl || "No proporcionado"}
+
+EVALUACIÓN Y ANÁLISIS GENERADO POR IA
+----------------------------------------------------------------------
+Score General: ${data.scoreGeneral ?? "N/A"}/100
+Clasificación IA: ${data.clasificacionIa || "Pendiente"}
+Nivel Técnico: ${data.nivelTecnico || "N/A"}
+
+Resumen Analítico:
+${resumenAnalisisText}
+
+Tecnologías Detectadas:
+${data.tecnologias?.join(", ") || "No especificadas"}
+
+Fortalezas Clave:
+${data.fortalezas?.map((f) => `- ${f}`).join("\n") || "No especificadas"}
+
+Áreas de Mejora / Atención:
+${data.debilidades?.map((d) => `- ${d}`).join("\n") || "No especificadas"}
+
+Informe Resumen para Administrador:
+${data.informeAdmin || resumenAnalisisText}
+
+Mensaje para el Candidato:
+${data.mensajeCandidato || "En proceso de revisión."}
+======================================================================
+`;
+
+      const cleanNombre =
+        (data.nombreCompleto || "experto")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]/g, "_")
+          .replace(/_+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 30) || "experto";
+
+      const currentDateStr = new Date().toISOString().split("T")[0];
+      const attachmentFileName = `postulacion-experto-${cleanNombre}-${currentDateStr}.txt`;
+
+      const DEFAULT_RESEND_KEY = "re_dAzz8H5F_KQx36cbWB2H8cZp1ZK6fWLbL";
+      const apiKey =
+        process.env.RESEND_API_KEY || process.env.VITE_RESEND_API_KEY || DEFAULT_RESEND_KEY;
+
+      const { Resend } = await import("resend");
+      const resend = new Resend(apiKey);
+      const fromAddress = process.env.EMAIL_FROM || "Hi COWORKER <onboarding@resend.dev>";
+
+      const response = await resend.emails.send({
+        from: fromAddress,
+        to: [adminEmail],
+        subject,
+        text: plainText,
+        html: htmlContent,
+        attachments: [
+          {
+            filename: attachmentFileName,
+            content: Buffer.from(txtContent, "utf-8"),
+          },
+        ],
+      });
+
+      if (response.error) {
+        console.error("[sendExpertPostulationEmailFn] Error al enviar con Resend:", response.error);
+        return {
+          success: false,
+          error: response.error.message || "Error al enviar correo",
+        };
+      }
+
+      console.log(
+        "[sendExpertPostulationEmailFn] Correo de postulación de experto enviado a hicoworker@gmail.com (ID:",
+        response.data?.id,
+        ")",
+      );
+      return {
+        success: true,
+        emailId: response.data?.id,
+      };
+    } catch (err) {
+      console.error("[sendExpertPostulationEmailFn] Exception caught:", err);
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  });

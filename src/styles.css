@@ -203,7 +203,8 @@
 }
 
 @keyframes dot-fade {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.15;
     transform: scale(0.85);
   }

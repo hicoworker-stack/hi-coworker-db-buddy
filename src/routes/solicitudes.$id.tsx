@@ -37,11 +37,35 @@ function SolicitudDetallePage() {
     async function loadSolicitud() {
       setLoading(true);
       try {
-        const { data } = await supabase
+        const { data: sd } = await supabase.auth.getSession();
+        const userId = sd?.session?.user?.id;
+
+        if (!userId) {
+          if (mounted) {
+            setSolicitud(null);
+            setLoading(false);
+          }
+          return;
+        }
+
+        const { data: profile } = await supabase
+          .from("perfiles")
+          .select("rol")
+          .eq("id", userId)
+          .maybeSingle();
+
+        const isAdmin = profile?.rol === "admin";
+
+        let query = supabase
           .from("solicitudes_personalizadas")
           .select("*, problemas(titulo, descripcion_original)")
-          .eq("id", id)
-          .maybeSingle();
+          .eq("id", id);
+
+        if (!isAdmin) {
+          query = query.eq("empresa_id", userId);
+        }
+
+        const { data } = await query.maybeSingle();
 
         interface ProblemaRel {
           titulo?: string | null;
@@ -50,6 +74,7 @@ function SolicitudDetallePage() {
 
         interface MockSolicitudItem {
           id: string;
+          empresa_id?: string;
           titulo?: string;
           descripcion?: string;
           estado?: string;
@@ -72,11 +97,11 @@ function SolicitudDetallePage() {
           return;
         }
 
-        // Check local storage mock table fallback
+        // Check local storage mock table fallback, strictly matching user or admin
         const mockTable: MockSolicitudItem[] = JSON.parse(
           localStorage.getItem("sb-mock-table-solicitudes_personalizadas") || "[]",
         );
-        const found = mockTable.find((s) => s.id === id);
+        const found = mockTable.find((s) => s.id === id && (isAdmin || s.empresa_id === userId));
 
         if (found) {
           if (mounted) {

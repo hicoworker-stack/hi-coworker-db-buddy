@@ -436,6 +436,8 @@ function BuilderDashboardPage() {
           builderId: userId,
           nombreCompleto: formData.nombreCompleto,
           email: userEmail,
+          telefono: formData.telefono || "No especificado",
+          pais: "Perú",
           especialidad: formData.especialidad,
           anosExperiencia: formData.anosExperiencia,
           githubUrl: formData.githubUrl,
