@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
 
 const DASHBOARD_SUBTITLE_PHRASES = [
   "Gestiona tus diagnósticos con Inteligencia Artificial, monitorea la automatización de tus procesos y conecta con nuestros expertos.",
@@ -16,102 +16,88 @@ const DASHBOARD_SUBTITLE_PHRASES = [
 
 interface DashboardSubtitleTypewriterProps {
   phrases?: string[];
-  typingSpeed?: number; // 45 ms per char
+  typingSpeed?: number; // 35 ms per char
+  deletingSpeed?: number; // 18 ms per char
   holdDuration?: number; // 4000 ms
-  fadeDuration?: number; // 300 ms (0.3s)
   className?: string;
 }
 
 export function DashboardSubtitleTypewriter({
   phrases = DASHBOARD_SUBTITLE_PHRASES,
-  typingSpeed = 45,
+  typingSpeed = 35,
+  deletingSpeed = 18,
   holdDuration = 4000,
-  fadeDuration = 0.3,
   className = "",
 }: DashboardSubtitleTypewriterProps) {
   const [phraseIndex, setPhraseIndex] = useState(0);
-  const [displayedLength, setDisplayedLength] = useState(0);
-  const [phase, setPhase] = useState<"typing" | "holding" | "fading">("typing");
+  const [displayedText, setDisplayedText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const prevIndexRef = useRef(0);
-
-  const safePhrases = phrases.length > 0 ? phrases : DASHBOARD_SUBTITLE_PHRASES;
-  const currentPhrase = safePhrases[phraseIndex % safePhrases.length] || safePhrases[0];
-
-  const getNextRandomIndex = (currentIndex: number, total: number) => {
-    if (total <= 1) return 0;
-    let nextIndex = Math.floor(Math.random() * total);
-    while (nextIndex === currentIndex) {
-      nextIndex = Math.floor(Math.random() * total);
-    }
-    return nextIndex;
-  };
+  const safePhrases = useMemo(
+    () => (phrases && phrases.length > 0 ? phrases : DASHBOARD_SUBTITLE_PHRASES),
+    [phrases],
+  );
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    const currentPhrase = safePhrases[phraseIndex % safePhrases.length] || safePhrases[0];
+    let timeoutId: NodeJS.Timeout;
 
-    if (phase === "typing") {
-      if (displayedLength < currentPhrase.length) {
-        timer = setTimeout(() => {
-          setDisplayedLength((prev) => prev + 1);
+    if (!isDeleting) {
+      if (displayedText.length < currentPhrase.length) {
+        timeoutId = setTimeout(() => {
+          setDisplayedText(currentPhrase.slice(0, displayedText.length + 1));
         }, typingSpeed);
       } else {
         // Completed phrase -> hold visible
-        setPhase("holding");
+        timeoutId = setTimeout(() => {
+          setIsDeleting(true);
+        }, holdDuration);
       }
-    } else if (phase === "holding") {
-      timer = setTimeout(() => {
-        setPhase("fading");
-      }, holdDuration);
-    } else if (phase === "fading") {
-      // Smooth fade out then pick next random phrase without repeating previous
-      timer = setTimeout(() => {
-        const nextIndex = getNextRandomIndex(phraseIndex, safePhrases.length);
-        prevIndexRef.current = phraseIndex;
-        setDisplayedLength(0);
-        setPhraseIndex(nextIndex);
-        setPhase("typing");
-      }, fadeDuration * 1000);
+    } else {
+      if (displayedText.length > 0) {
+        timeoutId = setTimeout(() => {
+          const nextText = currentPhrase.slice(0, displayedText.length - 1);
+          setDisplayedText(nextText);
+          if (nextText.length === 0) {
+            // Once fully erased, immediately switch to next phrase in order
+            setIsDeleting(false);
+            setPhraseIndex((prev) => (prev + 1) % safePhrases.length);
+          }
+        }, deletingSpeed);
+      } else {
+        setIsDeleting(false);
+        setPhraseIndex((prev) => (prev + 1) % safePhrases.length);
+      }
     }
 
-    return () => clearTimeout(timer);
+    return () => clearTimeout(timeoutId);
   }, [
-    displayedLength,
-    phase,
+    displayedText,
+    isDeleting,
     phraseIndex,
-    currentPhrase,
+    safePhrases,
     typingSpeed,
+    deletingSpeed,
     holdDuration,
-    fadeDuration,
-    safePhrases.length,
   ]);
 
   return (
     <div
       className={`min-h-[48px] sm:min-h-[42px] md:min-h-[44px] flex items-center overflow-hidden ${className}`}
     >
-      <AnimatePresence mode="wait">
-        <motion.p
-          key={`${phraseIndex}-${phase === "fading" ? "fading" : "active"}`}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: phase === "fading" ? 0 : 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: fadeDuration, ease: "easeInOut" }}
-          className="text-xs md:text-sm text-muted-foreground leading-relaxed"
-        >
-          <span>{currentPhrase.slice(0, displayedLength)}</span>
-          <motion.span
-            animate={{ opacity: [1, 0, 1] }}
-            transition={{
-              repeat: Infinity,
-              duration: 1, // 500ms on, 500ms off
-              ease: "easeInOut",
-            }}
-            className="inline-block w-[2px] h-[1em] bg-primary align-middle ml-1 rounded-full select-none"
-            aria-hidden="true"
-          />
-        </motion.p>
-      </AnimatePresence>
+      <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
+        <span>{displayedText}</span>
+        <motion.span
+          animate={{ opacity: [1, 0, 1] }}
+          transition={{
+            repeat: Infinity,
+            duration: 1,
+            ease: "easeInOut",
+          }}
+          className="inline-block w-[2px] h-[1em] bg-primary align-middle ml-1 rounded-full select-none"
+          aria-hidden="true"
+        />
+      </p>
     </div>
   );
 }

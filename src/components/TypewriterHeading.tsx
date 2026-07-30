@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 
 const DEFAULT_PHRASES = [
@@ -14,7 +14,7 @@ interface TypewriterHeadingProps {
   typingSpeed?: number; // ms per char (default 90)
   deletingSpeed?: number; // ms per char (default 50)
   pauseEnd?: number; // ms pause after completed phrase (default 2000)
-  pauseStart?: number; // ms pause before typing new phrase (default 500)
+  pauseStart?: number; // kept for compatibility, defaults to 0
   className?: string;
 }
 
@@ -23,17 +23,20 @@ export function TypewriterHeading({
   typingSpeed = 90,
   deletingSpeed = 50,
   pauseEnd = 2000,
-  pauseStart = 500,
+  pauseStart = 0,
   className = "",
 }: TypewriterHeadingProps) {
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [displayedText, setDisplayedText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    if (!phrases || phrases.length === 0) return;
+  const safePhrases = useMemo(
+    () => (phrases && phrases.length > 0 ? phrases : DEFAULT_PHRASES),
+    [phrases],
+  );
 
-    const currentPhrase = phrases[phraseIndex % phrases.length];
+  useEffect(() => {
+    const currentPhrase = safePhrases[phraseIndex % safePhrases.length] || safePhrases[0];
     let timeoutId: NodeJS.Timeout;
 
     if (!isDeleting) {
@@ -43,7 +46,7 @@ export function TypewriterHeading({
           setDisplayedText(currentPhrase.slice(0, displayedText.length + 1));
         }, typingSpeed);
       } else {
-        // Full phrase finished -> Pause for pauseEnd, then start deleting
+        // Full phrase finished -> pauseEnd duration before deleting
         timeoutId = setTimeout(() => {
           setIsDeleting(true);
         }, pauseEnd);
@@ -52,28 +55,23 @@ export function TypewriterHeading({
       if (displayedText.length > 0) {
         // Deleting character by character
         timeoutId = setTimeout(() => {
-          setDisplayedText(currentPhrase.slice(0, displayedText.length - 1));
+          const nextText = currentPhrase.slice(0, displayedText.length - 1);
+          setDisplayedText(nextText);
+          if (nextText.length === 0) {
+            // Once fully erased, immediately switch to next phrase in sequence
+            setIsDeleting(false);
+            setPhraseIndex((prev) => (prev + 1) % safePhrases.length);
+          }
         }, deletingSpeed);
       } else {
-        // Fully deleted -> Pause for pauseStart, then switch phrase
-        timeoutId = setTimeout(() => {
-          setIsDeleting(false);
-          setPhraseIndex((prev) => (prev + 1) % phrases.length);
-        }, pauseStart);
+        // Fallback safety
+        setIsDeleting(false);
+        setPhraseIndex((prev) => (prev + 1) % safePhrases.length);
       }
     }
 
     return () => clearTimeout(timeoutId);
-  }, [
-    displayedText,
-    isDeleting,
-    phraseIndex,
-    phrases,
-    typingSpeed,
-    deletingSpeed,
-    pauseEnd,
-    pauseStart,
-  ]);
+  }, [displayedText, isDeleting, phraseIndex, safePhrases, typingSpeed, deletingSpeed, pauseEnd]);
 
   return (
     <h1
