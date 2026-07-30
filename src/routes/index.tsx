@@ -26,6 +26,40 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      {
+        title: "Hi COWORKER | IA que transforma problemas en soluciones tecnológicas",
+      },
+      {
+        name: "description",
+        content:
+          "Cuéntanos el problema de tu empresa. Nuestra IA genera un diagnóstico, propone una solución tecnológica y la conecta con expertos para hacerla realidad.",
+      },
+      {
+        property: "og:title",
+        content:
+          "Hi COWORKER | IA que transforma problemas en soluciones tecnológicas",
+      },
+      {
+        property: "og:description",
+        content:
+          "Diagnostica los desafíos de tu empresa con IA y conviértelos en soluciones desarrolladas por expertos.",
+      },
+      {
+        property: "og:url",
+        content: "https://hicoworker.net",
+      },
+      {
+        property: "og:type",
+        content: "website",
+      },
+      {
+        property: "og:site_name",
+        content: "Hi COWORKER",
+      },
+    ],
+  }),
   component: Landing,
 });
 
