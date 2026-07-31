@@ -123,7 +123,7 @@ function Header({ session, loading }: AuthProps) {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl w-full max-w-full">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="Hi COWORKER — Inicio">
-          <Logo size={26} priority className="h-6.5 w-6.5 sm:h-7 sm:w-7" />
+          <Logo size={52} priority className="h-13 w-13 sm:h-14 sm:w-14 shrink-0 object-contain" />
           <span className="text-xs sm:text-sm font-semibold tracking-tight">Hi COWORKER</span>
         </Link>
 

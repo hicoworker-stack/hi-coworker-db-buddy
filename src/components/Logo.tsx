@@ -44,7 +44,7 @@ export function Logo({ size = 32, className, priority = false, alt = "Hi COWORKE
         decoding={priority ? "sync" : "async"}
         fetchPriority={priority ? "high" : "auto"}
         draggable={false}
-        className="relative z-10 select-none transition-transform duration-300 group-hover:scale-105"
+        className="relative z-10 select-none transition-transform duration-300 group-hover:scale-105 object-contain aspect-square max-w-full max-h-full"
         style={{ background: "transparent" }}
       />
 
