@@ -50,7 +50,7 @@ export function LiveCounter() {
   }, []);
 
   const displayCount = mounted ? count : INITIAL_COUNT;
-  const formattedCount = displayCount.toLocaleString("en-US");
+  const formattedCount = displayCount.toString();
 
   return (
     <div className="w-full border-t border-border/30 pt-5 mt-2 transition-all">

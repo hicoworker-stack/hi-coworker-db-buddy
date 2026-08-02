@@ -22,6 +22,7 @@ import { TypewriterHeading } from "@/components/TypewriterHeading";
 import { SingleSessionTypewriter } from "@/components/SingleSessionTypewriter";
 import { DynamicCtaText } from "@/components/DynamicCtaText";
 import { NetworkSphereCanvas } from "@/components/NetworkSphereCanvas";
+import { Showcase3DCarousel } from "@/components/Showcase3DCarousel";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
@@ -38,8 +39,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content:
-          "Hi COWORKER | IA que transforma problemas en soluciones tecnológicas",
+        content: "Hi COWORKER | IA que transforma problemas en soluciones tecnológicas",
       },
       {
         property: "og:description",
@@ -133,7 +133,7 @@ function Header({ session, loading }: AuthProps) {
             Cómo funciona
           </a>
           <a href="#ejemplos" className="transition-colors hover:text-foreground">
-            Ejemplos
+            Productos
           </a>
           <a href="#builders" className="transition-colors hover:text-foreground">
             Expertos
@@ -220,7 +220,7 @@ function Header({ session, loading }: AuthProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
               >
-                Ejemplos
+                Productos
               </a>
               <a
                 href="#builders"
@@ -801,61 +801,7 @@ function AutomationIllustration() {
 }
 
 function Examples() {
-  const items = [
-    {
-      Illustration: CustomerSupportIllustration,
-      title: "Atención al cliente",
-      desc: "Responde consultas frecuentes 24/7 sin saturar a tu equipo.",
-    },
-    {
-      Illustration: SchedulingIllustration,
-      title: "Agendamiento",
-      desc: "Automatiza reservas y recordatorios para reducir ausencias.",
-    },
-    {
-      Illustration: ClientCaptureIllustration,
-      title: "Captura de clientes",
-      desc: "Convierte visitantes en leads calificados desde tus canales.",
-    },
-    {
-      Illustration: AutomationIllustration,
-      title: "Automatización",
-      desc: "Elimina tareas repetitivas conectando tus herramientas actuales.",
-    },
-  ];
-
-  return (
-    <section id="ejemplos" className="border-b border-border/60">
-      <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-        <SectionHeader
-          eyebrow="Ejemplos"
-          title="Problemas reales que resolvemos"
-          subtitle="Casos comunes en pequeñas empresas. El tuyo probablemente encaja aquí."
-        />
-        <div className="mt-12 sm:mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((it) => (
-            <article
-              key={it.title}
-              className="group relative flex flex-col items-center text-center rounded-2xl border border-border/70 bg-card/40 p-6 sm:p-7 transition-all duration-300 hover:scale-[1.02] hover:border-foreground/25 hover:bg-card/70 hover:shadow-xl hover:shadow-black/20"
-            >
-              <div className="flex flex-col items-center text-center w-full">
-                <div className="flex h-16 w-full items-center justify-center">
-                  <it.Illustration />
-                </div>
-
-                <h3 className="mt-4 text-sm sm:text-base font-bold tracking-tight text-foreground text-center transition-colors">
-                  {it.title}
-                </h3>
-                <p className="mt-2.5 max-w-[240px] text-xs sm:text-sm leading-relaxed text-muted-foreground text-center transition-colors group-hover:text-muted-foreground/90">
-                  {it.desc}
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
+  return <Showcase3DCarousel />;
 }
 
 function WhyWeExist() {
@@ -1229,7 +1175,9 @@ function SectionHeader({
       <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground">
         {eyebrow}
       </span>
-      <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+      <h2 className="mt-3 text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
+        {title}
+      </h2>
       {subtitle ? (
         <p className="mt-3 text-sm text-muted-foreground sm:text-base">{subtitle}</p>
       ) : null}

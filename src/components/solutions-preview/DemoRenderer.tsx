@@ -1,1106 +1,753 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
-  LayoutDashboard,
-  Zap,
-  TrendingUp,
-  Settings,
-  ChevronRight,
-  Bell,
-  User,
-  CheckCircle2,
   Sparkles,
-  Package,
-  Users,
+  Bot,
+  Send,
+  CheckCircle2,
+  TrendingUp,
+  Zap,
+  ShoppingBag,
   FileText,
-  AlertCircle,
-  ArrowRight,
-  Wrench,
-  Play,
-  Search,
-  Star,
-  Moon,
-  Sun,
+  ShieldCheck,
   X,
-  Clock,
-  Activity,
-  Rocket,
-  Shield,
-  ArrowUpRight,
+  ChevronRight,
+  BarChart2,
+  DollarSign,
+  Briefcase,
 } from "lucide-react";
 import type { SolutionPreviewInput } from "./types";
-
-/* ── Types ──────────────────────────────────────────────────────── */
-type ViewId =
-  | "inicio"
-  | "modulo-0"
-  | "modulo-1"
-  | "modulo-2"
-  | "automatizaciones"
-  | "resultados"
-  | "configuracion";
 
 interface DemoRendererProps {
   input: SolutionPreviewInput;
   onClose?: () => void;
 }
 
-/* ── Design constants ───────────────────────────────────────────── */
-const C = {
-  indigo: "#4f46e5",
-  violet: "#7c3aed",
-  emerald: "#10b981",
-  rose: "#f43f5e",
-  amber: "#f59e0b",
-} as const;
-
-const ACCENT = [C.emerald, C.indigo, C.violet, C.amber] as const;
-const MOD_ICONS = [Package, Users, FileText] as const;
-
-/* Sparkline point-sets (upward trend with slight noise) */
-const SPARKS = [
-  "0,19 8,17 16,14 24,15 32,11 40,8 48,6 56,3",
-  "0,18 8,16 16,17 24,13 32,14 40,9  48,7 56,4",
-  "0,19 8,15 16,13 24,16 32,10 40,11 48,6 56,2",
-  "0,18 8,17 16,15 24,13 32,11 40,9  48,7 56,4",
-];
-
-/* ── SVG mini-components ────────────────────────────────────────── */
-function Spark({ idx, color }: { idx: number; color: string }) {
-  return (
-    <svg width="56" height="22" viewBox="0 0 56 22" className="overflow-visible opacity-75">
-      <polyline
-        points={SPARKS[idx % 4]}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function RingGauge({ pct, color }: { pct: number; color: string }) {
-  const r = 20;
-  const circ = 2 * Math.PI * r;
-  const dash = (pct / 100) * circ;
-  return (
-    <svg width="52" height="52" viewBox="0 0 52 52">
-      <circle cx="26" cy="26" r={r} fill="none" stroke="rgba(128,128,128,0.18)" strokeWidth="5" />
-      <circle
-        cx="26"
-        cy="26"
-        r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth="5"
-        strokeDasharray={`${dash} ${circ - dash}`}
-        strokeLinecap="round"
-        transform="rotate(-90 26 26)"
-      />
-      <text
-        x="26"
-        y="26"
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fill={color}
-        fontSize="10"
-        fontWeight="800"
-      >
-        {pct}%
-      </text>
-    </svg>
-  );
-}
-
-/* ── DemoRenderer ───────────────────────────────────────────────── */
 export function DemoRenderer({ input, onClose }: DemoRendererProps) {
-  const [view, setView] = useState<ViewId>("inicio");
-  const [dark, setDark] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  const [hovNav, setHovNav] = useState<string | null>(null);
-
-  /* Skeleton delay */
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 850);
-    return () => clearTimeout(t);
-  }, []);
-
-  /* Toast helper */
-  const fire = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2300);
-  };
-
-  /* ── Self-contained theme (independent of app dark/light) ── */
-  const T = dark
-    ? {
-        bg: "#080910",
-        card: "#10111a",
-        border: "rgba(255,255,255,0.07)",
-        text: "#eef0f8",
-        muted: "#8891a8",
-        subtle: "#444d60",
-        sidebar: "#0b0c14",
-        header: "#08090f",
-        inputBg: "rgba(255,255,255,0.05)",
-        trackBg: "rgba(255,255,255,0.08)",
-      }
-    : {
-        bg: "#f3f5fb",
-        card: "#ffffff",
-        border: "rgba(15,23,42,0.09)",
-        text: "#0f172a",
-        muted: "#64748b",
-        subtle: "#c1cad8",
-        sidebar: "#eaecf5",
-        header: "#ffffff",
-        inputBg: "rgba(15,23,42,0.045)",
-        trackBg: "rgba(15,23,42,0.07)",
-      };
-
-  /* ── Data ── */
   const {
     solutionTitle,
     solutionDescription,
+    solutionType = "dashboard",
+    businessSector = "Negocio",
     problemSummary,
-    rootCauses = [],
     expectedBenefits = [],
-    implementationPlan,
-    recommendedTools = [],
     estimatedROI,
     timeToImplement,
-    businessSector,
   } = input;
 
-  const phases = implementationPlan?.phases ?? [];
-  const problems = rootCauses.slice(0, 3);
-  const benefits = expectedBenefits.slice(0, 4);
-  const tools = recommendedTools.slice(0, 4);
+  // Derive business name dynamically if possible, or build sector-tailored name
+  const rawSector = businessSector || "Negocio";
+  const getBusinessName = (sector: string) => {
+    const s = sector.toLowerCase();
+    if (s.includes("restaurante") || s.includes("comida")) return "Gourmet Express";
+    if (s.includes("salud") || s.includes("médic")) return "Clínica VidaSanar";
+    if (s.includes("legal") || s.includes("abogad")) return "Estudio Jurídico & Asoc.";
+    if (s.includes("construc") || s.includes("inmobil")) return "Constructora Altura";
+    if (s.includes("tecnolog") || s.includes("software")) return "TechSolutions IA";
+    if (s.includes("comercio") || s.includes("retail")) return "Importaciones & Retail";
+    return `${sector} Pro`;
+  };
+  const displayBusinessName = getBusinessName(rawSector);
 
-  /* ROI % for gauge (parse first number from metric strings) */
-  const roiPct = (() => {
-    const src = estimatedROI ?? benefits[0]?.metric ?? "";
-    const m = src.match(/\d+/);
-    return m ? Math.min(95, Math.max(40, parseInt(m[0]))) : 74;
-  })();
+  // Infer optimal format based on solution type or title
+  const stLower = (solutionType + " " + solutionTitle + " " + (problemSummary || "")).toLowerCase();
+  const format: "chat" | "sales" | "dashboard" | "form" | "admin" =
+    stLower.includes("chat") ||
+    stLower.includes("bot") ||
+    stLower.includes("asistente") ||
+    stLower.includes("atención") ||
+    stLower.includes("whatsapp")
+      ? "chat"
+      : stLower.includes("venta") ||
+          stLower.includes("pos") ||
+          stLower.includes("factura") ||
+          stLower.includes("cotiz") ||
+          stLower.includes("cobro")
+        ? "sales"
+        : stLower.includes("form") ||
+            stLower.includes("registro") ||
+            stLower.includes("captura") ||
+            stLower.includes("lead")
+          ? "form"
+          : stLower.includes("admin") ||
+              stLower.includes("erp") ||
+              stLower.includes("gestion") ||
+              stLower.includes("operac") ||
+              stLower.includes("tarea")
+            ? "admin"
+            : "dashboard";
 
-  /* KPIs derived from benefits */
-  const kpis = [
-    ...benefits.slice(0, 3).map((b) => ({
-      label: b.title,
-      value: b.metric ?? "↑ Alto",
-      sub: b.timeframe,
-    })),
+  // Interactive Toast
+  const [toast, setToast] = useState<string | null>(null);
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  // State for Chat Demo
+  const [chatMessages, setChatMessages] = useState<
+    { sender: "user" | "bot"; text: string; time: string; tag?: string }[]
+  >([
     {
-      label: "Plazo de entrega",
-      value: timeToImplement ?? "2–4 sem.",
-      sub: "desde el inicio",
+      sender: "bot",
+      text: `¡Hola! Bienvenid@ a ${displayBusinessName}. Soy el asistente automatizado con IA desarrollado para optimizar tu atención 24/7. ¿En qué te puedo ayudar hoy?`,
+      time: "Hace 1 min",
+      tag: "Respuesta IA Instantánea",
     },
-  ].slice(0, 4);
+  ]);
+  const [chatInput, setChatInput] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
 
-  /* Sidebar nav */
-  const nav: { id: ViewId; label: string; Icon: React.ElementType }[] = [
-    { id: "inicio", label: "Inicio", Icon: LayoutDashboard },
-    ...phases.slice(0, 3).map((p, i) => ({
-      id: `modulo-${i}` as ViewId,
-      label: p.title.length > 16 ? p.title.slice(0, 16) + "…" : p.title,
-      Icon: MOD_ICONS[i],
-    })),
-    { id: "automatizaciones", label: "Automatizaciones", Icon: Zap },
-    { id: "resultados", label: "Resultados", Icon: TrendingUp },
-    { id: "configuracion", label: "Configuración", Icon: Settings },
+  // Quick Chat Prompts
+  const defaultPrompts =
+    format === "chat"
+      ? [
+          "¿Cuál es el horario de atención y ubicación?",
+          "Quiero solicitar una cotización rápida",
+          "¿Tienen promociones o paquetes activos?",
+        ]
+      : [];
+
+  const handleSendChat = (textToSend?: string) => {
+    const text = textToSend || chatInput;
+    if (!text.trim()) return;
+
+    const userMsg = {
+      sender: "user" as const,
+      text: text,
+      time: "Justo ahora",
+    };
+
+    setChatMessages((prev) => [...prev, userMsg]);
+    if (!textToSend) setChatInput("");
+    setIsTyping(true);
+
+    setTimeout(() => {
+      setIsTyping(false);
+      let replyText = `Con gusto te brindo información sobre "${text}". Hemos registrado tu solicitud de manera automática en el sistema central de ${displayBusinessName} con tiempo de respuesta < 2 minutos.`;
+
+      if (text.toLowerCase().includes("cotiz")) {
+        replyText = `¡Perfecto! Basado en los parámetros de tu negocio, he generado el presupuesto preliminar en tiempo real. Se ha enviado un duplicado al área de ventas para confirmación.`;
+      } else if (
+        text.toLowerCase().includes("horario") ||
+        text.toLowerCase().includes("ubicación")
+      ) {
+        replyText = `Atendemos de Lunes a Sábado de 8:00 AM a 8:00 PM. Estamos sincronizados en tiempo real con Google Maps y WhatsApp Business.`;
+      }
+
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          text: replyText,
+          time: "Justo ahora",
+          tag: "Sincronizado vía Hi COWORKER IA",
+        },
+      ]);
+    }, 900);
+  };
+
+  // State for Sales Demo
+  const [selectedProduct, setSelectedProduct] = useState<number>(0);
+  const salesItems = [
+    {
+      id: 1,
+      name: "Servicio Premium Automatizado",
+      price: 350.0,
+      status: "En Stock",
+      code: "PROD-001",
+    },
+    {
+      id: 2,
+      name: "Plan Mensual Recurrente",
+      price: 120.0,
+      status: "Suscripción",
+      code: "PROD-002",
+    },
+    {
+      id: 3,
+      name: "Paquete Integración IA",
+      price: 580.0,
+      status: "Inmediato",
+      code: "PROD-003",
+    },
   ];
 
-  /* Fade-in view wrapper */
-  const V = ({ children }: { children: React.ReactNode }) => (
-    <div className="flex flex-col h-full animate-in fade-in-0 duration-200">{children}</div>
-  );
+  // State for Form Demo
+  const [formStep, setFormStep] = useState(1);
+  const [formSubmitted, setFormSubmitted] = useState(false);
 
-  /* ────────────────────────── RENDER ─────────────────────────── */
+  // State for Admin Demo
+  const tasks = [
+    {
+      id: "1",
+      title: "Validación de comprobante en SUNAT",
+      status: "Completado",
+      priority: "Alta",
+    },
+    {
+      id: "2",
+      title: "Asignación automática de asesor comercial",
+      status: "En Proceso",
+      priority: "Urgente",
+    },
+    {
+      id: "3",
+      title: "Envío de recordatorio vía WhatsApp",
+      status: "Pendiente",
+      priority: "Media",
+    },
+  ];
+
+  const primaryBenefitsList = expectedBenefits.slice(0, 3);
+
   return (
-    <div
-      className="relative flex flex-col h-full overflow-hidden"
-      style={{ background: T.bg, color: T.text }}
-    >
-      {/* ── Toast ──────────────────────────────────────────────── */}
+    <div className="relative flex flex-col h-full bg-zinc-950 text-zinc-100 font-sans selection:bg-[#EAB308]/20 selection:text-[#EAB308]">
+      {/* ── Toast Notification ── */}
       {toast && (
-        <div
-          className="absolute top-3 right-3 z-50 flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold shadow-2xl animate-in slide-in-from-top-2 duration-200"
-          style={{
-            background: dark ? "#1c1f2e" : "#0f172a",
-            color: "#f8fafc",
-            border: `1px solid ${T.border}`,
-          }}
-        >
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" style={{ color: C.emerald }} />
-          {toast}
+        <div className="absolute top-4 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/95 px-4 py-2.5 text-xs font-medium text-zinc-200 shadow-2xl backdrop-blur-md animate-in slide-in-from-top-2 duration-200">
+          <CheckCircle2 className="h-4 w-4 text-[#EAB308] shrink-0" />
+          <span>{toast}</span>
         </div>
       )}
 
-      {/* ── Top bar ────────────────────────────────────────────── */}
-      <header
-        className="flex items-center gap-3 px-4 h-11 shrink-0 z-10"
-        style={{ background: T.header, borderBottom: `1px solid ${T.border}` }}
-      >
-        {/* Brand */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div
-            className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0"
-            style={{ background: C.indigo }}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-white" />
+      {/* ── Header Toolbar (95% Monochromatic, Apple/Linear style) ── */}
+      <header className="flex items-center justify-between px-5 h-14 border-b border-zinc-800/80 bg-zinc-900/40 backdrop-blur-md shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="h-7 w-7 rounded-lg bg-[#EAB308]/10 border border-[#EAB308]/30 flex items-center justify-center text-[#EAB308]">
+            <Sparkles className="h-4 w-4" />
           </div>
-          <span
-            className="text-xs font-bold truncate max-w-[148px] hidden sm:block"
-            style={{ color: T.text }}
-          >
-            {solutionTitle}
-          </span>
-          <span
-            className="text-[9px] font-bold px-1.5 py-0.5 rounded-full border"
-            style={{
-              color: C.emerald,
-              borderColor: `${C.emerald}40`,
-              background: `${C.emerald}14`,
-            }}
-          >
-            DEMO
-          </span>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-white tracking-tight truncate max-w-[220px] sm:max-w-xs">
+                {solutionTitle}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#EAB308]/10 border border-[#EAB308]/30 text-[#EAB308]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308] animate-pulse" />
+                DEMO REAL
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-400 truncate max-w-[280px] sm:max-w-md">
+              Diseñado para{" "}
+              <strong className="text-zinc-200 font-medium">{displayBusinessName}</strong>
+            </p>
+          </div>
         </div>
 
-        {/* Spacer */}
-        <div className="flex-1" />
+        <div className="flex items-center gap-2">
+          {estimatedROI && (
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-[11px] font-mono text-zinc-300">
+              <TrendingUp className="h-3.5 w-3.5 text-[#EAB308]" />
+              <span>Retorno: {estimatedROI}</span>
+            </div>
+          )}
 
-        {/* Actions */}
-        <button
-          onClick={() => fire("Búsqueda disponible en la versión real.")}
-          className="h-7 w-7 flex items-center justify-center rounded-lg transition-opacity hover:opacity-60"
-          style={{ color: T.muted }}
-        >
-          <Search className="h-3.5 w-3.5" />
-        </button>
-
-        <button
-          onClick={() => fire("Sin notificaciones pendientes.")}
-          className="relative h-7 w-7 flex items-center justify-center rounded-lg transition-opacity hover:opacity-60"
-          style={{ color: T.muted }}
-        >
-          <Bell className="h-3.5 w-3.5" />
-          <span
-            className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full"
-            style={{ background: C.indigo }}
-          />
-        </button>
-
-        {/* Theme toggle */}
-        <button
-          onClick={() => setDark((d) => !d)}
-          className="h-7 w-7 flex items-center justify-center rounded-lg border transition-all hover:opacity-70"
-          style={{ color: T.muted, borderColor: T.border, background: T.inputBg }}
-          title={dark ? "Modo claro" : "Modo oscuro"}
-        >
-          {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-        </button>
-
-        <button
-          onClick={() => fire("Perfil de usuario.")}
-          className="h-7 w-7 flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-          style={{ background: `${C.indigo}20`, color: C.indigo }}
-        >
-          <User className="h-3.5 w-3.5" />
-        </button>
-
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="ml-0.5 h-7 w-7 flex items-center justify-center rounded-lg transition-opacity hover:opacity-60"
-            style={{ color: T.muted }}
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="h-8 w-8 rounded-lg border border-zinc-800 bg-zinc-900/80 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+              title="Cerrar vista previa"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </header>
 
-      {/* ── Body: sidebar + main ───────────────────────────────── */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar */}
-        <nav
-          className="w-44 shrink-0 flex flex-col overflow-y-auto"
-          style={{ background: T.sidebar, borderRight: `1px solid ${T.border}` }}
-        >
-          <div className="px-2 py-3 flex flex-col gap-0.5 flex-1">
-            {nav.map(({ id, label, Icon }) => {
-              const active = view === id;
-              const hovered = hovNav === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setView(id)}
-                  onMouseEnter={() => setHovNav(id)}
-                  onMouseLeave={() => setHovNav(null)}
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-all text-left w-full"
-                  style={{
-                    background: active ? C.indigo : hovered ? T.inputBg : "transparent",
-                    color: active ? "#ffffff" : T.muted,
-                  }}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="flex-1 truncate">{label}</span>
-                  {active && <ChevronRight className="h-3 w-3 opacity-60 shrink-0" />}
-                </button>
-              );
-            })}
+      {/* ── Main Content Area (80% Visual, 20% Context) ── */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        {/* Top Hero Pitch Strip */}
+        <div className="p-4 sm:p-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 backdrop-blur-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-xl">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#EAB308]">
+              Vista Previa Interactiva • {businessSector}
+            </span>
+            <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              Así lucirá la solución construida para tu negocio
+            </h2>
+            <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
+              {solutionDescription || problemSummary}
+            </p>
           </div>
 
-          {/* User footer */}
-          <div className="border-t px-3 py-3" style={{ borderColor: T.border }}>
-            <div className="flex items-center gap-2">
-              <div
-                className="h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-[10px] font-extrabold text-white"
-                style={{ background: `linear-gradient(135deg, ${C.indigo}, ${C.violet})` }}
-              >
-                {(businessSector ?? "M")[0].toUpperCase()}
+          <div className="flex items-center gap-3 self-stretch sm:self-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-800/60">
+            <div className="text-left sm:text-right text-xs">
+              <span className="block text-[10px] text-zinc-400 font-mono">TIEMPO DE ENTREGA</span>
+              <span className="font-bold text-white font-mono">
+                {timeToImplement || "2 a 3 semanas"}
+              </span>
+            </div>
+            <button
+              onClick={() => showToast("Solicitud enviada al equipo de desarrollo")}
+              className="px-4 py-2.5 rounded-xl bg-[#EAB308] text-zinc-950 font-bold text-xs hover:bg-[#EAB308]/90 transition-all shadow-md active:scale-[0.98] cursor-pointer flex items-center gap-1.5"
+            >
+              <span>Implementar esto</span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* ── SPECIFIC DYNAMIC INTERFACE FORMAT ── */}
+
+        {/* FORMAT 1: CHATBOT IA INTELIGENTE */}
+        {format === "chat" && (
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 overflow-hidden shadow-2xl flex flex-col h-[460px]">
+            {/* Chat Header */}
+            <div className="p-3.5 border-b border-zinc-800 bg-zinc-950/80 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="h-9 w-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[#EAB308]">
+                    <Bot className="h-5 w-5" />
+                  </div>
+                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#EAB308] ring-2 ring-zinc-950" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>{displayBusinessName} • Asistente IA</span>
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#EAB308]" />
+                  </h3>
+                  <p className="text-[10px] text-zinc-400">
+                    Responde consultas, cotiza y atiende 24/7 sin demoras
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold truncate" style={{ color: T.text }}>
-                  Mi Empresa
-                </p>
-                <p className="text-[9px] truncate" style={{ color: T.muted }}>
-                  {businessSector ?? "General"}
-                </p>
+
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono text-zinc-400 bg-zinc-800 border border-zinc-700">
+                  Respuesta &lt; 2s
+                </span>
               </div>
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-[9px]" style={{ color: T.muted }}>
-              <span
-                className="h-1.5 w-1.5 rounded-full animate-pulse"
-                style={{ background: C.emerald }}
+
+            {/* Chat Body Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-zinc-950/40">
+              {chatMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex flex-col ${msg.sender === "user" ? "items-end" : "items-start"}`}
+                >
+                  <div
+                    className={`max-w-[85%] sm:max-w-[70%] p-3 rounded-2xl text-xs space-y-1.5 ${
+                      msg.sender === "user"
+                        ? "bg-[#EAB308] text-zinc-950 rounded-br-none font-medium"
+                        : "bg-zinc-900 border border-zinc-800 text-zinc-200 rounded-bl-none"
+                    }`}
+                  >
+                    <p className="leading-relaxed">{msg.text}</p>
+                    {msg.tag && (
+                      <div className="flex items-center gap-1 text-[9px] text-[#EAB308] font-mono pt-1 border-t border-zinc-800/80">
+                        <Sparkles className="h-3 w-3" />
+                        <span>{msg.tag}</span>
+                      </div>
+                    )}
+                  </div>
+                  <span className="text-[9px] text-zinc-500 mt-1 font-mono">{msg.time}</span>
+                </div>
+              ))}
+
+              {isTyping && (
+                <div className="flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 p-2.5 rounded-2xl w-fit">
+                  <Bot className="h-4 w-4 text-[#EAB308] animate-bounce" />
+                  <span>IA procesando respuesta para {displayBusinessName}...</span>
+                </div>
+              )}
+            </div>
+
+            {/* Suggested Prompts */}
+            {defaultPrompts.length > 0 && (
+              <div className="px-3 py-2 border-t border-zinc-800/60 bg-zinc-900/30 flex items-center gap-2 overflow-x-auto">
+                <span className="text-[10px] text-zinc-500 font-mono shrink-0">Sugeridos:</span>
+                {defaultPrompts.map((p, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleSendChat(p)}
+                    className="text-[10px] text-zinc-300 bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/80 hover:border-zinc-600 px-2.5 py-1 rounded-full shrink-0 transition-colors cursor-pointer"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Chat Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendChat();
+              }}
+              className="p-3 border-t border-zinc-800 bg-zinc-950 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Escribe una pregunta para probar el bot de tu negocio..."
+                className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-[#EAB308]"
               />
-              Demo activa
+              <button
+                type="submit"
+                className="p-2 rounded-xl bg-[#EAB308] text-zinc-950 font-bold hover:bg-[#EAB308]/90 transition-colors cursor-pointer shrink-0"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* FORMAT 2: SISTEMA DE VENTAS / POS / COTIZADOR */}
+        {format === "sales" && (
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-zinc-800">
+            {/* Products List */}
+            <div className="md:col-span-2 p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+                <h3 className="text-xs font-bold text-white flex items-center gap-2">
+                  <ShoppingBag className="h-4 w-4 text-[#EAB308]" />
+                  <span>Catálogo de Servicios & Ventas</span>
+                </h3>
+                <span className="text-[10px] font-mono text-zinc-400">Emisión Inmediata</span>
+              </div>
+
+              <div className="space-y-2">
+                {salesItems.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      setSelectedProduct(idx);
+                      showToast(`Seleccionado: ${item.name}`);
+                    }}
+                    className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
+                      selectedProduct === idx
+                        ? "border-[#EAB308] bg-zinc-900 text-white shadow-sm"
+                        : "border-zinc-800/80 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700"
+                    }`}
+                  >
+                    <div>
+                      <span className="text-[9px] font-mono text-zinc-500">{item.code}</span>
+                      <p className="text-xs font-semibold">{item.name}</p>
+                      <span className="text-[10px] text-[#EAB308]">{item.status}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-bold font-mono text-white">
+                        S/ {item.price.toFixed(2)}
+                      </span>
+                      <span className="block text-[9px] text-zinc-500">IGV Incluido</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Order Checkout Panel */}
+            <div className="p-4 bg-zinc-950/60 flex flex-col justify-between space-y-4">
+              <div className="space-y-3">
+                <div className="pb-2 border-b border-zinc-800">
+                  <span className="text-[10px] font-mono text-[#EAB308] font-bold uppercase block">
+                    RESUMEN DE OPERACIÓN
+                  </span>
+                  <p className="text-xs font-bold text-white">{displayBusinessName}</p>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between text-zinc-400">
+                    <span>Ítem seleccionado:</span>
+                    <span className="text-zinc-200 font-medium truncate max-w-[120px]">
+                      {salesItems[selectedProduct].name}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-zinc-400">
+                    <span>Subtotal:</span>
+                    <span className="font-mono text-zinc-200">
+                      S/ {(salesItems[selectedProduct].price * 0.82).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-zinc-400">
+                    <span>IGV (18%):</span>
+                    <span className="font-mono text-zinc-200">
+                      S/ {(salesItems[selectedProduct].price * 0.18).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-zinc-800 flex justify-between font-bold text-sm text-white">
+                    <span>Total a cobrar:</span>
+                    <span className="font-mono text-[#EAB308]">
+                      S/ {salesItems[selectedProduct].price.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-zinc-800">
+                <button
+                  onClick={() => showToast("Comprobante enviado a SUNAT y WhatsApp del cliente")}
+                  className="w-full py-2.5 rounded-xl bg-[#EAB308] text-zinc-950 font-bold text-xs hover:bg-[#EAB308]/90 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>Emitir Factura / Enviar WhatsApp</span>
+                </button>
+              </div>
             </div>
           </div>
-        </nav>
+        )}
 
-        {/* ── Main content ─────────────────────────────────────── */}
-        <main className="flex-1 overflow-hidden">
-          {/* ══════════════ INICIO ══════════════ */}
-          {view === "inicio" && (
-            <V>
-              {/* Hero */}
-              <div
-                className="shrink-0 px-5 pt-5 pb-4"
-                style={{
-                  background: `linear-gradient(135deg, ${C.indigo} 0%, ${C.violet} 100%)`,
-                }}
-              >
-                <p
-                  className="text-[10px] font-bold uppercase tracking-widest mb-1"
-                  style={{ color: "rgba(255,255,255,0.50)" }}
+        {/* FORMAT 3: DASHBOARD DE MÉTRICAS */}
+        {format === "dashboard" && (
+          <div className="space-y-4">
+            {/* KPI Cards Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                {
+                  label: "Operaciones del Mes",
+                  value: "S/ 28,450",
+                  change: "+18.4%",
+                  icon: DollarSign,
+                },
+                {
+                  label: "Eficiencia del Proceso",
+                  value: "94.2%",
+                  change: "+35% tiempo",
+                  icon: Zap,
+                },
+                {
+                  label: "Atenciones Automatizadas",
+                  value: "1,240",
+                  change: "24/7 activo",
+                  icon: Bot,
+                },
+                {
+                  label: "Satisfaction Rate",
+                  value: "4.9 / 5.0",
+                  change: "Excelente",
+                  icon: CheckCircle2,
+                },
+              ].map((kpi, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => showToast(`Indicador: ${kpi.label}`)}
+                  className="p-3.5 rounded-2xl border border-zinc-800 bg-zinc-900/80 hover:border-zinc-700 transition-all cursor-pointer space-y-2"
                 >
-                  {businessSector
-                    ? `Plataforma digital · ${businessSector}`
-                    : "Tu Plataforma Digital"}
-                </p>
-                <h1 className="text-lg font-extrabold leading-tight text-white">{solutionTitle}</h1>
-                <p
-                  className="text-xs mt-1 leading-snug max-w-sm line-clamp-2"
-                  style={{ color: "rgba(255,255,255,0.70)" }}
-                >
-                  {solutionDescription}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2 mt-3">
-                  <button
-                    onClick={() => {
-                      setView("automatizaciones");
-                      fire("Explorando cómo funciona...");
-                    }}
-                    className="flex items-center gap-1.5 rounded-lg text-[10px] font-bold px-3 py-1.5 transition-all active:scale-[0.97]"
-                    style={{ background: "#ffffff", color: C.indigo }}
-                  >
-                    <Play className="h-3 w-3 fill-current" />
-                    Cómo funciona
-                  </button>
-                  <button
-                    onClick={() => {
-                      setView("resultados");
-                      fire("Cargando impacto esperado...");
-                    }}
-                    className="flex items-center gap-1.5 rounded-lg text-[10px] font-bold px-3 py-1.5 transition-all active:scale-[0.97]"
-                    style={{
-                      background: "rgba(255,255,255,0.14)",
-                      color: "#ffffff",
-                      border: "1px solid rgba(255,255,255,0.25)",
-                    }}
-                  >
-                    <TrendingUp className="h-3 w-3" />
-                    Ver impacto
-                  </button>
-                  {estimatedROI && (
-                    <div
-                      className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-white"
-                      style={{
-                        background: "rgba(255,255,255,0.12)",
-                        border: "1px solid rgba(255,255,255,0.22)",
-                      }}
-                    >
-                      <ArrowUpRight className="h-3 w-3" />
-                      {estimatedROI}
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-zinc-400 font-mono uppercase">
+                      {kpi.label}
+                    </span>
+                    <kpi.icon className="h-4 w-4 text-[#EAB308]" />
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-lg font-bold text-white font-mono">{kpi.value}</span>
+                    <span className="text-[10px] text-[#EAB308] font-mono font-medium">
+                      {kpi.change}
+                    </span>
+                  </div>
                 </div>
+              ))}
+            </div>
+
+            {/* Visual Activity Stream */}
+            <div className="p-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+                <h3 className="text-xs font-bold text-white flex items-center gap-2">
+                  <BarChart2 className="h-4 w-4 text-[#EAB308]" />
+                  <span>Flujo Operativo en Tiempo Real — {displayBusinessName}</span>
+                </h3>
+                <span className="text-[10px] font-mono text-[#EAB308] flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308] animate-pulse" />
+                  Sincronizado
+                </span>
               </div>
 
-              {/* KPI row */}
-              <div
-                className="shrink-0 grid grid-cols-4 gap-2 px-4 py-3"
-                style={{ borderBottom: `1px solid ${T.border}` }}
-              >
-                {!ready
-                  ? Array.from({ length: 4 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="rounded-xl h-[74px] animate-pulse"
-                        style={{ background: T.inputBg, border: `1px solid ${T.border}` }}
+              <div className="space-y-2 text-xs">
+                {[
+                  {
+                    time: "Hace 2 min",
+                    text: "Nueva consulta automatizada resuelta satisfactoriamente",
+                    status: "IA Activa",
+                  },
+                  {
+                    time: "Hace 12 min",
+                    text: "Comprobante electrónico validado e informado a SUNAT",
+                    status: "SUNAT OK",
+                  },
+                  {
+                    time: "Hace 35 min",
+                    text: "Alerta de seguimiento preventivo enviada a cliente",
+                    status: "Notificado",
+                  },
+                ].map((act, i) => (
+                  <div
+                    key={i}
+                    className="p-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/60 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-[10px] font-mono text-zinc-500">{act.time}</span>
+                      <span className="text-zinc-200">{act.text}</span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#EAB308]/10 border border-[#EAB308]/30 text-[#EAB308]">
+                      {act.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* FORMAT 4: FORMULARIO INTELIGENTE */}
+        {format === "form" && (
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-4 max-w-xl mx-auto shadow-2xl">
+            <div className="pb-3 border-b border-zinc-800 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-mono text-[#EAB308] uppercase font-bold">
+                  REGISTRO INTELIGENTE
+                </span>
+                <h3 className="text-sm font-bold text-white">
+                  Captura & Calificación de Prospectos
+                </h3>
+              </div>
+              <span className="text-xs font-mono font-bold text-[#EAB308] bg-[#EAB308]/10 px-2.5 py-1 rounded-full border border-[#EAB308]/30">
+                Paso {formStep} de 2
+              </span>
+            </div>
+
+            {!formSubmitted ? (
+              <div className="space-y-3.5 text-xs">
+                {formStep === 1 ? (
+                  <>
+                    <div className="space-y-1">
+                      <label className="text-zinc-300 font-medium">Nombre o Razón Social</label>
+                      <input
+                        type="text"
+                        defaultValue={displayBusinessName}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-[#EAB308]"
                       />
-                    ))
-                  : kpis.map((k, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => fire(`Detalle: ${k.label}`)}
-                        className="rounded-xl p-2.5 text-left flex flex-col gap-1 transition-all hover:shadow-md hover:scale-[1.02]"
-                        style={{ background: T.card, border: `1px solid ${T.border}` }}
-                      >
-                        <div className="flex items-start justify-between gap-1">
-                          <p
-                            className="text-[9px] font-semibold uppercase tracking-wide line-clamp-1 flex-1"
-                            style={{ color: T.muted }}
-                          >
-                            {k.label}
-                          </p>
-                          <Spark idx={i} color={ACCENT[i]} />
-                        </div>
-                        <p
-                          className="text-sm font-extrabold leading-none"
-                          style={{ color: ACCENT[i] }}
-                        >
-                          {k.value}
-                        </p>
-                        {k.sub && (
-                          <p className="text-[9px] truncate" style={{ color: T.subtle }}>
-                            {k.sub}
-                          </p>
-                        )}
-                      </button>
-                    ))}
-              </div>
-
-              {/* 2-col body */}
-              <div className="flex-1 overflow-y-auto">
-                <div className="grid grid-cols-2 gap-3 px-4 py-3">
-                  {/* Problems */}
-                  <div>
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5"
-                      style={{ color: T.muted }}
-                    >
-                      <AlertCircle className="h-3 w-3" style={{ color: C.rose }} />
-                      Problemas a resolver
-                    </p>
-                    <div className="flex flex-col gap-1.5">
-                      {problems.map((c, i) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() =>
-                            fire("La plataforma automatiza este proceso por completo.")
-                          }
-                          className="flex items-start gap-2 rounded-xl p-2.5 text-left transition-all hover:scale-[1.01] hover:shadow-sm"
-                          style={{ background: T.card, border: `1px solid ${T.border}` }}
-                        >
-                          <span
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold mt-0.5 text-white"
-                            style={{ background: C.rose }}
-                          >
-                            {i + 1}
-                          </span>
-                          <p className="text-[10px] leading-snug flex-1" style={{ color: T.text }}>
-                            {c.description}
-                          </p>
-                          <span
-                            className="shrink-0 text-[8px] font-bold px-1.5 py-0.5 rounded-md self-start"
-                            style={{ background: `${C.rose}18`, color: C.rose }}
-                          >
-                            {c.impact}
-                          </span>
-                        </button>
-                      ))}
                     </div>
-                  </div>
-
-                  {/* Roadmap */}
-                  <div>
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5"
-                      style={{ color: T.muted }}
-                    >
-                      <Rocket className="h-3 w-3" style={{ color: C.indigo }} />
-                      Plan de entrega
-                      {implementationPlan?.totalDuration && (
-                        <span
-                          className="ml-auto text-[9px] font-normal normal-case px-1.5 py-0.5 rounded"
-                          style={{ background: T.inputBg, color: T.muted }}
-                        >
-                          {implementationPlan.totalDuration}
-                        </span>
-                      )}
-                    </p>
-                    <div className="flex flex-col gap-1.5">
-                      {phases.slice(0, 3).map((p, i) => (
-                        <button
-                          key={p.phase}
-                          type="button"
-                          onClick={() => setView(`modulo-${i}` as ViewId)}
-                          className="flex items-center gap-2 rounded-xl p-2.5 text-left transition-all hover:scale-[1.01] hover:shadow-sm group"
-                          style={{ background: T.card, border: `1px solid ${T.border}` }}
-                        >
-                          <span
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
-                            style={{ background: C.indigo }}
-                          >
-                            {i + 1}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className="text-[10px] font-semibold truncate"
-                              style={{ color: T.text }}
-                            >
-                              {p.title}
-                            </p>
-                            <p className="text-[9px]" style={{ color: T.muted }}>
-                              {p.duration}
-                            </p>
-                          </div>
-                          <ChevronRight
-                            className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5"
-                            style={{ color: T.subtle }}
-                          />
-                        </button>
-                      ))}
+                    <div className="space-y-1">
+                      <label className="text-zinc-300 font-medium">Requerimiento Principal</label>
+                      <select className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-[#EAB308]">
+                        <option>Automatización de atención y ventas</option>
+                        <option>Integración con facturación SUNAT</option>
+                        <option>Optimización de procesos internos</option>
+                      </select>
                     </div>
-                  </div>
-                </div>
-
-                {/* Diagnosis strip */}
-                {problemSummary && (
-                  <div
-                    className="mx-4 mb-4 rounded-xl px-4 py-3"
-                    style={{
-                      background: `${C.indigo}09`,
-                      border: `1px solid ${C.indigo}22`,
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <Sparkles className="h-3 w-3" style={{ color: C.indigo }} />
-                      <p
-                        className="text-[10px] font-bold uppercase tracking-wide"
-                        style={{ color: C.indigo }}
-                      >
-                        Diagnóstico IA
-                      </p>
-                    </div>
-                    <p
-                      className="text-[10px] leading-relaxed line-clamp-2"
-                      style={{ color: T.text }}
-                    >
-                      {problemSummary}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </V>
-          )}
-
-          {/* ══════════════ MÓDULOS ══════════════ */}
-          {phases.slice(0, 3).map(
-            (phase, i) =>
-              view === (`modulo-${i}` as ViewId) && (
-                <V key={`mod-${i}`}>
-                  {/* Module header */}
-                  <div
-                    className="shrink-0 px-5 py-4"
-                    style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
-                        style={{ background: `${C.indigo}18` }}
-                      >
-                        {(() => {
-                          const Icon = MOD_ICONS[i];
-                          return <Icon className="h-5 w-5" style={{ color: C.indigo }} />;
-                        })()}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h2 className="text-sm font-bold" style={{ color: T.text }}>
-                            {phase.title}
-                          </h2>
-                          <span
-                            className="text-[9px] font-bold px-2 py-0.5 rounded-full border"
-                            style={{
-                              background: `${C.indigo}14`,
-                              color: C.indigo,
-                              borderColor: `${C.indigo}30`,
-                            }}
-                          >
-                            Fase {phase.phase}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1 mt-0.5" style={{ color: T.muted }}>
-                          <Clock className="h-2.5 w-2.5" />
-                          <p className="text-[10px]">{phase.duration}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Progress bar */}
-                    <div className="mt-3">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[9px] font-medium" style={{ color: T.muted }}>
-                          Progreso del proyecto
-                        </span>
-                        <span className="text-[9px] font-bold" style={{ color: C.indigo }}>
-                          {Math.round(((i + 1) / Math.max(phases.length, 1)) * 100)}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full" style={{ background: T.trackBg }}>
-                        <div
-                          className="h-full rounded-full transition-all duration-700"
-                          style={{
-                            width: `${Math.round(((i + 1) / Math.max(phases.length, 1)) * 100)}%`,
-                            background: `linear-gradient(to right, ${C.indigo}, ${C.violet})`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <p
-                      className="text-[10px] mt-2.5 leading-snug line-clamp-2"
-                      style={{ color: T.muted }}
-                    >
-                      {phase.description}
-                    </p>
-                  </div>
-
-                  {/* Feature grid */}
-                  <div className="flex-1 overflow-y-auto px-4 py-3">
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-wider mb-2"
-                      style={{ color: T.muted }}
-                    >
-                      Funcionalidades de esta fase
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(phase.actions.length > 0
-                        ? phase.actions
-                        : [
-                            "Configuración inicial",
-                            "Integración de datos",
-                            "Pruebas y ajustes",
-                            "Lanzamiento",
-                          ]
-                      ).map((action, ai) => (
-                        <button
-                          key={ai}
-                          type="button"
-                          onClick={() => fire(`"${action}" activado correctamente.`)}
-                          className="flex items-start gap-2.5 rounded-xl p-3 text-left transition-all hover:scale-[1.02] hover:shadow-sm"
-                          style={{ background: T.card, border: `1px solid ${T.border}` }}
-                        >
-                          <div
-                            className="h-7 w-7 shrink-0 rounded-lg flex items-center justify-center"
-                            style={{ background: `${C.indigo}16` }}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" style={{ color: C.indigo }} />
-                          </div>
-                          <p
-                            className="text-[10px] font-semibold leading-snug flex-1"
-                            style={{ color: T.text }}
-                          >
-                            {action}
-                          </p>
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Phase navigation */}
-                    <div
-                      className="flex items-center justify-between mt-4 pt-3"
-                      style={{ borderTop: `1px solid ${T.border}` }}
-                    >
-                      {i > 0 ? (
-                        <button
-                          onClick={() => setView(`modulo-${i - 1}` as ViewId)}
-                          className="text-[10px] font-medium transition-opacity hover:opacity-60"
-                          style={{ color: T.muted }}
-                        >
-                          ← Fase anterior
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                      {i < Math.min(2, phases.length - 1) && (
-                        <button
-                          onClick={() => setView(`modulo-${i + 1}` as ViewId)}
-                          className="flex items-center gap-1 text-[10px] font-bold transition-opacity hover:opacity-70"
-                          style={{ color: C.indigo }}
-                        >
-                          Siguiente fase <ArrowRight className="h-3 w-3" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </V>
-              ),
-          )}
-
-          {/* ══════════════ AUTOMATIZACIONES ══════════════ */}
-          {view === "automatizaciones" && (
-            <V>
-              <div
-                className="shrink-0 flex items-center justify-between px-5 py-4"
-                style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}
-              >
-                <div>
-                  <h2 className="text-sm font-bold" style={{ color: T.text }}>
-                    Automatizaciones
-                  </h2>
-                  <p className="text-[10px] mt-0.5" style={{ color: T.muted }}>
-                    Procesos que el sistema ejecutará automáticamente
-                    {businessSector ? ` para ${businessSector}` : ""}
-                  </p>
-                </div>
-                <button
-                  onClick={() => fire("Simulación iniciada correctamente.")}
-                  className="flex items-center gap-1.5 rounded-lg text-[10px] font-bold px-3 py-1.5 transition-all active:scale-[0.97] text-white"
-                  style={{ background: C.indigo }}
-                >
-                  <Play className="h-3 w-3 fill-white" />
-                  Simular
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2">
-                {/* Before node */}
-                <div
-                  className="flex items-start gap-3 rounded-xl p-3"
-                  style={{ background: `${C.rose}0f`, border: `1px solid ${C.rose}2e` }}
-                >
-                  <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: C.rose }} />
-                  <div>
-                    <p className="text-[10px] font-bold" style={{ color: T.text }}>
-                      Estado actual — Sin automatizar
-                    </p>
-                    <p className="text-[10px] leading-snug mt-0.5" style={{ color: T.muted }}>
-                      {problems[0]?.description ??
-                        problemSummary ??
-                        "Procesos manuales que consumen tiempo y generan errores."}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Connector */}
-                <div className="flex justify-center">
-                  <div className="flex flex-col items-center">
-                    <div className="w-px h-3" style={{ background: T.border }} />
-                    <Zap className="h-4 w-4" style={{ color: C.indigo }} />
-                    <div className="w-px h-3" style={{ background: T.border }} />
-                  </div>
-                </div>
-
-                {/* Automation grid */}
-                <p
-                  className="text-[10px] font-bold uppercase tracking-wider"
-                  style={{ color: T.muted }}
-                >
-                  Automatizaciones implementadas
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {phases.slice(0, 4).map((phase, i) => (
                     <button
-                      key={i}
-                      type="button"
-                      onClick={() => fire(`Automatización "${phase.title}" activa.`)}
-                      className="flex items-start gap-2.5 rounded-xl p-3 text-left transition-all hover:scale-[1.02] hover:shadow-sm"
-                      style={{ background: T.card, border: `1px solid ${T.border}` }}
+                      onClick={() => setFormStep(2)}
+                      className="w-full py-2.5 rounded-xl bg-[#EAB308] text-zinc-950 font-bold text-xs hover:bg-[#EAB308]/90 transition-colors cursor-pointer mt-2"
                     >
-                      <div
-                        className="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-extrabold text-white shrink-0"
-                        style={{
-                          background: `linear-gradient(135deg, ${C.indigo}, ${C.violet})`,
-                        }}
-                      >
-                        {i + 1}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-bold truncate" style={{ color: T.text }}>
-                          {phase.title}
-                        </p>
-                        <p className="text-[9px] truncate mt-0.5" style={{ color: T.muted }}>
-                          {phase.actions?.[0] ?? phase.description}
-                        </p>
-                        <div className="flex items-center gap-1 mt-1.5">
-                          <span
-                            className="h-1.5 w-1.5 rounded-full animate-pulse"
-                            style={{ background: C.emerald }}
-                          />
-                          <span className="text-[9px] font-semibold" style={{ color: C.emerald }}>
-                            Activo
-                          </span>
-                        </div>
-                      </div>
+                      Siguiente paso
                     </button>
-                  ))}
-                </div>
-
-                {/* Connector */}
-                <div className="flex justify-center">
-                  <div className="flex flex-col items-center">
-                    <div className="w-px h-3" style={{ background: T.border }} />
-                    <CheckCircle2 className="h-4 w-4" style={{ color: C.emerald }} />
-                    <div className="w-px h-3" style={{ background: T.border }} />
-                  </div>
-                </div>
-
-                {/* After node */}
-                <div
-                  className="flex items-start gap-3 rounded-xl p-3"
-                  style={{ background: `${C.emerald}0f`, border: `1px solid ${C.emerald}2e` }}
-                >
-                  <TrendingUp className="h-5 w-5 shrink-0 mt-0.5" style={{ color: C.emerald }} />
-                  <div>
-                    <p className="text-[10px] font-bold" style={{ color: T.text }}>
-                      Resultado esperado
-                    </p>
-                    <p className="text-[10px] leading-snug mt-0.5" style={{ color: T.muted }}>
-                      {benefits[0]?.description ??
-                        "Procesos automatizados con mayor eficiencia y menor tiempo de respuesta."}
-                      {benefits[0]?.metric && (
-                        <span className="ml-1 font-bold" style={{ color: C.emerald }}>
-                          · {benefits[0].metric}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </V>
-          )}
-
-          {/* ══════════════ RESULTADOS ══════════════ */}
-          {view === "resultados" && (
-            <V>
-              <div
-                className="shrink-0 flex items-center justify-between px-5 py-4"
-                style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}
-              >
-                <div>
-                  <h2 className="text-sm font-bold" style={{ color: T.text }}>
-                    Resultados Proyectados
-                  </h2>
-                  <p className="text-[10px] mt-0.5" style={{ color: T.muted }}>
-                    Impacto esperado tras la implementación
-                  </p>
-                </div>
-                <div className="flex flex-col items-center">
-                  <RingGauge pct={roiPct} color={C.emerald} />
-                  <p className="text-[9px] font-semibold mt-0.5" style={{ color: T.muted }}>
-                    Impacto
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2">
-                {benefits.map((b, i) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => fire(`Detalle: ${b.title}`)}
-                    className="flex items-start gap-3 rounded-xl p-3 text-left transition-all hover:scale-[1.01] hover:shadow-sm"
-                    style={{ background: T.card, border: `1px solid ${T.border}` }}
-                  >
-                    <div
-                      className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
-                      style={{ background: `${ACCENT[i % 4]}18` }}
-                    >
-                      <CheckCircle2 className="h-4 w-4" style={{ color: ACCENT[i % 4] }} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-bold" style={{ color: T.text }}>
-                          {b.title}
-                        </p>
-                        {b.metric && (
-                          <span
-                            className="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-lg"
-                            style={{
-                              background: `${ACCENT[i % 4]}18`,
-                              color: ACCENT[i % 4],
-                            }}
-                          >
-                            {b.metric}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] mt-0.5 leading-snug" style={{ color: T.muted }}>
-                        {b.description}
+                  </>
+                ) : (
+                  <>
+                    <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300 space-y-1">
+                      <span className="text-[10px] text-[#EAB308] font-mono">
+                        SCORING AUTOMÁTICO IA
+                      </span>
+                      <p className="font-bold text-white">
+                        Calificación estimada: 95/100 (Alta Prioridad)
                       </p>
-                      {/* Impact bar */}
-                      <div className="mt-2 h-1 rounded-full" style={{ background: T.trackBg }}>
-                        <div
-                          className="h-full rounded-full transition-all duration-700"
-                          style={{
-                            width: `${60 + i * 9}%`,
-                            background: ACCENT[i % 4],
-                          }}
-                        />
-                      </div>
                     </div>
-                  </button>
-                ))}
-
-                {/* Tools grid */}
-                {tools.length > 0 && (
-                  <div className="mt-1">
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-wider mb-2"
-                      style={{ color: T.muted }}
+                    <button
+                      onClick={() => {
+                        setFormSubmitted(true);
+                        showToast("Prospecto guardado y notificado al equipo");
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-[#EAB308] text-zinc-950 font-bold text-xs hover:bg-[#EAB308]/90 transition-colors cursor-pointer"
                     >
-                      Herramientas integradas
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {tools.map((tool) => (
-                        <button
-                          key={tool.name}
-                          type="button"
-                          onClick={() => fire(`${tool.name} integrado en la plataforma.`)}
-                          className="flex items-center gap-2 rounded-xl p-2.5 text-left transition-all hover:scale-[1.01] hover:shadow-sm"
-                          style={{ background: T.card, border: `1px solid ${T.border}` }}
-                        >
-                          <div
-                            className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ background: `${C.indigo}14` }}
-                          >
-                            <Wrench className="h-3.5 w-3.5" style={{ color: C.indigo }} />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-[10px] font-bold truncate" style={{ color: T.text }}>
-                              {tool.name}
-                            </p>
-                            <p className="text-[9px] truncate" style={{ color: T.muted }}>
-                              {tool.category}
-                            </p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                      Enviar y Calificar
+                    </button>
+                  </>
                 )}
               </div>
-            </V>
-          )}
-
-          {/* ══════════════ CONFIGURACIÓN ══════════════ */}
-          {view === "configuracion" && (
-            <V>
-              <div
-                className="shrink-0 px-5 py-4"
-                style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}
-              >
-                <h2 className="text-sm font-bold" style={{ color: T.text }}>
-                  Configuración
-                </h2>
-                <p className="text-[10px] mt-0.5" style={{ color: T.muted }}>
-                  Personaliza tu plataforma
+            ) : (
+              <div className="py-6 text-center space-y-2">
+                <CheckCircle2 className="h-10 w-10 text-[#EAB308] mx-auto" />
+                <h4 className="text-sm font-bold text-white">¡Registro Procesado con Éxito!</h4>
+                <p className="text-xs text-zinc-400">
+                  El sistema envió la información al CRM central de {displayBusinessName}.
                 </p>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2">
-                {(
-                  [
-                    { label: "Empresa", value: "Mi Empresa MYPE", Icon: User },
-                    { label: "Sector", value: businessSector ?? "General", Icon: LayoutDashboard },
-                    { label: "Solución activa", value: solutionTitle, Icon: Shield },
-                    { label: "Estado", value: "En preparación", Icon: Activity },
-                    {
-                      label: "Plazo estimado",
-                      value: timeToImplement ?? "Por definir",
-                      Icon: Clock,
-                    },
-                  ] as const
-                ).map(({ label, value, Icon }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => fire(`Editando: ${label}`)}
-                    className="flex items-center gap-3 rounded-xl p-3 text-left transition-all hover:scale-[1.01] hover:shadow-sm"
-                    style={{ background: T.card, border: `1px solid ${T.border}` }}
-                  >
-                    <div
-                      className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
-                      style={{ background: T.inputBg }}
-                    >
-                      <Icon className="h-4 w-4" style={{ color: T.muted }} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[9px]" style={{ color: T.muted }}>
-                        {label}
-                      </p>
-                      <p className="text-xs font-semibold truncate" style={{ color: T.text }}>
-                        {value}
-                      </p>
-                    </div>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0" style={{ color: T.subtle }} />
-                  </button>
-                ))}
-
-                {/* CTA */}
                 <button
-                  onClick={() => fire("¡Solicita tu proyecto con el equipo de Hi COWORKER!")}
-                  className="mt-2 w-full flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold text-white transition-all active:scale-[0.98] shadow-lg"
-                  style={{
-                    background: `linear-gradient(135deg, ${C.indigo} 0%, ${C.violet} 100%)`,
+                  onClick={() => {
+                    setFormSubmitted(false);
+                    setFormStep(1);
                   }}
+                  className="text-xs text-[#EAB308] hover:underline cursor-pointer pt-2 inline-block"
                 >
-                  <Star className="h-4 w-4" />
-                  Solicitar implementación real
+                  Probar nuevamente
                 </button>
               </div>
-            </V>
-          )}
-        </main>
+            )}
+          </div>
+        )}
+
+        {/* FORMAT 5: PLATAFORMA ADMINISTRATIVA / KANBAN */}
+        {format === "admin" && (
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+              <h3 className="text-xs font-bold text-white flex items-center gap-2">
+                <Briefcase className="h-4 w-4 text-[#EAB308]" />
+                <span>Panel de Control & Tareas de {displayBusinessName}</span>
+              </h3>
+              <span className="text-[10px] font-mono text-zinc-400">3 Registros</span>
+            </div>
+
+            <div className="space-y-2">
+              {tasks.map((task) => (
+                <div
+                  key={task.id}
+                  onClick={() => showToast(`Estado actualizado para: ${task.title}`)}
+                  className="p-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60 flex items-center justify-between hover:border-zinc-700 transition-all cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <CheckCircle2 className="h-4 w-4 text-[#EAB308]" />
+                    <div>
+                      <p className="text-xs font-semibold text-white">{task.title}</p>
+                      <span className="text-[10px] text-zinc-400 font-mono">
+                        Prioridad: {task.priority}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-[#EAB308]/10 border border-[#EAB308]/30 text-[#EAB308]">
+                    {task.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Benefits Grid (95% Monochromatic, 5% #EAB308) */}
+        {primaryBenefitsList.length > 0 && (
+          <div className="pt-2">
+            <span className="text-[10px] font-mono uppercase font-bold text-zinc-400 block mb-2.5">
+              RESULTADOS GARANTIZADOS CON HI COWORKER
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {primaryBenefitsList.map((b, idx) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">{b.title}</span>
+                    {b.metric && (
+                      <span className="text-[10px] font-mono font-bold text-[#EAB308]">
+                        {b.metric}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-zinc-400 leading-snug line-clamp-2">
+                    {b.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* ── Status bar ─────────────────────────────────────────── */}
-      <footer
-        className="flex items-center justify-between px-4 h-7 shrink-0 text-[9px]"
-        style={{
-          background: T.sidebar,
-          borderTop: `1px solid ${T.border}`,
-          color: T.muted,
-        }}
-      >
-        <span className="flex items-center gap-1.5">
-          <span
-            className="h-1.5 w-1.5 rounded-full animate-pulse"
-            style={{ background: C.emerald }}
-          />
-          Demo personalizada con diagnóstico IA
-        </span>
-        <span className="font-mono hidden sm:block">Hi COWORKER Engine</span>
+      {/* ── Footer Status Bar ── */}
+      <footer className="h-8 border-t border-zinc-800/80 bg-zinc-950 px-5 flex items-center justify-between text-[10px] font-mono text-zinc-400 shrink-0">
+        <div className="flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308] animate-pulse" />
+          <span>MOTOR HI COWORKER IA • PROPUESTA DE SOFTWARE PERSONALIZADA</span>
+        </div>
+        <span className="hidden sm:block text-zinc-400">STATUS: READY TO DEPLOY</span>
       </footer>
     </div>
   );
