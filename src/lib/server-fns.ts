@@ -142,9 +142,32 @@ export async function requireAdminRole(expectedAdminUserId?: string): Promise<{
 }
 
 function resolveGeminiApiKey() {
+  const envFileKey = (() => {
+    try {
+      if (typeof process !== "undefined" && process.versions && process.versions.node) {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const fs = require("fs");
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const path = require("path");
+        const envPath = path.resolve(process.cwd(), ".env");
+        if (fs.existsSync(envPath)) {
+          const content = fs.readFileSync(envPath, "utf-8");
+          const match = content.match(/^(?:VITE_)?GEMINI_API_KEY\s*=\s*["']?([^"'\r\n#]+)["']?/m);
+          if (match && match[1]) {
+            return match[1].trim();
+          }
+        }
+      }
+    } catch {
+      // Ignore fs errors in browser environments
+    }
+    return undefined;
+  })();
+
   const candidates = [
     process.env.GEMINI_API_KEY,
     process.env.VITE_GEMINI_API_KEY,
+    envFileKey,
     typeof import.meta !== "undefined"
       ? (import.meta.env as Record<string, unknown>)?.VITE_GEMINI_API_KEY
       : undefined,
@@ -155,9 +178,10 @@ function resolveGeminiApiKey() {
 
   const resolved =
     candidates.find((value): value is string => Boolean(value && String(value).trim())) || "";
-  if (resolved && !resolved.startsWith("AIza")) {
+
+  if (resolved && !resolved.startsWith("AIza") && !resolved.startsWith("AQ.")) {
     console.warn(
-      `[resolveGeminiApiKey] ⚠️  La clave configurada (${resolved.slice(0, 6)}...) no parece ser una API Key válida de Google AI Studio. Las claves válidas comienzan con 'AIza'. Obtenla en: https://aistudio.google.com/app/apikey`,
+      `[resolveGeminiApiKey] ⚠️ La clave configurada (${resolved.slice(0, 6)}...) no tiene un formato estándar conocido de Google AI Studio ('AIza' o 'AQ.'). Obtenla en: https://aistudio.google.com/app/apikey`,
     );
   }
   return resolved;
