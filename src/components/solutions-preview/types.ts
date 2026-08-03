@@ -63,6 +63,8 @@ export interface SolutionPreviewInput {
   solutionTitle: string;
   solutionDescription: string;
   solutionType?: string;
+  businessName?: string;
+  organizationType?: string;
   businessSector?: string;
   problemSummary?: string;
   /** @deprecated No se utiliza en el nuevo flujo de demostración unificada. */

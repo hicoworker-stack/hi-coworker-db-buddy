@@ -374,10 +374,43 @@ function ResultadosDiagnostico() {
         (sd.session.user.user_metadata?.telefono as string) ||
         (sd.session.user.user_metadata?.phone as string) ||
         null;
+      const resolvedEmpresaName = (() => {
+        try {
+          if (problemId) {
+            const persisted = AIEngine.getPersistedResult(problemId);
+            if (persisted?.inputPayload?.nombre) return persisted.inputPayload.nombre;
+          }
+          const direct =
+            sessionStorage.getItem("hi_coworker_last_business_name") ||
+            localStorage.getItem("hi_coworker_last_business_name");
+          if (direct) return direct;
+
+          const lastInput =
+            sessionStorage.getItem("hi_coworker_last_diagnostic_input") ||
+            localStorage.getItem("hi_coworker_last_diagnostic_input");
+          if (lastInput) {
+            const parsed = JSON.parse(lastInput);
+            if (parsed?.nombre) return parsed.nombre;
+          }
+          const draft = localStorage.getItem("hi_coworker_diagnostico_draft_v1");
+          if (draft) {
+            const parsed = JSON.parse(draft);
+            if (parsed?.data?.nombre) return parsed.data.nombre;
+          }
+        } catch {
+          // ignore
+        }
+        return (
+          (sd.session.user.user_metadata?.nombre_empresa as string) ||
+          (sd.session.user.user_metadata?.nombre_completo as string) ||
+          sd.session.user.email?.split("@")[0] ||
+          "Empresa MYPE"
+        );
+      })();
+
       const userName =
+        resolvedEmpresaName ||
         (sd.session.user.user_metadata?.nombre_completo as string) ||
-        (sd.session.user.user_metadata?.nombre_empresa as string) ||
-        sd.session.user.email?.split("@")[0] ||
         "Empresa MYPE";
 
       // 1. Ensure profile exists in perfiles table in Supabase
@@ -394,7 +427,7 @@ function ResultadosDiagnostico() {
             email: userEmail,
             telefono: userPhone,
             nombre_completo: userName,
-            nombre_empresa: "Empresa MYPE",
+            nombre_empresa: resolvedEmpresaName,
             rol: "empresa",
           });
         } else {
@@ -1068,6 +1101,113 @@ function ResultadosDiagnostico() {
                   solutionTitle: schema.recommendedSolution.title,
                   solutionDescription: schema.recommendedSolution.description,
                   solutionType: schema.recommendedSolution.type,
+                  businessName: (() => {
+                    try {
+                      if (problemId) {
+                        const persisted = AIEngine.getPersistedResult(problemId);
+                        if (persisted?.inputPayload?.nombre) {
+                          return persisted.inputPayload.nombre;
+                        }
+                        const pList = JSON.parse(
+                          localStorage.getItem("sb-mock-table-problemas") || "[]",
+                        );
+                        const found = pList.find(
+                          (p: { id: string; nombre_empresa?: string }) => p.id === problemId,
+                        );
+                        if (found?.nombre_empresa) return found.nombre_empresa;
+                      }
+                      const directName =
+                        sessionStorage.getItem("hi_coworker_last_business_name") ||
+                        localStorage.getItem("hi_coworker_last_business_name");
+                      if (directName) return directName;
+
+                      const lastInput =
+                        sessionStorage.getItem("hi_coworker_last_diagnostic_input") ||
+                        localStorage.getItem("hi_coworker_last_diagnostic_input");
+                      if (lastInput) {
+                        const parsed = JSON.parse(lastInput);
+                        if (parsed?.nombre) return parsed.nombre;
+                      }
+                      const draft = localStorage.getItem("hi_coworker_diagnostico_draft_v1");
+                      if (draft) {
+                        const parsed = JSON.parse(draft);
+                        if (parsed?.data?.nombre) return parsed.data.nombre;
+                      }
+                    } catch {
+                      // ignore
+                    }
+                    return undefined;
+                  })(),
+                  organizationType: (() => {
+                    try {
+                      if (problemId) {
+                        const persisted = AIEngine.getPersistedResult(problemId);
+                        if (persisted?.inputPayload?.tipoOrganizacion) {
+                          return persisted.inputPayload.tipoOrganizacion;
+                        }
+                        const pList = JSON.parse(
+                          localStorage.getItem("sb-mock-table-problemas") || "[]",
+                        );
+                        const found = pList.find(
+                          (p: { id: string; sector?: string }) => p.id === problemId,
+                        );
+                        if (found?.sector) {
+                          const parts = found.sector.split("·");
+                          if (parts[0]?.trim()) return parts[0].trim();
+                        }
+                      }
+                      const lastInput =
+                        sessionStorage.getItem("hi_coworker_last_diagnostic_input") ||
+                        localStorage.getItem("hi_coworker_last_diagnostic_input");
+                      if (lastInput) {
+                        const parsed = JSON.parse(lastInput);
+                        if (parsed?.tipoOrganizacion) return parsed.tipoOrganizacion;
+                      }
+                      const draft = localStorage.getItem("hi_coworker_diagnostico_draft_v1");
+                      if (draft) {
+                        const parsed = JSON.parse(draft);
+                        if (parsed?.data?.tipoOrganizacion) return parsed.data.tipoOrganizacion;
+                      }
+                    } catch {
+                      // ignore
+                    }
+                    return undefined;
+                  })(),
+                  businessSector: (() => {
+                    try {
+                      if (problemId) {
+                        const persisted = AIEngine.getPersistedResult(problemId);
+                        if (persisted?.inputPayload?.rubro) {
+                          return persisted.inputPayload.rubro;
+                        }
+                        const pList = JSON.parse(
+                          localStorage.getItem("sb-mock-table-problemas") || "[]",
+                        );
+                        const found = pList.find(
+                          (p: { id: string; sector?: string }) => p.id === problemId,
+                        );
+                        if (found?.sector) {
+                          const parts = found.sector.split("·");
+                          if (parts[1]?.trim()) return parts[1].trim();
+                        }
+                      }
+                      const lastInput =
+                        sessionStorage.getItem("hi_coworker_last_diagnostic_input") ||
+                        localStorage.getItem("hi_coworker_last_diagnostic_input");
+                      if (lastInput) {
+                        const parsed = JSON.parse(lastInput);
+                        if (parsed?.rubro) return parsed.rubro;
+                      }
+                      const draft = localStorage.getItem("hi_coworker_diagnostico_draft_v1");
+                      if (draft) {
+                        const parsed = JSON.parse(draft);
+                        if (parsed?.data?.rubro) return parsed.data.rubro;
+                      }
+                    } catch {
+                      // ignore
+                    }
+                    return undefined;
+                  })(),
                   problemSummary: schema.summary,
                   expectedBenefits: schema.expectedBenefits,
                   implementationPlan: schema.implementationPlan,

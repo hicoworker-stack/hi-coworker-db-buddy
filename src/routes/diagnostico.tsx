@@ -244,6 +244,18 @@ function Diagnostico() {
     setSubmitError(null);
     setSubmitting(true);
 
+    try {
+      const inputSnapshot = JSON.stringify({
+        nombre: d.nombre,
+        tipoOrganizacion: d.tipoOrganizacion,
+        rubro: d.rubro,
+      });
+      localStorage.setItem("hi_coworker_last_diagnostic_input", inputSnapshot);
+      sessionStorage.setItem("hi_coworker_last_diagnostic_input", inputSnapshot);
+    } catch {
+      // ignore
+    }
+
     const generateUUID = () => {
       if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
         return crypto.randomUUID();
@@ -535,7 +547,25 @@ function Diagnostico() {
 
   /* ── Navigation helpers ── */
   function update(field: keyof WizardData, value: string) {
-    setData((prev) => ({ ...prev, [field]: value }));
+    setData((prev) => {
+      const updated = { ...prev, [field]: value };
+      if (field === "nombre" && value.trim()) {
+        try {
+          localStorage.setItem("hi_coworker_last_business_name", value.trim());
+          sessionStorage.setItem("hi_coworker_last_business_name", value.trim());
+          const snapshot = JSON.stringify({
+            nombre: value.trim(),
+            tipoOrganizacion: updated.tipoOrganizacion,
+            rubro: updated.rubro,
+          });
+          localStorage.setItem("hi_coworker_last_diagnostic_input", snapshot);
+          sessionStorage.setItem("hi_coworker_last_diagnostic_input", snapshot);
+        } catch {
+          // ignore
+        }
+      }
+      return updated;
+    });
   }
 
   function next() {

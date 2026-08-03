@@ -61,7 +61,13 @@ class AIEngine {
       if (result?.schema && request.payload.problemId) {
         try {
           const key = aiResultStorageKey(request.payload.problemId);
-          sessionStorage.setItem(key, JSON.stringify(result));
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({
+              ...result,
+              inputPayload: request.payload,
+            }),
+          );
         } catch {
           // sessionStorage may be unavailable (SSR, incognito edge cases)
           console.warn("[AIEngine] Could not persist result to sessionStorage.");

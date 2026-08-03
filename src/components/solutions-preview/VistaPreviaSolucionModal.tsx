@@ -30,7 +30,7 @@ export function VistaPreviaSolucionModal({
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         {/* Immersive full-height modal: no internal padding, DemoRenderer fills it entirely */}
-        <DialogContent className="max-w-5xl w-[96vw] h-[88vh] max-h-[88vh] p-0 rounded-2xl overflow-hidden flex flex-col gap-0 border-0 shadow-2xl">
+        <DialogContent className="max-w-5xl w-[96vw] h-[88vh] max-h-[88vh] p-0 rounded-2xl overflow-hidden flex flex-col gap-0 border-0 shadow-2xl [&>button]:hidden">
           <DemoRenderer input={input} onClose={() => setIsOpen(false)} />
         </DialogContent>
       </Dialog>

@@ -62,6 +62,8 @@ export interface AIProviderResponse {
   durationMs: number;
   /** Populated only when status === 'error' */
   error?: string;
+  /** Optional input snapshot stored with the diagnostic result */
+  inputPayload?: DiagnosticInput;
 }
 
 /**
