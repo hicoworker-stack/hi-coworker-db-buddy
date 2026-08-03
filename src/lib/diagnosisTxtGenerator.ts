@@ -1,4 +1,5 @@
 import type { AIResponseSchema } from "@/lib/ai/schema/types";
+import { computeEconomicProposal } from "@/lib/economicProposal";
 
 export interface DiagnosisTxtMeta {
   empresaNombre?: string;
@@ -147,7 +148,29 @@ export function generateDiagnosisTxt(
   lines.push("");
 
   lines.push("-------------------------------------------------------------------------------");
-  lines.push("7. OBSERVACIONES RELEVANTES");
+  lines.push("7. INVERSIÓN ESTIMADA (PROPUESTA ECONÓMICA IA)");
+  lines.push("-------------------------------------------------------------------------------");
+  try {
+    const proposal = computeEconomicProposal(schema as AIResponseSchema | null);
+    lines.push(`Categoría: ${proposal.category}`);
+    lines.push(`Solución Recomendada: ${proposal.solutionTitle}`);
+    lines.push(`Complejidad: ${proposal.complexity}`);
+    lines.push(`Tiempo Estimado de Implementación: ${proposal.timeToImplement}`);
+    lines.push(`Inversión Estimada: ${proposal.investmentText}`);
+    lines.push("Incluye:");
+    proposal.includes.forEach((item) => {
+      lines.push(`  ✓ ${item}`);
+    });
+    lines.push(
+      "Nota: Estimación inicial basada en el diagnóstico realizado por la IA. El alcance final se ajustará según requerimientos específicos.",
+    );
+  } catch {
+    lines.push("Inversión preliminar sujeta a evaluación técnica previa.");
+  }
+  lines.push("");
+
+  lines.push("-------------------------------------------------------------------------------");
+  lines.push("8. OBSERVACIONES RELEVANTES");
   lines.push("-------------------------------------------------------------------------------");
   lines.push(
     "- Diagnóstico listo para ser evaluado por la red de consultores e ingenieros de HiCOWORKER.",

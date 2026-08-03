@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VistaPreviaSolucionModal } from "@/components/solutions-preview";
+import { InversionEstimadaCard } from "@/components/diagnostico/InversionEstimadaCard";
 import { generateDiagnosisTxt, saveDiagnosisTxtToStorage } from "@/lib/diagnosisTxtGenerator";
 import { sendAdminNotificationEmailFn } from "@/lib/server-fns";
 
@@ -1263,7 +1264,7 @@ function ResultadosDiagnostico() {
         )}
 
         {/* ════════════════════════════════════════════════════════════════
-            5. BOTÓN OPCIONAL PARA VER EL ANÁLISIS DETALLADO
+            6. BOTÓN OPCIONAL PARA VER EL ANÁLISIS DETALLADO
             ════════════════════════════════════════════════════════════════ */}
         <section className="border-t border-border/60 pt-4">
           <button
@@ -1274,7 +1275,7 @@ function ResultadosDiagnostico() {
             <span className="flex items-center gap-2">
               <Lightbulb className="h-4 w-4 text-amber-500" />
               <span>
-                5.{" "}
+                6.{" "}
                 {showFullDetails ? "Ocultar Análisis Detallado" : "Ver Análisis Detallado Completo"}
               </span>
             </span>
@@ -1365,6 +1366,9 @@ function ResultadosDiagnostico() {
                   </div>
                 </SectionCard>
               )}
+
+              {/* Inversión Estimada (Propuesta Económica Automática) */}
+              <InversionEstimadaCard schema={schema} className="mt-4" />
             </div>
           )}
         </section>
@@ -1481,28 +1485,12 @@ function ResultadosDiagnostico() {
                     </span>
                   </div>
 
-                  {/* Paso 2 */}
+                  {/* Paso 2: Experto asignado */}
                   <div className="relative flex items-center gap-2 text-muted-foreground/80">
                     <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-muted border border-border/70 text-muted-foreground/50">
                       <Circle className="h-2 w-2 stroke-[2]" />
                     </div>
-                    <span>Revisión técnica</span>
-                  </div>
-
-                  {/* Paso 3 */}
-                  <div className="relative flex items-center gap-2 text-muted-foreground/80">
-                    <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-muted border border-border/70 text-muted-foreground/50">
-                      <Circle className="h-2 w-2 stroke-[2]" />
-                    </div>
-                    <span>Asignación de experto</span>
-                  </div>
-
-                  {/* Paso 4 */}
-                  <div className="relative flex items-center gap-2 text-muted-foreground/80">
-                    <div className="absolute -left-6 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-muted border border-border/70 text-muted-foreground/50">
-                      <Circle className="h-2 w-2 stroke-[2]" />
-                    </div>
-                    <span>Inicio del desarrollo</span>
+                    <span>Experto asignado</span>
                   </div>
                 </div>
               </motion.div>
