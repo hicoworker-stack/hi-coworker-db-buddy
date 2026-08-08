@@ -23,6 +23,7 @@ import { SingleSessionTypewriter } from "@/components/SingleSessionTypewriter";
 import { DynamicCtaText } from "@/components/DynamicCtaText";
 import { NetworkSphereCanvas } from "@/components/NetworkSphereCanvas";
 import { Showcase3DCarousel } from "@/components/Showcase3DCarousel";
+import { TrustedCompanies } from "@/components/TrustedCompanies";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
@@ -101,6 +102,7 @@ function Landing() {
         <Hero session={session} loading={loading} />
         <HowItWorks session={session} />
         <Examples />
+        <TrustedCompanies />
         <Builders session={session} loading={loading} />
         <WhyWeExist />
         <ClosingMessage />

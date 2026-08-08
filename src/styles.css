@@ -239,7 +239,7 @@
 }
 
 .animate-marquee-left {
-  animation: marquee-left 25s linear infinite;
+  animation: marquee-left 35s linear infinite;
 }
 
 .group\/marquee:hover .animate-marquee-left,
