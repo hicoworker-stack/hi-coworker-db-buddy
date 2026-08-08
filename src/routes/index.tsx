@@ -291,7 +291,7 @@ function Hero({ session, loading }: AuthProps) {
   const [isCtaPaused, setIsCtaPaused] = useState(false);
 
   return (
-    <section className="relative overflow-x-hidden border-b border-border/60 flex flex-col justify-center pt-10 pb-12 sm:pt-28 sm:pb-20 lg:pt-36 lg:pb-24">
+    <section className="relative overflow-x-hidden border-b border-border/60 flex flex-col justify-center pt-5 pb-12 sm:pt-14 sm:pb-20 lg:pt-18 lg:pb-24">
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8 w-full">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-20 xl:gap-28">
           {/* Left Column: Value Proposition & CTA */}
@@ -302,25 +302,23 @@ function Hero({ session, loading }: AuthProps) {
               <span>Impulsado con Inteligencia Artificial</span>
             </div>
 
-            {/* Headline with Typewriter Effect */}
+            {/* Headline with Text Transition Effect */}
             <TypewriterHeading
               phrases={[
-                "Bienvenido a la Red de Expertos IA.",
-                "Impulsa tu negocio con IA.",
-                "Automatiza tareas, multiplica ventas.",
-                "Soluciones inteligentes para tu empresa.",
+                "Impulsa tu negocio con soluciones inteligentes.",
+                "Convierte tus problemas en oportunidades.",
+                "Encuentra soluciones con Inteligencia Artificial.",
+                "Automatiza, innova y haz crecer tu negocio.",
+                "Conecta con jóvenes que crean soluciones.",
               ]}
             />
 
-            {/* Subtitle - Fully visible, responsive auto height/width, single-session typewriter animation */}
-            <div className="w-full max-w-[520px] mb-6 sm:mb-8 min-h-[4.5rem] flex items-start">
-              <SingleSessionTypewriter
-                text="No necesitas saber de tecnología. Solo cuéntanos tu problema y te mostraremos una posible solución creada junto a jóvenes innovadores."
-                storageKey="hero_subtitle_typewriter_v2"
-                typingSpeed={20}
-                className="text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed h-auto w-full max-w-full overflow-visible"
-              />
-            </div>
+            {/* Subtitle - Static without animation */}
+            <p className="w-full max-w-[520px] mb-6 sm:mb-8 text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed">
+              {
+                "No necesitas saber de tecnología. Solo cuéntanos tu problema y te mostraremos una posible solución creada junto a jóvenes innovadores."
+              }
+            </p>
 
             {/* Single Main CTA */}
             <div className="inline-flex flex-col items-center justify-center w-full sm:w-auto mb-6 sm:mb-8">

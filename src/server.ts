@@ -47,6 +47,35 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/download-demo-zip") {
+        const businessName = url.searchParams.get("business") || "Tu Negocio";
+        const solutionTitle = url.searchParams.get("title") || "Solucion Digital IA";
+
+        const { generateDemoZipBuffer } = await import("./lib/demoZipGenerator");
+        const zipBytes = await generateDemoZipBuffer({
+          businessName,
+          solutionTitle,
+        });
+
+        const safeName = businessName
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "");
+
+        return new Response(Uint8Array.from(zipBytes), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/zip",
+            "Content-Disposition": `attachment; filename="solucion-demo-${safeName || "mype"}.zip"`,
+            "Cache-Control": "no-cache",
+          },
+        });
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

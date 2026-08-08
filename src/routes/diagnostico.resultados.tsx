@@ -60,6 +60,7 @@ export const Route = createFileRoute("/diagnostico/resultados")({
   component: ResultadosDiagnostico,
   validateSearch: (search: Record<string, unknown>) => ({
     problemId: (search.problemId as string) ?? "",
+    openDemo: (search.openDemo as string) ?? "",
   }),
 });
 
@@ -71,7 +72,7 @@ type PageState = "loading" | "ready" | "error";
 
 function ResultadosDiagnostico() {
   const router = useRouter();
-  const { problemId } = Route.useSearch();
+  const { problemId, openDemo } = Route.useSearch();
   const [pageState, setPageState] = useState<PageState>("loading");
   const [schema, setSchema] = useState<AIResponseSchema | null>(null);
   const [provider, setProvider] = useState<string>("mock");
@@ -1217,6 +1218,8 @@ function ResultadosDiagnostico() {
                   estimatedROI: schema.recommendedSolution.estimatedROI,
                   timeToImplement: schema.recommendedSolution.timeToImplement,
                 }}
+                problemId={problemId}
+                autoOpen={openDemo === "true"}
                 triggerLabel="Ver demostración"
               />
             </div>
@@ -1249,7 +1252,7 @@ function ResultadosDiagnostico() {
                 ) : (
                   <>
                     <Send className="h-4 w-4" />
-                    Publicar solicitud a Expertos
+                    Solicitar Solución
                   </>
                 )}
               </button>

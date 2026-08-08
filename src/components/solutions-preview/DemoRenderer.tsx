@@ -19,15 +19,19 @@ import {
   Activity,
   Layers,
   Terminal,
+  Download,
+  Loader2,
 } from "lucide-react";
 import type { SolutionPreviewInput } from "./types";
+import { generateDemoZipBuffer } from "@/lib/demoZipGenerator";
 
 interface DemoRendererProps {
   input: SolutionPreviewInput;
   onClose?: () => void;
+  problemId?: string;
 }
 
-export function DemoRenderer({ input, onClose }: DemoRendererProps) {
+export function DemoRenderer({ input, onClose, problemId }: DemoRendererProps) {
   const {
     solutionTitle,
     solutionDescription,
@@ -43,6 +47,45 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
 
   // Theme mode: Light / Dark
   const [isDark, setIsDark] = useState<boolean>(true);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+
+  const handleDownloadZip = async () => {
+    setIsDownloadingZip(true);
+    try {
+      const zipBytes = await generateDemoZipBuffer({
+        businessName: displayBusinessName,
+        solutionTitle: solutionTitle,
+        solutionDescription: solutionDescription,
+        problemSummary: problemSummary,
+        solutionType: solutionType,
+      });
+
+      const blob = new Blob([Uint8Array.from(zipBytes)], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeSlug = displayBusinessName
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      a.href = url;
+      a.download = `solucion-demo-${safeSlug || "mype"}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("¡Código descargado con éxito!");
+    } catch (err) {
+      console.error("Error generating zip download:", err);
+      showToast("Error al generar el archivo ZIP");
+    } finally {
+      setIsDownloadingZip(false);
+    }
+  };
 
   // Multi-source business details resolver:
   // Priority: 1. Input props -> 2. Direct business name item -> 3. Session/Local diagnostic snapshots -> 4. Local profiles -> 5. Wizard draft -> 6. "Tu Negocio" (Strict last resort)
@@ -387,6 +430,26 @@ export function DemoRenderer({ input, onClose }: DemoRendererProps) {
               <span>Retorno: {estimatedROI}</span>
             </div>
           )}
+
+          {/* Download Code Button */}
+          <button
+            type="button"
+            onClick={handleDownloadZip}
+            disabled={isDownloadingZip}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+              isDark
+                ? "bg-[#EAB308]/15 border-[#EAB308]/40 text-[#EAB308] hover:bg-[#EAB308]/25"
+                : "bg-[#EAB308] border-[#EAB308] text-neutral-950 hover:bg-[#EAB308]/90"
+            }`}
+            title="Descargar código generado en ZIP"
+          >
+            {isDownloadingZip ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            <span>Descargar código</span>
+          </button>
 
           {/* Single Close Button */}
           {onClose && (
