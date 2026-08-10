@@ -60,11 +60,11 @@ export function HeroShowcase() {
       <motion.div
         animate={{ y: [0, -6, 0] }}
         transition={{ duration: 7, ease: "easeInOut", repeat: Infinity }}
-        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-zinc-950 text-zinc-100 p-3.5 sm:p-7 shadow-2xl backdrop-blur-xl flex flex-col justify-between min-h-[480px] sm:min-h-[530px] lg:min-h-[560px]"
+        className="relative rounded-2xl border border-border/80 dark:border-white/10 bg-zinc-950 text-zinc-100 p-3 xs:p-4 sm:p-7 shadow-2xl backdrop-blur-xl flex flex-col justify-between min-h-[440px] xs:min-h-[470px] sm:min-h-[530px] lg:min-h-[560px]"
       >
         {/* Top Solution Tabs / Navigation Bar */}
-        <div className="border-b border-zinc-800/80 pb-2.5 sm:pb-3 mb-3 sm:mb-4">
-          <div className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs w-full overflow-x-auto no-scrollbar">
+        <div className="border-b border-zinc-800/80 pb-2 sm:pb-3 mb-2.5 sm:mb-4">
+          <div className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs w-full overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
             <button
               onClick={() => handleSelect(0)}
               className={`py-1.5 px-2 sm:px-2 rounded-lg text-[10px] xs:text-[11px] sm:text-xs font-medium transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 sm:shrink ${

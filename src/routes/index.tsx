@@ -311,14 +311,13 @@ function Hero({ session, loading }: AuthProps) {
                 "Convierte tus problemas en oportunidades.",
                 "Encuentra soluciones con Inteligencia Artificial.",
                 "Automatiza, innova y haz crecer tu negocio.",
-                "Conecta con jóvenes que crean soluciones.",
               ]}
             />
 
             {/* Subtitle - Static without animation */}
             <p className="w-full max-w-[520px] mb-6 sm:mb-8 text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed">
               {
-                "No necesitas saber de tecnología. Solo cuéntanos tu problema y te mostraremos una posible solución creada junto a jóvenes innovadores."
+                "No necesitas saber de tecnología. Cuéntanos tu problema, descubre una solución, pruébala gratis y, si te gusta, nuestros expertos te ayudan a implementarla."
               }
             </p>
 
