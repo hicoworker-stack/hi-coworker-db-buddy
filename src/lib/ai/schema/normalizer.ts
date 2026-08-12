@@ -26,6 +26,9 @@ import type {
   RecommendedTool,
   ExpectedBenefit,
   FollowUpQuestion,
+  DemoFocus,
+  DemoCapability,
+  DemoInterfaceType,
 } from "./types";
 import { createDefaultSchema } from "./defaults";
 import {
@@ -190,6 +193,74 @@ function normalizeFollowUpQuestion(raw: unknown, index: number): FollowUpQuestio
   };
 }
 
+/* ── DemoFocus normalizer ────────────────────────────────────── */
+
+const VALID_INTERFACE_TYPES = new Set<DemoInterfaceType>([
+  "chat",
+  "dashboard",
+  "form",
+  "sales",
+  "admin",
+]);
+
+function isValidInterfaceType(v: unknown): v is DemoInterfaceType {
+  return typeof v === "string" && VALID_INTERFACE_TYPES.has(v as DemoInterfaceType);
+}
+
+function normalizeDemoCapability(raw: unknown, index: number): DemoCapability {
+  if (!raw || typeof raw !== "object") {
+    return {
+      id: `cap-${index + 1}`,
+      label: `Capacidad ${index + 1}`,
+      relevance: "",
+    };
+  }
+  const o = raw as Record<string, unknown>;
+  return {
+    id: isNonEmptyString(o.id) ? o.id : `cap-${index + 1}`,
+    label: isNonEmptyString(o.label) ? o.label : `Capacidad ${index + 1}`,
+    relevance: isNonEmptyString(o.relevance) ? o.relevance : "",
+  };
+}
+
+/**
+ * Normalizes the raw demoFocus block from the AI response.
+ *
+ * Returns `undefined` (not a default object) when the raw value is completely
+ * absent — so consumers can distinguish "AI did not generate this yet" from
+ * "AI generated it but with minimal data".
+ *
+ * Enforces the 3-capability cap — any extras are silently dropped.
+ */
+function normalizeDemoFocus(raw: unknown): DemoFocus | undefined {
+  // If the field is absent, return undefined to signal "not yet generated"
+  if (raw === undefined || raw === null) return undefined;
+
+  // If present but not an object, return a minimal valid object
+  if (typeof raw !== "object") {
+    return {
+      mainPain: "",
+      desiredOutcome: "",
+      solutionOneLiner: "",
+      interfaceType: "dashboard",
+      coreCapabilities: [],
+    };
+  }
+
+  const o = raw as Record<string, unknown>;
+
+  // Enforce max 3 capabilities — no extras allowed
+  const rawCaps = Array.isArray(o.coreCapabilities) ? o.coreCapabilities.slice(0, 3) : [];
+
+  return {
+    mainPain: isNonEmptyString(o.mainPain) ? o.mainPain : "",
+    desiredOutcome: isNonEmptyString(o.desiredOutcome) ? o.desiredOutcome : "",
+    solutionOneLiner: isNonEmptyString(o.solutionOneLiner) ? o.solutionOneLiner : "",
+    interfaceType: isValidInterfaceType(o.interfaceType) ? o.interfaceType : "dashboard",
+    coreCapabilities: rawCaps.map((cap, i) => normalizeDemoCapability(cap, i)),
+  };
+}
+
 /* ── Top-level normalizer ─────────────────────────────────────── */
 
 /**
@@ -233,5 +304,6 @@ export function normalizeAIResponse(raw: unknown): AIResponseSchema {
     followUpQuestions: Array.isArray(o.followUpQuestions)
       ? o.followUpQuestions.map((item, i) => normalizeFollowUpQuestion(item, i))
       : defaults.followUpQuestions,
+    demoFocus: normalizeDemoFocus(o.demoFocus),
   };
 }

@@ -33,7 +33,7 @@ export function VistaPreviaSolucionModal({
 
         const res = await sendDemoEmailFn({
           data: {
-            userEmail: email,
+            userEmail: email ?? "",
             problemId: problemId,
             businessName: input.businessName,
             solutionTitle: input.solutionTitle,

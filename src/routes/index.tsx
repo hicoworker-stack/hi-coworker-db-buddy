@@ -25,6 +25,7 @@ import { NetworkSphereCanvas } from "@/components/NetworkSphereCanvas";
 import { Showcase3DCarousel } from "@/components/Showcase3DCarousel";
 import { TrustedCompanies } from "@/components/TrustedCompanies";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanupUserSession } from "@/lib/sessionCleanup";
 import type { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/")({
@@ -170,10 +171,7 @@ function Header({ session, loading }: AuthProps) {
           {session && (
             <button
               onClick={async () => {
-                await supabase.auth.signOut();
-                localStorage.removeItem("hi_coworker_local_user_id");
-                localStorage.setItem("sb-mock-session", "none");
-                window.location.assign("/login");
+                await cleanupUserSession();
               }}
               className="hidden sm:inline-flex h-8 sm:h-9 items-center rounded-full border border-border bg-transparent px-3 sm:px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
             >
@@ -263,10 +261,7 @@ function Header({ session, loading }: AuthProps) {
                 <button
                   onClick={async () => {
                     setMobileMenuOpen(false);
-                    await supabase.auth.signOut();
-                    localStorage.removeItem("hi_coworker_local_user_id");
-                    localStorage.setItem("sb-mock-session", "none");
-                    window.location.assign("/login");
+                    await cleanupUserSession();
                   }}
                   className="w-full text-left py-2 px-3 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                 >

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanupUserSession } from "@/lib/sessionCleanup";
 import { Logo } from "@/components/Logo";
 import { MiProyectoCard } from "@/components/solicitudes/MiProyectoCard";
 import type { SolicitudData } from "@/components/solicitudes/MiProyectoCard";
@@ -166,10 +167,7 @@ function SolicitudesListPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={async () => {
-                await supabase.auth.signOut();
-                localStorage.removeItem("hi_coworker_local_user_id");
-                localStorage.setItem("sb-mock-session", "none");
-                window.location.assign("/login");
+                await cleanupUserSession();
               }}
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-muted/30 px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
               title="Cerrar sesión e ingresar con otra cuenta"

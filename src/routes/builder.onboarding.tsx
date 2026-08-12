@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Logo } from "@/components/Logo";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanupUserSession } from "@/lib/sessionCleanup";
 import { Bot, Clock, Lock, Trophy, ArrowRight, LogOut, User, Building2 } from "lucide-react";
 
 export const Route = createFileRoute("/builder/onboarding")({
@@ -37,20 +38,8 @@ function ExpertOnboardingPage() {
         if (isMounted) {
           let activeSession = data?.session;
 
-          if (!activeSession) {
-            const mockSaved = localStorage.getItem("sb-mock-session");
-            if (mockSaved && mockSaved !== "none") {
-              try {
-                const parsed = JSON.parse(mockSaved);
-                if (parsed?.user) {
-                  activeSession = parsed;
-                }
-              } catch (e) {
-                // ignore
-              }
-            }
-          }
-
+          // No localStorage fallback — if there's no real Supabase session,
+          // redirect to login to avoid loading another user's stored data.
           if (!activeSession) {
             navigate({
               to: "/login",
@@ -74,9 +63,7 @@ function ExpertOnboardingPage() {
   }, [navigate]);
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    localStorage.removeItem("sb-mock-session");
-    window.location.assign("/login");
+    await cleanupUserSession();
   };
 
   if (loading) {

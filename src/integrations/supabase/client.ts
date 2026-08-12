@@ -162,29 +162,45 @@ function isPlaceholderValue(value: string) {
   );
 }
 
-function createMockSupabaseClient() {
-  const DEFAULT_MOCK_USER = {
-    id: "mock-user-123",
-    email: "demo@hicoworker.com",
-    user_metadata: {
-      nombre_completo: "Usuario Demo",
-    },
-  };
+/** All localStorage keys that hold user-specific mock data. Must mirror sessionCleanup.ts. */
+const MOCK_USER_STORAGE_KEYS = [
+  "sb-mock-session",
+  "sb-mock-table-perfiles",
+  "sb-mock-table-problemas",
+  "sb-mock-table-builders",
+  "sb-mock-table-solicitudes",
+  "hi_coworker_local_user_id",
+  "hi_coworker_registered_email",
+  "hi_coworker_user_email",
+  "registered_user_email",
+  // Diagnostic / onboarding drafts
+  "hi_coworker_last_diagnostic_input",
+  "hi_coworker_last_business_name",
+  "hi_coworker_diagnostico_draft_v1",
+  "hicoworker_builder_draft_v1",
+] as const;
 
+function createMockSupabaseClient() {
+  /**
+   * Returns the stored mock session only when it contains a valid user object.
+   * A bare "none" value or a session without a user.id is treated as "no session".
+   */
   const getStoredSession = () => {
     try {
       if (typeof localStorage !== "undefined") {
         const stored = localStorage.getItem("sb-mock-session");
-        if (stored === "none") return null;
-        if (stored) {
-          try {
-            return JSON.parse(stored);
-          } catch (e) {
-            console.warn("[Supabase Mock Client] Error parsing stored session:", e);
-            return null;
+        if (!stored || stored === "none") return null;
+        try {
+          const parsed = JSON.parse(stored);
+          // Only return the session if it has a real, non-placeholder user ID
+          if (parsed?.user?.id && !parsed.user.id.startsWith("mock-user-123")) {
+            return parsed;
           }
+          return null;
+        } catch (e) {
+          console.warn("[Supabase Mock Client] Error parsing stored session:", e);
+          return null;
         }
-        return null;
       }
     } catch (e) {
       console.warn("[Supabase Mock Client] localStorage access error:", e);
@@ -192,13 +208,19 @@ function createMockSupabaseClient() {
     return null;
   };
 
+  /** Stores a new session, clearing ALL previous user data first to prevent cross-user leaks. */
   const setStoredSession = (session: any) => {
     try {
       if (typeof localStorage !== "undefined") {
         if (session) {
+          // Always wipe previous user data before persisting a new session
+          for (const key of MOCK_USER_STORAGE_KEYS) {
+            localStorage.removeItem(key);
+          }
           localStorage.setItem("sb-mock-session", JSON.stringify(session));
         } else {
-          localStorage.setItem("sb-mock-session", "none");
+          // Sign-out: remove the session key entirely, never leave "none" marker
+          localStorage.removeItem("sb-mock-session");
         }
       }
     } catch (e) {
@@ -235,15 +257,17 @@ function createMockSupabaseClient() {
         },
       };
     },
-    async signInWithPassword({ email }: { email: string }) {
+    async signInWithPassword({ email, password: _password }: { email: string; password?: string }) {
       const session = {
         user: {
+          // Use a unique ID per login attempt to prevent ID collisions between users
           id: "mock-user-" + Math.random().toString(36).substring(2, 9),
-          email: email || "demo@hicoworker.com",
+          email: email.trim().toLowerCase(),
           user_metadata: { nombre_completo: email.split("@")[0] || "Usuario" },
         },
-        access_token: "mock-token",
+        access_token: "mock-token-" + Date.now(),
       };
+      // setStoredSession clears ALL previous user data before writing the new session
       setStoredSession(session);
       notifyAuthChange("SIGNED_IN", session);
       return { data: { session, user: session.user }, error: null };
@@ -259,15 +283,17 @@ function createMockSupabaseClient() {
       const userMeta = options?.data || {};
       const session = {
         user: {
+          // Use a unique ID per sign-up to prevent ID collisions between users
           id: "mock-user-" + Math.random().toString(36).substring(2, 9),
-          email: email || "demo@hicoworker.com",
+          email: email.trim().toLowerCase(),
           user_metadata: {
             nombre_completo: email.split("@")[0] || "Usuario",
             ...userMeta,
           },
         },
-        access_token: "mock-token",
+        access_token: "mock-token-" + Date.now(),
       };
+      // setStoredSession clears ALL previous user data before writing the new session
       setStoredSession(session);
       notifyAuthChange("SIGNED_IN", session);
       return { data: { session, user: session.user }, error: null };
@@ -276,6 +302,7 @@ function createMockSupabaseClient() {
       return { data: {}, error: null };
     },
     async signOut() {
+      // Remove the session (setStoredSession(null) calls removeItem for all user keys)
       setStoredSession(null);
       notifyAuthChange("SIGNED_OUT", null);
       return { error: null };

@@ -322,8 +322,10 @@ Analiza el siguiente problema de negocio y genera un diagnóstico profesional es
 
 Datos de la Empresa:
 - Nombre: ${payload.nombre}
-- Sector: ${payload.tipoOrganizacion} · ${payload.rubro}
+- Tipo de organización: ${payload.tipoOrganizacion}
+- Sector / Rubro: ${payload.rubro}
 - Problema central: ${payload.problema}
+- Contexto adicional: ${payload.contexto || "No proporcionado"}
 - Objetivo deseado: ${payload.resumen}
 
 Genera un JSON válido que cumpla exactamente con la estructura de AIResponseSchema:
@@ -332,12 +334,12 @@ Genera un JSON válido que cumpla exactamente con la estructura de AIResponseSch
   "problemCategory": "(Debe ser uno de: 'ventas', 'marketing', 'operaciones', 'atencion_cliente', 'finanzas', 'tecnologia', 'recursos_humanos', 'legal', 'otro')",
   "priority": "(Debe ser uno de: 'Alta', 'Media', 'Baja')",
   "rootCauses": [
-    { "id": "causa-1", "description": "(Causa raíz no técnica)", "impact": "(Impacto: 'Alto', 'Medio', 'Bajo')" }
+    { "id": "causa-1", "description": "(Causa raíz identificada en el problema del cliente, no técnica)", "impact": "(Impacto: 'Alto', 'Medio', 'Bajo')" }
   ],
   "recommendedSolution": {
-    "title": "(Título de la solución principal)",
-    "description": "(Descripción detallada de la solución recomendada)",
-    "type": "(Tipo: 'software', 'proceso', 'capacitacion', 'marketing', 'otra')",
+    "title": "(Título de la solución principal — específica al problema ingresado)",
+    "description": "(Descripción de la solución recomendada — específica al dolor del cliente)",
+    "type": "(Tipo: 'chatbot', 'automatizacion', 'dashboard', 'landing_page', 'crm', 'otra')",
     "estimatedROI": "(Retorno de inversión estimado en lenguaje claro, ej: '+20% eficiencia en 60 días')",
     "timeToImplement": "(Tiempo estimado de implementación, ej: '3-4 semanas')"
   },
@@ -354,15 +356,15 @@ Genera un JSON válido que cumpla exactamente con la estructura de AIResponseSch
     ],
     "totalDuration": "(Duración total, ej: '4-6 semanas')",
     "estimatedBudget": {
-      "min": (Presupuesto mínimo, número),
-      "max": (Presupuesto máximo, número),
+      "min": 400,
+      "max": 1100,
       "currency": "USD"
     }
   },
   "recommendedTools": [
     {
       "name": "(Nombre de herramienta real disponible en el mercado)",
-      "description": "(Para qué sirve y por qué se recomienda)",
+      "description": "(Para qué sirve y por qué se recomienda para este problema específico)",
       "category": "(Categoría, ej: 'CRM', 'Automatización')",
       "cost": "(Costo: 'Gratis', 'Freemium', 'Pago')"
     }
@@ -371,7 +373,7 @@ Genera un JSON válido que cumpla exactamente con la estructura de AIResponseSch
     {
       "id": "beneficio-1",
       "title": "(Título del beneficio)",
-      "description": "(Detalle del beneficio esperado)",
+      "description": "(Detalle del beneficio esperado — concreto y medible)",
       "metric": "(Métrica opcional, ej: '+25% en retención')",
       "timeframe": "(Cuándo se espera el beneficio, ej: '30 días')"
     }
@@ -382,11 +384,34 @@ Genera un JSON válido que cumpla exactamente con la estructura de AIResponseSch
       "question": "(Pregunta que mejoraría la precisión del diagnóstico)",
       "purpose": "(Por qué importa esta pregunta)"
     }
-  ]
+  ],
+  "demoFocus": {
+    "mainPain": "(El dolor principal del cliente usando sus propias palabras clave del campo 'Problema central'. No reformules ni inventes.)",
+    "desiredOutcome": "(El resultado que el cliente declaró querer lograr, derivado de 'Objetivo deseado'. Sin jerga técnica.)",
+    "solutionOneLiner": "(La solución en UNA sola frase: qué hace + para quién + resultado clave. Ej: 'Sistema que detecta membresías vencidas y avisa automáticamente a socios de un gimnasio'.)",
+    "interfaceType": "(EXACTAMENTE uno de: 'chat', 'dashboard', 'form', 'sales', 'admin'. Elige solo la interfaz mínima necesaria para demostrar el valor de la solución.)",
+    "coreCapabilities": [
+      {
+        "id": "cap-1",
+        "label": "(ACCIÓN CONCRETA que hace la solución — verbo + objeto + resultado. NO uses el nombre del sector como relleno. Ejemplos correctos: 'Detecta membresías próximas a vencer y genera avisos automáticos', 'Recibe pedidos por WhatsApp sin intervención del dueño', 'Automatiza el envío de comprobantes a clientes'. Ejemplos INCORRECTOS: 'Automatiza el proceso de Gimnasio', 'Gestiona el rubro de Contabilidad'.)",
+        "relevance": "(Por qué esta capacidad resuelve directamente el dolor del cliente — en 1 frase sin jerga técnica)"
+      }
+    ]
+  }
 }
+
+REGLAS ESTRICTAS para demoFocus:
+- Genera MÁXIMO 3 capacidades en coreCapabilities. Nunca más de 3.
+- Cada capacidad debe ser específica al PROBLEMA REAL del cliente. No uses el nombre del sector como sustituto genérico.
+- Solo incluye capacidades IMPRESCINDIBLES para demostrar el valor de la solución. Si no resuelve directamente el dolor, NO la incluyas.
+- NO inventes necesidades que el cliente no expresó. NO agregues funcionalidades decorativas.
+- NO conviertas una solución simple en una plataforma compleja.
+- La solutionOneLiner debe describir el resultado final para el cliente, no la tecnología utilizada.
+- Cada label de coreCapabilities debe poder entenderse sin conocimiento técnico y responder a: "¿Qué hace exactamente esto por mi negocio?".
 
 Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previas ni posteriores, ni bloques markdown de código (como \`\`\`json). Solo el JSON plano.
 `;
+
 
       // 2. Query Gemini
       const ai = await getGeminiClient();
@@ -486,6 +511,110 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
               purpose: "Planificar la integración de datos.",
             },
           ],
+          // demoFocus derived from payload — no invention
+          demoFocus: (() => {
+            const problemLower = (payload.problema || "").toLowerCase();
+            const contextoLower = (payload.contexto || "").toLowerCase();
+            const resumenLower = (payload.resumen || "").toLowerCase();
+            const allText = `${problemLower} ${contextoLower} ${resumenLower}`;
+
+            // Infer interface type from keywords — admin/process checked FIRST
+            let interfaceType: string = "dashboard";
+            if (allText.includes("gestion") || allText.includes("seguim") || allText.includes("control") || allText.includes("equipo") || allText.includes("proceso") || allText.includes("operac") || allText.includes("comprobante") || allText.includes("factura") || allText.includes("vencid") || allText.includes("membresia") || allText.includes("cobro")) {
+              interfaceType = "admin";
+            } else if (allText.includes("chat") || allText.includes("whatsapp") || allText.includes("mensaj") || allText.includes("respue") || allText.includes("atend") || allText.includes("atencion")) {
+              interfaceType = "chat";
+            } else if (allText.includes("venta") || allText.includes("pedido") || allText.includes("cotiz") || allText.includes("precio")) {
+              interfaceType = "sales";
+            } else if (allText.includes("registro") || allText.includes("captura") || allText.includes("formulario") || allText.includes("solicitud") || allText.includes("lead")) {
+              interfaceType = "form";
+            }
+
+            const caps: Array<{ id: string; label: string; relevance: string }> = [];
+            const pl = problemLower;
+            const cl = contextoLower;
+            const all = `${pl} ${cl} ${resumenLower}`;
+            const nom = payload.nombre || "tu negocio";
+
+            // Messaging / WhatsApp
+            if (all.includes("whatsapp") || all.includes("mensaj") || (all.includes("pedido") && all.includes("mensaje"))) {
+              caps.push({ id: "cap-1", label: "Recibe y responde pedidos por WhatsApp automáticamente", relevance: `Elimina la pérdida de ventas cuando ${nom} no puede atender en tiempo real` });
+            } else if (all.includes("respue") && (all.includes("cliente") || all.includes("consult"))) {
+              caps.push({ id: "cap-1", label: "Responde consultas de clientes sin intervención humana", relevance: `Resuelve la falta de atención inmediata en ${nom}` });
+            }
+
+            // Membership / subscription — requires explicit membership/socios context
+            const isMembershipCtx = all.includes("membresia") || all.includes("membresía") || all.includes("socio") || all.includes("renovac") ||
+              (all.includes("vencid") && !all.includes("factura") && !all.includes("comprobante"));
+            if (isMembershipCtx) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Detecta membresías próximas a vencer y genera avisos automáticos", relevance: `Evita que socios de ${nom} lleguen al vencimiento sin ser contactados` });
+              if (!caps.find(c => c.label.includes("estado"))) {
+                caps.push({ id: `cap-${caps.length + 1}`, label: "Centraliza el estado de membresías y pagos en un panel unificado", relevance: `Reemplaza la libreta o planilla manual usada actualmente en ${nom}` });
+              }
+            }
+
+            // Invoice / comprobantes / SUNAT
+            if (all.includes("comprobante") || all.includes("factura") || all.includes("sunat")) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Automatiza el envío de comprobantes a clientes", relevance: `Elimina el proceso manual que toma horas en ${nom}` });
+            }
+            // Invoice tracking: only with factura context, or seguimiento
+            if (all.includes("seguim") || all.includes("mora") || (all.includes("factura") && all.includes("cobro")) || (all.includes("vencida") && all.includes("factura"))) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Hace seguimiento automático de facturas pendientes y vencidas", relevance: `Reduce el tiempo de gestión de cobros en ${nom}` });
+            }
+
+            // Excel / spreadsheets
+            if (all.includes("excel") || all.includes("planilla") || all.includes("hoja de calculo")) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Centraliza la información en un panel en lugar de hojas de Excel", relevance: `Elimina la dependencia de archivos manuales y errores de actualización` });
+            }
+
+            // Manual cobros / payments
+            if (all.includes("cobro") && (all.includes("manual") || all.includes("tiempo"))) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Registra pagos y genera alertas de cobro pendiente", relevance: `Reduce la morosidad y el tiempo invertido en recordatorios manuales` });
+            }
+
+            // Appointments / agenda
+            if (all.includes("cita") || all.includes("turno") || all.includes("agenda") || all.includes("reserv")) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Gestiona citas y disponibilidad sin llamadas ni WhatsApp manual", relevance: `Libera tiempo del equipo de ${nom} en coordinación de agenda` });
+            }
+
+            // Lost sales
+            if ((all.includes("pierdo") || all.includes("pierd")) && (all.includes("venta") || all.includes("pedido") || all.includes("cliente"))) {
+              caps.push({ id: `cap-${caps.length + 1}`, label: "Captura pedidos automáticamente sin que el dueño esté disponible", relevance: `Recupera ventas perdidas fuera del horario de atención de ${nom}` });
+            }
+
+            // Out-of-hours — only for chat
+            if (interfaceType === "chat" && (all.includes("horario") || all.includes("fuera") || all.includes("noche"))) {
+              if (!caps.find(c => c.label.toLowerCase().includes("fuera") || c.label.toLowerCase().includes("horario"))) {
+                caps.push({ id: `cap-${caps.length + 1}`, label: "Atiende pedidos y consultas fuera del horario de negocio", relevance: `Resuelve el problema de perder clientes cuando ${nom} no puede responder` });
+              }
+            }
+
+            // Reporting / visibility — only for admin/dashboard
+            if ((interfaceType === "admin" || interfaceType === "dashboard") && !caps.find(c => c.label.toLowerCase().includes("panel") || c.label.toLowerCase().includes("estado") || c.label.toLowerCase().includes("centraliz"))) {
+              if (all.includes("control") || all.includes("seguim") || all.includes("reporte")) {
+                caps.push({ id: `cap-${caps.length + 1}`, label: "Muestra el estado operativo en tiempo real desde un panel central", relevance: `Permite a ${nom} tomar decisiones sin revisar múltiples fuentes` });
+              }
+            }
+
+            // Fallback
+            if (caps.length === 0) {
+              caps.push({ id: "cap-1", label: `Digitaliza y automatiza el flujo principal de ${payload.rubro || "tu negocio"}`, relevance: `Resuelve: "${(payload.problema || "").slice(0, 90)}"` });
+            }
+
+            // solutionOneLiner from outcome
+            const outcome = (payload.resumen || "").trim().slice(0, 160);
+            const oneLiner = outcome.length > 10
+              ? `${payload.tipoOrganizacion} de ${payload.rubro}: ${outcome.charAt(0).toUpperCase() + outcome.slice(1)}`
+              : `Solución de IA que resuelve: ${(payload.problema || "").slice(0, 100)}`;
+
+            return {
+              mainPain: (payload.problema || "").slice(0, 200),
+              desiredOutcome: (payload.resumen || "").slice(0, 160) || (payload.problema || "").slice(0, 160),
+              solutionOneLiner: oneLiner.slice(0, 180),
+              interfaceType,
+              coreCapabilities: caps.slice(0, 3),
+            };
+          })(),
         };
       }
 

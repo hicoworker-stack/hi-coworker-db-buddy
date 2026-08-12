@@ -23,6 +23,10 @@ export type {
   ExpectedBenefit,
   FollowUpQuestion,
   ToolCost,
+  // Demo focus types
+  DemoFocus,
+  DemoCapability,
+  DemoInterfaceType,
   // Re-exported primitive types
   ProviderName,
   Priority,
@@ -39,6 +43,7 @@ export {
   DEFAULT_BUDGET_RANGE,
   DEFAULT_IMPLEMENTATION_PLAN,
   DEFAULT_RECOMMENDED_SOLUTION,
+  DEFAULT_DEMO_FOCUS,
 } from "./defaults";
 
 // ── Validators & type guards ───────────────────────────────────

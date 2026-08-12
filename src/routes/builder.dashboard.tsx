@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import { Logo } from "@/components/Logo";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanupUserSession } from "@/lib/sessionCleanup";
 import { evaluateBuilderFn, type BuilderEvaluationResult } from "@/lib/server-fns";
 import { NotificationsPopover } from "@/components/expert/NotificationsPopover";
 import { ExpertPanel } from "@/components/expert/ExpertPanel";
@@ -187,100 +188,92 @@ function BuilderDashboardPage() {
         const { data: sData } = await supabase.auth.getSession();
         let activeSession = sData?.session;
 
+        // No localStorage fallback here — if there's no real Supabase session
+        // we redirect to /login to avoid loading another user's stored data.
         if (!activeSession) {
-          const mockSaved = localStorage.getItem("sb-mock-session");
-          if (mockSaved && mockSaved !== "none") {
+          if (isMounted) {
+            setSession(null);
+            setLoadingSession(false);
+          }
+          // Redirect unauthenticated users to login
+          window.location.assign("/login");
+          return;
+        }
+
+        const user = activeSession.user as {
+          id?: string;
+          email?: string;
+          user_metadata?: { full_name?: string };
+        };
+        setSession(activeSession);
+        const emailStr = user?.email || "creador@hicoworker.com";
+        setUserEmail(emailStr);
+
+        // Restore draft
+        try {
+          const savedDraft = localStorage.getItem(STORAGE_DRAFT_KEY);
+          if (savedDraft) {
+            const parsedDraft = JSON.parse(savedDraft);
+            if (parsedDraft && typeof parsedDraft === "object") {
+              setFormData((prev) => ({
+                ...prev,
+                ...parsedDraft,
+                nombreCompleto:
+                  parsedDraft.nombreCompleto ||
+                  user.user_metadata?.full_name ||
+                  emailStr.split("@")[0] ||
+                  "",
+              }));
+            }
+          } else {
+            setFormData((prev) => ({
+              ...prev,
+              nombreCompleto: user.user_metadata?.full_name || emailStr.split("@")[0] || "",
+            }));
+          }
+        } catch {
+          // ignore
+        }
+
+        // Check DB / Local state
+        const userId = user.id || "builder-user";
+        const localBuilders = JSON.parse(localStorage.getItem("sb-mock-table-builders") || "[]");
+        const existingLocal = localBuilders.find((b: { id: string }) => b.id === userId);
+
+        if (existingLocal) {
+          setBuilderStatus(existingLocal.estado || "pendiente_revision");
+          setActiveView("panel_experto");
+          if (existingLocal.resultado_reto) {
             try {
-              const parsed = JSON.parse(mockSaved);
-              if (parsed?.user) activeSession = parsed;
+              setEvaluationResult(
+                typeof existingLocal.resultado_reto === "string"
+                  ? JSON.parse(existingLocal.resultado_reto)
+                  : existingLocal.resultado_reto,
+              );
             } catch {
               // ignore
             }
           }
-        }
+        } else {
+          const { data: dbBuilder } = await supabase
+            .from("builders")
+            .select("*")
+            .eq("id", userId)
+            .maybeSingle();
 
-        if (isMounted) {
-          if (!activeSession) {
-            setSession(null);
-            setLoadingSession(false);
-            return;
-          }
-
-          const user = activeSession.user as {
-            id?: string;
-            email?: string;
-            user_metadata?: { full_name?: string };
-          };
-          setSession(activeSession);
-          const emailStr = user?.email || "creador@hicoworker.com";
-          setUserEmail(emailStr);
-
-          // Restore draft
-          try {
-            const savedDraft = localStorage.getItem(STORAGE_DRAFT_KEY);
-            if (savedDraft) {
-              const parsedDraft = JSON.parse(savedDraft);
-              if (parsedDraft && typeof parsedDraft === "object") {
-                setFormData((prev) => ({
-                  ...prev,
-                  ...parsedDraft,
-                  nombreCompleto:
-                    parsedDraft.nombreCompleto ||
-                    user.user_metadata?.full_name ||
-                    emailStr.split("@")[0] ||
-                    "",
-                }));
-              }
-            } else {
-              setFormData((prev) => ({
-                ...prev,
-                nombreCompleto: user.user_metadata?.full_name || emailStr.split("@")[0] || "",
-              }));
-            }
-          } catch {
-            // ignore
-          }
-
-          // Check DB / Local state
-          const userId = user.id || "builder-user";
-          const localBuilders = JSON.parse(localStorage.getItem("sb-mock-table-builders") || "[]");
-          const existingLocal = localBuilders.find((b: { id: string }) => b.id === userId);
-
-          if (existingLocal) {
-            setBuilderStatus(existingLocal.estado || "pendiente_revision");
+          if (dbBuilder) {
+            const statusVal = (dbBuilder.estado as typeof builderStatus) || "pendiente_revision";
+            setBuilderStatus(statusVal);
             setActiveView("panel_experto");
-            if (existingLocal.resultado_reto) {
+            if (dbBuilder.resultado_reto) {
               try {
                 setEvaluationResult(
-                  typeof existingLocal.resultado_reto === "string"
-                    ? JSON.parse(existingLocal.resultado_reto)
-                    : existingLocal.resultado_reto,
+                  typeof dbBuilder.resultado_reto === "string"
+                    ? JSON.parse(dbBuilder.resultado_reto)
+                    : (dbBuilder.resultado_reto as unknown as BuilderEvaluationResult),
                 );
               } catch {
                 // ignore
-              }
-            }
-          } else {
-            const { data: dbBuilder } = await supabase
-              .from("builders")
-              .select("*")
-              .eq("id", userId)
-              .maybeSingle();
-
-            if (dbBuilder) {
-              const statusVal = (dbBuilder.estado as typeof builderStatus) || "pendiente_revision";
-              setBuilderStatus(statusVal);
-              setActiveView("panel_experto");
-              if (dbBuilder.resultado_reto) {
-                try {
-                  setEvaluationResult(
-                    typeof dbBuilder.resultado_reto === "string"
-                      ? JSON.parse(dbBuilder.resultado_reto)
-                      : (dbBuilder.resultado_reto as unknown as BuilderEvaluationResult),
-                  );
-                } catch {
-                  // ignore
-                }
               }
             }
           }
@@ -322,9 +315,7 @@ function BuilderDashboardPage() {
   }, [formData, builderStatus]);
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    localStorage.removeItem("sb-mock-session");
-    window.location.assign("/login");
+    await cleanupUserSession();
   };
 
   const updateForm = (fields: Partial<OnboardingFormData>) => {

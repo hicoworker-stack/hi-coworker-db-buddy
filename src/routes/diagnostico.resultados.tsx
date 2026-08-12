@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanupUserSession } from "@/lib/sessionCleanup";
 import { Logo } from "@/components/Logo";
 import { GlobalLoadingScreen } from "@/components/GlobalLoadingScreen";
 import { AIEngine } from "@/lib/ai";
@@ -1217,6 +1218,7 @@ function ResultadosDiagnostico() {
                   recommendedTools: schema.recommendedTools,
                   estimatedROI: schema.recommendedSolution.estimatedROI,
                   timeToImplement: schema.recommendedSolution.timeToImplement,
+                  demoFocus: schema.demoFocus,
                 }}
                 problemId={problemId}
                 autoOpen={openDemo === "true"}
@@ -1576,10 +1578,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
           </Link>
           <button
             onClick={async () => {
-              await supabase.auth.signOut();
-              localStorage.removeItem("hi_coworker_local_user_id");
-              localStorage.setItem("sb-mock-session", "none");
-              window.location.assign("/login");
+              await cleanupUserSession();
             }}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-all cursor-pointer"
             title="Cerrar sesión"

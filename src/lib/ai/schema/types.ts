@@ -133,6 +133,54 @@ export interface FollowUpQuestion {
   purpose: string;
 }
 
+/* ── Demo focus — master brief for the interactive demo ─────── */
+
+/**
+ * The five interface types the DemoRenderer can display.
+ * The AI picks exactly one based on what best demonstrates the solution.
+ */
+export type DemoInterfaceType = "chat" | "dashboard" | "form" | "sales" | "admin";
+
+/**
+ * A single concrete capability of the proposed solution.
+ * Must be directly tied to the client's pain — no decorative extras.
+ */
+export interface DemoCapability {
+  id: string;
+  /** What this capability does — verb + result (e.g. "Responde consultas automáticamente 24/7") */
+  label: string;
+  /** Why this capability directly resolves the client's stated pain */
+  relevance: string;
+}
+
+/**
+ * DemoFocus — Master brief for the interactive demo.
+ *
+ * This is NOT a summary of the diagnosis — it is a precise instruction set
+ * that tells the demo renderer exactly what to show and why.
+ *
+ * Rules enforced by the AI prompt:
+ *   - mainPain:           client's own words, not inferred
+ *   - desiredOutcome:     derived from the client's declared objective
+ *   - solutionOneLiner:   addresses mainPain, commercially clear, no jargon
+ *   - interfaceType:      the minimum interface needed to prove the solution's value
+ *   - coreCapabilities:   ≤ 3 items, only what is necessary — nothing decorative
+ */
+export interface DemoFocus {
+  /** The client's core pain in their own words — not reformulated by the AI */
+  mainPain: string;
+  /** What the client wants to achieve, in one sentence */
+  desiredOutcome: string;
+  /** The entire solution in one commercially clear sentence */
+  solutionOneLiner: string;
+  /** The single interface type that best demonstrates this solution */
+  interfaceType: DemoInterfaceType;
+  /** 1–3 essential capabilities — directly tied to the pain. No extras. */
+  coreCapabilities: DemoCapability[];
+}
+
+
+
 /* ════════════════════════════════════════════════════════════════
    AIResponseSchema — The Official Contract
    ════════════════════════════════════════════════════════════════
@@ -172,4 +220,12 @@ export interface AIResponseSchema {
   // ── Follow-up ───────────────────────────────────────────────
   /** Questions that would improve diagnosis accuracy in a follow-up session */
   followUpQuestions: FollowUpQuestion[];
+
+  // ── Demo brief ──────────────────────────────────────────────
+  /**
+   * Master brief for the interactive demo renderer.
+   * Optional: absent in results generated before this field was introduced.
+   * When present, the DemoRenderer MUST use this instead of hardcoded content.
+   */
+  demoFocus?: DemoFocus;
 }

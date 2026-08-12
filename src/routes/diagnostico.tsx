@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanupUserSession } from "@/lib/sessionCleanup";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import { aiEngine } from "@/lib/ai";
@@ -210,10 +211,7 @@ function Diagnostico() {
   }, []);
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    localStorage.removeItem("hi_coworker_local_user_id");
-    localStorage.setItem("sb-mock-session", "none");
-    window.location.assign("/login");
+    await cleanupUserSession();
   };
 
   /* ── Auto-submit when reaching step 7 ── */

@@ -9,6 +9,7 @@
 import type {
   AIResponseSchema,
   BudgetRange,
+  DemoFocus,
   ImplementationPlan,
   RecommendedSolution,
   RootCause,
@@ -57,6 +58,20 @@ export const EMPTY_TOOLS: ReadonlyArray<RecommendedTool> = Object.freeze([]);
 export const EMPTY_BENEFITS: ReadonlyArray<ExpectedBenefit> = Object.freeze([]);
 export const EMPTY_QUESTIONS: ReadonlyArray<FollowUpQuestion> = Object.freeze([]);
 
+/* ── Demo focus default ──────────────────────────────────────── */
+
+/**
+ * Safe default for DemoFocus — used when the AI returns no demoFocus
+ * (e.g. cached results from before this field was introduced).
+ */
+export const DEFAULT_DEMO_FOCUS: Readonly<DemoFocus> = Object.freeze({
+  mainPain: "",
+  desiredOutcome: "",
+  solutionOneLiner: "",
+  interfaceType: "dashboard" as const,
+  coreCapabilities: [],
+});
+
 /* ── Schema factory ──────────────────────────────────────────── */
 
 /**
@@ -93,6 +108,7 @@ export function createDefaultSchema(
     recommendedTools: [],
     expectedBenefits: [],
     followUpQuestions: [],
+    demoFocus: { ...DEFAULT_DEMO_FOCUS },
     ...overrides,
   };
 }

@@ -1,4 +1,4 @@
-/** @deprecated Solo conservado para compatibilidad con los archivos de demo legacy. */
+﻿/** @deprecated Solo conservado para compatibilidad con los archivos de demo legacy. */
 export type DemoType = "chatbot" | "landing_page" | "dashboard" | "formulario";
 
 export interface DemoContentBlock {
@@ -19,16 +19,12 @@ export interface DemoPreviewConfig {
   tipo_demo: DemoType;
   titulo: string;
   descripcion: string;
-  colores: {
-    primario: string;
-    secundario: string;
-    fondo: string;
-  };
+  colores: { primario: string; secundario: string; fondo: string };
   bloques: DemoContentBlock[];
   textos_ejemplo: string[];
 }
 
-/* ── Datos del diagnóstico IA pasados a la demostración ── */
+/* ── Datos del diagnostico IA pasados a la demostracion ── */
 
 export interface DiagBenefit {
   id: string;
@@ -59,6 +55,33 @@ export interface DiagTool {
   cost: string;
 }
 
+/* ── Brief maestro del diagnostico IA ── */
+
+export interface DemoCapability {
+  id: string;
+  /** Que hace esta capacidad: verbo + resultado concreto. */
+  label: string;
+  /** Por que resuelve directamente el dolor del cliente. */
+  relevance: string;
+}
+
+export type DemoInterfaceType = "chat" | "dashboard" | "form" | "sales" | "admin";
+
+export interface DemoFocus {
+  /** El dolor principal del cliente en sus propias palabras. */
+  mainPain: string;
+  /** El resultado que el cliente declaro querer lograr. */
+  desiredOutcome: string;
+  /** La solucion completa en una sola frase comercialmente clara. */
+  solutionOneLiner: string;
+  /** Tipo de interfaz minima necesaria para demostrar el valor. */
+  interfaceType: DemoInterfaceType;
+  /** Maximo 3 capacidades, estrictamente necesarias. */
+  coreCapabilities: DemoCapability[];
+}
+
+/* ── Prop que recibe DemoRenderer ── */
+
 export interface SolutionPreviewInput {
   solutionTitle: string;
   solutionDescription: string;
@@ -67,9 +90,9 @@ export interface SolutionPreviewInput {
   organizationType?: string;
   businessSector?: string;
   problemSummary?: string;
-  /** @deprecated No se utiliza en el nuevo flujo de demostración unificada. */
+  /** @deprecated No se utiliza en el nuevo flujo de demostracion unificada. */
   requestedDemoType?: DemoType;
-  /* ── Campos extendidos del diagnóstico IA ── */
+  /* ── Campos extendidos del diagnostico IA ── */
   expectedBenefits?: DiagBenefit[];
   implementationPlan?: {
     phases: DiagPhase[];
@@ -79,4 +102,10 @@ export interface SolutionPreviewInput {
   recommendedTools?: DiagTool[];
   estimatedROI?: string;
   timeToImplement?: string;
+  /**
+   * Brief maestro generado por el diagnostico IA.
+   * Cuando esta presente, DemoRenderer usa este campo como fuente de verdad
+   * para el tipo de interfaz y el contenido de la demo.
+   */
+  demoFocus?: DemoFocus;
 }
