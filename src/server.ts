@@ -76,6 +76,85 @@ export default {
         });
       }
 
+      if (url.pathname === "/api/hero-narration") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return new Response(JSON.stringify({ error: "Method not allowed" }), {
+            status: 405,
+            headers: {
+              "Content-Type": "application/json",
+              Allow: "GET, HEAD",
+            },
+          });
+        }
+
+        try {
+          const { getHeroNarrationWav } = await import("./lib/heroNarration.server");
+          const { parseByteRange } = await import("./lib/byteRange");
+          const wavBuffer = await getHeroNarrationWav();
+          const totalLength = wavBuffer.byteLength;
+          const rangeHeader = request.headers.get("range");
+          const parsedRange = parseByteRange(rangeHeader, totalLength);
+
+          if (parsedRange === "unsatisfiable") {
+            return new Response(null, {
+              status: 416,
+              headers: {
+                "Content-Range": `bytes */${totalLength}`,
+              },
+            });
+          }
+
+          if (parsedRange) {
+            const chunk = wavBuffer.subarray(parsedRange.start, parsedRange.end + 1);
+            return new Response(request.method === "HEAD" ? null : Uint8Array.from(chunk), {
+              status: 206,
+              headers: {
+                "Content-Type": "audio/wav",
+                "Accept-Ranges": "bytes",
+                "Content-Range": `bytes ${parsedRange.start}-${parsedRange.end}/${totalLength}`,
+                "Content-Length": String(chunk.byteLength),
+                "Cache-Control": "private, max-age=3600",
+              },
+            });
+          }
+
+          return new Response(request.method === "HEAD" ? null : Uint8Array.from(wavBuffer), {
+            status: 200,
+            headers: {
+              "Content-Type": "audio/wav",
+              "Accept-Ranges": "bytes",
+              "Content-Length": String(totalLength),
+              "Cache-Control": "private, max-age=3600",
+            },
+          });
+        } catch (err) {
+          const { HeroNarrationError } = await import("./lib/heroNarration.server");
+          if (err instanceof HeroNarrationError) {
+            return new Response(JSON.stringify({ error: err.message, code: err.code }), {
+              status: err.status,
+              headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": "no-store",
+              },
+            });
+          }
+          console.error("[hero-narration] Unexpected error:", err);
+          return new Response(
+            JSON.stringify({
+              error: "Error interno al preparar la narración.",
+              code: "TTS_FAILED",
+            }),
+            {
+              status: 500,
+              headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": "no-store",
+              },
+            },
+          );
+        }
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

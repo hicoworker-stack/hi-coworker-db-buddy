@@ -299,3 +299,529 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Hero Audiovisual Story: 30s 5-scene sequence synced to narration cadence */
+@keyframes hero-act-problem {
+  0% {
+    opacity: 0.88;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  2% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: linear;
+  }
+  23.5% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  27% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.985);
+    animation-timing-function: linear;
+  }
+  98.5% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.99);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 0.88;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hero-act-solution {
+  0%,
+  24.5% {
+    opacity: 0;
+    transform: scale(0.92);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: linear;
+  }
+  44% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  47.5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes hero-act-benefit {
+  0%,
+  44.5% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: linear;
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  67.5%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+}
+
+@keyframes hero-act-emotion {
+  0%,
+  65% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  68.5% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: linear;
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  87.5%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes hero-act-closing {
+  0%,
+  84.5% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: linear;
+  }
+  97.5% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  99.5%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.98);
+  }
+}
+
+@keyframes hero-logo-choreography {
+  0%,
+  24% {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0) scale(0.55);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0%, 0%, 0) scale(1);
+    animation-timing-function: linear;
+  }
+  44.5% {
+    opacity: 1;
+    transform: translate3d(0%, 0%, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(0%, -106.63%, 0) scale(0.56);
+    animation-timing-function: linear;
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(0%, -106.63%, 0) scale(0.56);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(-182.8%, -95.88%, 0) scale(0.42);
+    animation-timing-function: linear;
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(-182.8%, -95.88%, 0) scale(0.42);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(0%, -43.91%, 0) scale(1.1);
+    animation-timing-function: linear;
+  }
+  97.5% {
+    opacity: 1;
+    transform: translate3d(0%, -43.91%, 0) scale(1.1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  99.5% {
+    opacity: 0;
+    transform: translate3d(0%, -43.91%, 0) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0) scale(0.55);
+  }
+}
+
+@keyframes hero-morph-stream {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(var(--chaos-rot, 0deg)) scale(1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  24.5% {
+    opacity: 0.86;
+    transform: translate3d(0, -14px, 0) rotate(var(--chaos-rot, 0deg)) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  27% {
+    opacity: 0.95;
+    transform: translate3d(var(--mid-x, 0px), var(--mid-y, 0px), 0) rotate(0deg) scale(0.84);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--end-x, 0px), var(--end-y, 0px), 0) rotate(0deg) scale(0.3);
+  }
+}
+
+@keyframes hero-clock-minute {
+  0% {
+    transform: rotate(0deg);
+  }
+  27%,
+  95% {
+    transform: rotate(1800deg);
+  }
+  99%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes hero-clock-hour {
+  0% {
+    transform: rotate(-30deg);
+  }
+  27%,
+  95% {
+    transform: rotate(150deg);
+  }
+  99%,
+  100% {
+    transform: rotate(-30deg);
+  }
+}
+
+@keyframes hero-time-ripple {
+  0%,
+  3% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  14% {
+    opacity: 0.42;
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: scale(1.36);
+  }
+}
+
+@keyframes hero-typing-sway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(1.5px, 1.8px, 0);
+  }
+}
+
+@keyframes hero-paper-jitter {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) rotate(1.1deg);
+  }
+}
+
+@keyframes hero-alert-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes hero-orbit-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-pulse-path {
+  0% {
+    stroke-dashoffset: 160;
+    opacity: 0.15;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.15;
+  }
+}
+
+@keyframes hero-module-breath {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+@keyframes hero-benefit-wave {
+  0%,
+  45.5% {
+    stroke-dashoffset: 560;
+    opacity: 0;
+  }
+  48.5% {
+    opacity: 1;
+  }
+  57%,
+  64% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  67.5%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes hero-family-sway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.4px, 0);
+  }
+}
+
+@keyframes hero-kite-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(3px, -5px, 0) rotate(3deg);
+  }
+}
+
+@keyframes hero-growth-draw {
+  0%,
+  66% {
+    stroke-dashoffset: 160;
+    opacity: 0;
+  }
+  69.5% {
+    opacity: 1;
+  }
+  76%,
+  84% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  87.5%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes hero-eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-hero-problem {
+  animation: hero-act-problem 30s linear infinite;
+}
+
+.animate-hero-solution {
+  animation: hero-act-solution 30s linear infinite;
+  transform-origin: 360px 225px;
+}
+
+.animate-hero-benefit {
+  animation: hero-act-benefit 30s linear infinite;
+  transform-origin: 360px 225px;
+}
+
+.animate-hero-emotion {
+  animation: hero-act-emotion 30s linear infinite;
+}
+
+.animate-hero-closing {
+  animation: hero-act-closing 30s linear infinite;
+  transform-origin: 360px 225px;
+}
+
+.animate-hero-logo-choreography {
+  animation: hero-logo-choreography 30s linear infinite;
+}
+
+.animate-hero-morph-stream {
+  animation: hero-morph-stream 30s linear infinite;
+}
+
+.animate-hero-clock-minute {
+  animation: hero-clock-minute 30s linear infinite;
+  transform-origin: 536px 112px;
+}
+
+.animate-hero-clock-hour {
+  animation: hero-clock-hour 30s linear infinite;
+  transform-origin: 536px 112px;
+}
+
+.animate-hero-time-ripple {
+  animation: hero-time-ripple 5s ease-out infinite;
+  transform-origin: 536px 112px;
+}
+
+.animate-hero-typing-sway {
+  animation: hero-typing-sway 1.8s ease-in-out infinite;
+}
+
+.animate-hero-paper-jitter {
+  animation: hero-paper-jitter 2.4s ease-in-out infinite;
+}
+
+.animate-hero-alert-pulse {
+  animation: hero-alert-pulse 1.9s ease-in-out infinite;
+}
+
+.animate-hero-orbit-spin {
+  animation: hero-orbit-spin 30s linear infinite;
+  transform-origin: 360px 225px;
+}
+
+.animate-hero-pulse-path {
+  animation: hero-pulse-path 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-hero-module-breath {
+  animation: hero-module-breath 3.4s ease-in-out infinite;
+}
+
+.animate-hero-benefit-wave {
+  animation: hero-benefit-wave 30s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-hero-family-sway {
+  animation: hero-family-sway 3.6s ease-in-out infinite;
+}
+
+.animate-hero-kite-float {
+  animation: hero-kite-float 4.2s ease-in-out infinite;
+}
+
+.animate-hero-growth-draw {
+  animation: hero-growth-draw 30s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-hero-eq-1 {
+  animation: hero-eq-bar 0.75s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.animate-hero-eq-2 {
+  animation: hero-eq-bar 0.75s ease-in-out 0.2s infinite;
+  transform-origin: bottom;
+}
+
+.animate-hero-eq-3 {
+  animation: hero-eq-bar 0.75s ease-in-out 0.4s infinite;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-problem,
+  .animate-hero-solution,
+  .animate-hero-benefit,
+  .animate-hero-emotion,
+  .animate-hero-closing,
+  .animate-hero-logo-choreography,
+  .animate-hero-morph-stream,
+  .animate-hero-clock-minute,
+  .animate-hero-clock-hour,
+  .animate-hero-time-ripple,
+  .animate-hero-typing-sway,
+  .animate-hero-paper-jitter,
+  .animate-hero-alert-pulse,
+  .animate-hero-orbit-spin,
+  .animate-hero-pulse-path,
+  .animate-hero-module-breath,
+  .animate-hero-benefit-wave,
+  .animate-hero-family-sway,
+  .animate-hero-kite-float,
+  .animate-hero-growth-draw,
+  .animate-hero-eq-1,
+  .animate-hero-eq-2,
+  .animate-hero-eq-3 {
+    animation: none !important;
+  }
+}
