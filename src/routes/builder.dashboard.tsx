@@ -186,7 +186,7 @@ function BuilderDashboardPage() {
     (async () => {
       try {
         const { data: sData } = await supabase.auth.getSession();
-        let activeSession = sData?.session;
+        const activeSession = sData?.session;
 
         // No localStorage fallback here — if there's no real Supabase session
         // we redirect to /login to avoid loading another user's stored data.

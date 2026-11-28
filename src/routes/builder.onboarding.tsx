@@ -36,7 +36,7 @@ function ExpertOnboardingPage() {
       try {
         const { data } = await supabase.auth.getSession();
         if (isMounted) {
-          let activeSession = data?.session;
+          const activeSession = data?.session;
 
           // No localStorage fallback — if there's no real Supabase session,
           // redirect to login to avoid loading another user's stored data.

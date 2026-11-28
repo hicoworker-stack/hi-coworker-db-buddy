@@ -301,6 +301,39 @@ function createMockSupabaseClient() {
     async signInWithOtp() {
       return { data: {}, error: null };
     },
+    async signInWithOAuth({
+      provider,
+      options,
+    }: {
+      provider: string;
+      options?: { redirectTo?: string };
+    }) {
+      const session = {
+        user: {
+          id: "mock-oauth-" + Math.random().toString(36).substring(2, 9),
+          email: `demo-${provider}@hicoworker.local`,
+          user_metadata: {
+            nombre_completo: "Usuario Demo",
+            full_name: "Usuario Demo",
+            provider,
+          },
+        },
+        access_token: "mock-token-" + Date.now(),
+      };
+      setStoredSession(session);
+      notifyAuthChange("SIGNED_IN", session);
+      if (typeof window !== "undefined" && options?.redirectTo) {
+        try {
+          const targetUrl = new URL(options.redirectTo, window.location.origin);
+          if (targetUrl.origin === window.location.origin) {
+            window.location.assign(targetUrl.pathname + targetUrl.search);
+          }
+        } catch {
+          // ignore invalid redirectTo
+        }
+      }
+      return { data: { provider, url: options?.redirectTo || "/" }, error: null };
+    },
     async signOut() {
       // Remove the session (setStoredSession(null) calls removeItem for all user keys)
       setStoredSession(null);
@@ -332,15 +365,24 @@ function createMockSupabaseClient() {
   };
 
   const from = (tableName: string) => {
-    let rows = getMockTable(tableName);
+    const rows = getMockTable(tableName);
     let filtered = [...rows];
 
     const builder: any = {
-      select(columns?: string) {
+      select(_columns?: string) {
         return builder;
       },
       eq(column: string, value: any) {
         filtered = filtered.filter((r) => r[column] === value);
+        return builder;
+      },
+      neq(column: string, value: any) {
+        filtered = filtered.filter((r) => r[column] !== value);
+        return builder;
+      },
+      in(column: string, values: any[]) {
+        const set = new Set(Array.isArray(values) ? values : []);
+        filtered = filtered.filter((r) => set.has(r[column]));
         return builder;
       },
       maybeSingle() {
@@ -352,7 +394,15 @@ function createMockSupabaseClient() {
           error: filtered[0] ? null : new Error("No rows found"),
         });
       },
-      order(column: string, options?: any) {
+      order(column: string, options?: { ascending?: boolean }) {
+        const asc = options?.ascending !== false;
+        filtered = [...filtered].sort((a, b) => {
+          const va = a?.[column] ?? "";
+          const vb = b?.[column] ?? "";
+          if (va < vb) return asc ? -1 : 1;
+          if (va > vb) return asc ? 1 : -1;
+          return 0;
+        });
         return builder;
       },
       limit(n: number) {
@@ -364,11 +414,41 @@ function createMockSupabaseClient() {
         const newRows = rowsToInsert.map((item) => ({
           id: item.id || "mock-id-" + Math.random().toString(36).substring(2, 11),
           created_at: new Date().toISOString(),
+          creado_en: new Date().toISOString(),
           ...item,
         }));
         const updated = [...rows, ...newRows];
         setMockTable(tableName, updated);
         filtered = [...newRows];
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("supabase_table_changed", { detail: { table: tableName } }),
+          );
+        }
+        return builder;
+      },
+      upsert(data: any) {
+        const items = Array.isArray(data) ? data : [data];
+        const nextRows = [...rows];
+        const resultRows: any[] = [];
+        for (const item of items) {
+          const idx = item.id ? nextRows.findIndex((r) => r.id === item.id) : -1;
+          if (idx >= 0) {
+            nextRows[idx] = { ...nextRows[idx], ...item, updated_at: new Date().toISOString() };
+            resultRows.push(nextRows[idx]);
+          } else {
+            const newRow = {
+              id: item.id || "mock-id-" + Math.random().toString(36).substring(2, 11),
+              created_at: new Date().toISOString(),
+              creado_en: new Date().toISOString(),
+              ...item,
+            };
+            nextRows.push(newRow);
+            resultRows.push(newRow);
+          }
+        }
+        setMockTable(tableName, nextRows);
+        filtered = resultRows;
         if (typeof window !== "undefined") {
           window.dispatchEvent(
             new CustomEvent("supabase_table_changed", { detail: { table: tableName } }),
@@ -386,6 +466,17 @@ function createMockSupabaseClient() {
         });
         setMockTable(tableName, updatedRows);
         filtered = filtered.map((f) => ({ ...f, ...data }));
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("supabase_table_changed", { detail: { table: tableName } }),
+          );
+        }
+        return builder;
+      },
+      delete() {
+        const matchIds = new Set(filtered.map((f) => f.id));
+        const remaining = rows.filter((r: any) => !matchIds.has(r.id));
+        setMockTable(tableName, remaining);
         if (typeof window !== "undefined") {
           window.dispatchEvent(
             new CustomEvent("supabase_table_changed", { detail: { table: tableName } }),

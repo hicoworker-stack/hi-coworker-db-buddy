@@ -409,7 +409,6 @@ REGLAS ESTRICTAS para demoFocus:
 Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previas ni posteriores, ni bloques markdown de código (como \`\`\`json). Solo el JSON plano.
 `;
 
-
       // 2. Query Gemini
       const ai = await getGeminiClient();
       let responseText = "";
@@ -517,13 +516,43 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
 
             // Infer interface type from keywords — admin/process checked FIRST
             let interfaceType: string = "dashboard";
-            if (allText.includes("gestion") || allText.includes("seguim") || allText.includes("control") || allText.includes("equipo") || allText.includes("proceso") || allText.includes("operac") || allText.includes("comprobante") || allText.includes("factura") || allText.includes("vencid") || allText.includes("membresia") || allText.includes("cobro")) {
+            if (
+              allText.includes("gestion") ||
+              allText.includes("seguim") ||
+              allText.includes("control") ||
+              allText.includes("equipo") ||
+              allText.includes("proceso") ||
+              allText.includes("operac") ||
+              allText.includes("comprobante") ||
+              allText.includes("factura") ||
+              allText.includes("vencid") ||
+              allText.includes("membresia") ||
+              allText.includes("cobro")
+            ) {
               interfaceType = "admin";
-            } else if (allText.includes("chat") || allText.includes("whatsapp") || allText.includes("mensaj") || allText.includes("respue") || allText.includes("atend") || allText.includes("atencion")) {
+            } else if (
+              allText.includes("chat") ||
+              allText.includes("whatsapp") ||
+              allText.includes("mensaj") ||
+              allText.includes("respue") ||
+              allText.includes("atend") ||
+              allText.includes("atencion")
+            ) {
               interfaceType = "chat";
-            } else if (allText.includes("venta") || allText.includes("pedido") || allText.includes("cotiz") || allText.includes("precio")) {
+            } else if (
+              allText.includes("venta") ||
+              allText.includes("pedido") ||
+              allText.includes("cotiz") ||
+              allText.includes("precio")
+            ) {
               interfaceType = "sales";
-            } else if (allText.includes("registro") || allText.includes("captura") || allText.includes("formulario") || allText.includes("solicitud") || allText.includes("lead")) {
+            } else if (
+              allText.includes("registro") ||
+              allText.includes("captura") ||
+              allText.includes("formulario") ||
+              allText.includes("solicitud") ||
+              allText.includes("lead")
+            ) {
               interfaceType = "form";
             }
 
@@ -534,79 +563,178 @@ Responde ÚNICAMENTE con el objeto JSON válido. No incluyas explicaciones previ
             const nom = payload.nombre || "tu negocio";
 
             // Messaging / WhatsApp
-            if (all.includes("whatsapp") || all.includes("mensaj") || (all.includes("pedido") && all.includes("mensaje"))) {
-              caps.push({ id: "cap-1", label: "Recibe y responde pedidos por WhatsApp automáticamente", relevance: `Elimina la pérdida de ventas cuando ${nom} no puede atender en tiempo real` });
-            } else if (all.includes("respue") && (all.includes("cliente") || all.includes("consult"))) {
-              caps.push({ id: "cap-1", label: "Responde consultas de clientes sin intervención humana", relevance: `Resuelve la falta de atención inmediata en ${nom}` });
+            if (
+              all.includes("whatsapp") ||
+              all.includes("mensaj") ||
+              (all.includes("pedido") && all.includes("mensaje"))
+            ) {
+              caps.push({
+                id: "cap-1",
+                label: "Recibe y responde pedidos por WhatsApp automáticamente",
+                relevance: `Elimina la pérdida de ventas cuando ${nom} no puede atender en tiempo real`,
+              });
+            } else if (
+              all.includes("respue") &&
+              (all.includes("cliente") || all.includes("consult"))
+            ) {
+              caps.push({
+                id: "cap-1",
+                label: "Responde consultas de clientes sin intervención humana",
+                relevance: `Resuelve la falta de atención inmediata en ${nom}`,
+              });
             }
 
             // Membership / subscription — requires explicit membership/socios context
-            const isMembershipCtx = all.includes("membresia") || all.includes("membresía") || all.includes("socio") || all.includes("renovac") ||
+            const isMembershipCtx =
+              all.includes("membresia") ||
+              all.includes("membresía") ||
+              all.includes("socio") ||
+              all.includes("renovac") ||
               (all.includes("vencid") && !all.includes("factura") && !all.includes("comprobante"));
             if (isMembershipCtx) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Detecta membresías próximas a vencer y genera avisos automáticos", relevance: `Evita que socios de ${nom} lleguen al vencimiento sin ser contactados` });
-              if (!caps.find(c => c.label.includes("estado"))) {
-                caps.push({ id: `cap-${caps.length + 1}`, label: "Centraliza el estado de membresías y pagos en un panel unificado", relevance: `Reemplaza la libreta o planilla manual usada actualmente en ${nom}` });
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Detecta membresías próximas a vencer y genera avisos automáticos",
+                relevance: `Evita que socios de ${nom} lleguen al vencimiento sin ser contactados`,
+              });
+              if (!caps.find((c) => c.label.includes("estado"))) {
+                caps.push({
+                  id: `cap-${caps.length + 1}`,
+                  label: "Centraliza el estado de membresías y pagos en un panel unificado",
+                  relevance: `Reemplaza la libreta o planilla manual usada actualmente en ${nom}`,
+                });
               }
             }
 
             // Invoice / comprobantes / SUNAT
             if (all.includes("comprobante") || all.includes("factura") || all.includes("sunat")) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Automatiza el envío de comprobantes a clientes", relevance: `Elimina el proceso manual que toma horas en ${nom}` });
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Automatiza el envío de comprobantes a clientes",
+                relevance: `Elimina el proceso manual que toma horas en ${nom}`,
+              });
             }
             // Invoice tracking: only with factura context, or seguimiento
-            if (all.includes("seguim") || all.includes("mora") || (all.includes("factura") && all.includes("cobro")) || (all.includes("vencida") && all.includes("factura"))) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Hace seguimiento automático de facturas pendientes y vencidas", relevance: `Reduce el tiempo de gestión de cobros en ${nom}` });
+            if (
+              all.includes("seguim") ||
+              all.includes("mora") ||
+              (all.includes("factura") && all.includes("cobro")) ||
+              (all.includes("vencida") && all.includes("factura"))
+            ) {
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Hace seguimiento automático de facturas pendientes y vencidas",
+                relevance: `Reduce el tiempo de gestión de cobros en ${nom}`,
+              });
             }
 
             // Excel / spreadsheets
-            if (all.includes("excel") || all.includes("planilla") || all.includes("hoja de calculo")) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Centraliza la información en un panel en lugar de hojas de Excel", relevance: `Elimina la dependencia de archivos manuales y errores de actualización` });
+            if (
+              all.includes("excel") ||
+              all.includes("planilla") ||
+              all.includes("hoja de calculo")
+            ) {
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Centraliza la información en un panel en lugar de hojas de Excel",
+                relevance: `Elimina la dependencia de archivos manuales y errores de actualización`,
+              });
             }
 
             // Manual cobros / payments
             if (all.includes("cobro") && (all.includes("manual") || all.includes("tiempo"))) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Registra pagos y genera alertas de cobro pendiente", relevance: `Reduce la morosidad y el tiempo invertido en recordatorios manuales` });
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Registra pagos y genera alertas de cobro pendiente",
+                relevance: `Reduce la morosidad y el tiempo invertido en recordatorios manuales`,
+              });
             }
 
             // Appointments / agenda
-            if (all.includes("cita") || all.includes("turno") || all.includes("agenda") || all.includes("reserv")) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Gestiona citas y disponibilidad sin llamadas ni WhatsApp manual", relevance: `Libera tiempo del equipo de ${nom} en coordinación de agenda` });
+            if (
+              all.includes("cita") ||
+              all.includes("turno") ||
+              all.includes("agenda") ||
+              all.includes("reserv")
+            ) {
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Gestiona citas y disponibilidad sin llamadas ni WhatsApp manual",
+                relevance: `Libera tiempo del equipo de ${nom} en coordinación de agenda`,
+              });
             }
 
             // Lost sales
-            if ((all.includes("pierdo") || all.includes("pierd")) && (all.includes("venta") || all.includes("pedido") || all.includes("cliente"))) {
-              caps.push({ id: `cap-${caps.length + 1}`, label: "Captura pedidos automáticamente sin que el dueño esté disponible", relevance: `Recupera ventas perdidas fuera del horario de atención de ${nom}` });
+            if (
+              (all.includes("pierdo") || all.includes("pierd")) &&
+              (all.includes("venta") || all.includes("pedido") || all.includes("cliente"))
+            ) {
+              caps.push({
+                id: `cap-${caps.length + 1}`,
+                label: "Captura pedidos automáticamente sin que el dueño esté disponible",
+                relevance: `Recupera ventas perdidas fuera del horario de atención de ${nom}`,
+              });
             }
 
             // Out-of-hours — only for chat
-            if (interfaceType === "chat" && (all.includes("horario") || all.includes("fuera") || all.includes("noche"))) {
-              if (!caps.find(c => c.label.toLowerCase().includes("fuera") || c.label.toLowerCase().includes("horario"))) {
-                caps.push({ id: `cap-${caps.length + 1}`, label: "Atiende pedidos y consultas fuera del horario de negocio", relevance: `Resuelve el problema de perder clientes cuando ${nom} no puede responder` });
+            if (
+              interfaceType === "chat" &&
+              (all.includes("horario") || all.includes("fuera") || all.includes("noche"))
+            ) {
+              if (
+                !caps.find(
+                  (c) =>
+                    c.label.toLowerCase().includes("fuera") ||
+                    c.label.toLowerCase().includes("horario"),
+                )
+              ) {
+                caps.push({
+                  id: `cap-${caps.length + 1}`,
+                  label: "Atiende pedidos y consultas fuera del horario de negocio",
+                  relevance: `Resuelve el problema de perder clientes cuando ${nom} no puede responder`,
+                });
               }
             }
 
             // Reporting / visibility — only for admin/dashboard
-            if ((interfaceType === "admin" || interfaceType === "dashboard") && !caps.find(c => c.label.toLowerCase().includes("panel") || c.label.toLowerCase().includes("estado") || c.label.toLowerCase().includes("centraliz"))) {
+            if (
+              (interfaceType === "admin" || interfaceType === "dashboard") &&
+              !caps.find(
+                (c) =>
+                  c.label.toLowerCase().includes("panel") ||
+                  c.label.toLowerCase().includes("estado") ||
+                  c.label.toLowerCase().includes("centraliz"),
+              )
+            ) {
               if (all.includes("control") || all.includes("seguim") || all.includes("reporte")) {
-                caps.push({ id: `cap-${caps.length + 1}`, label: "Muestra el estado operativo en tiempo real desde un panel central", relevance: `Permite a ${nom} tomar decisiones sin revisar múltiples fuentes` });
+                caps.push({
+                  id: `cap-${caps.length + 1}`,
+                  label: "Muestra el estado operativo en tiempo real desde un panel central",
+                  relevance: `Permite a ${nom} tomar decisiones sin revisar múltiples fuentes`,
+                });
               }
             }
 
             // Fallback
             if (caps.length === 0) {
-              caps.push({ id: "cap-1", label: `Digitaliza y automatiza el flujo principal de ${payload.rubro || "tu negocio"}`, relevance: `Resuelve: "${(payload.problema || "").slice(0, 90)}"` });
+              caps.push({
+                id: "cap-1",
+                label: `Digitaliza y automatiza el flujo principal de ${payload.rubro || "tu negocio"}`,
+                relevance: `Resuelve: "${(payload.problema || "").slice(0, 90)}"`,
+              });
             }
 
             // solutionOneLiner from outcome
             const outcome = (payload.resumen || "").trim().slice(0, 160);
-            const oneLiner = outcome.length > 10
-              ? `${payload.tipoOrganizacion} de ${payload.rubro}: ${outcome.charAt(0).toUpperCase() + outcome.slice(1)}`
-              : `Solución de IA que resuelve: ${(payload.problema || "").slice(0, 100)}`;
+            const oneLiner =
+              outcome.length > 10
+                ? `${payload.tipoOrganizacion} de ${payload.rubro}: ${outcome.charAt(0).toUpperCase() + outcome.slice(1)}`
+                : `Solución de IA que resuelve: ${(payload.problema || "").slice(0, 100)}`;
 
             return {
               mainPain: (payload.problema || "").slice(0, 200),
-              desiredOutcome: (payload.resumen || "").slice(0, 160) || (payload.problema || "").slice(0, 160),
+              desiredOutcome:
+                (payload.resumen || "").slice(0, 160) || (payload.problema || "").slice(0, 160),
               solutionOneLiner: oneLiner.slice(0, 180),
               interfaceType,
               coreCapabilities: caps.slice(0, 3),

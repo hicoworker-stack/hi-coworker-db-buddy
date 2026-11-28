@@ -179,8 +179,6 @@ export interface DemoFocus {
   coreCapabilities: DemoCapability[];
 }
 
-
-
 /* ════════════════════════════════════════════════════════════════
    AIResponseSchema — The Official Contract
    ════════════════════════════════════════════════════════════════
