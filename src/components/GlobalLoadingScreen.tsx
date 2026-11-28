@@ -20,21 +20,29 @@ export function GlobalLoadingScreen({
 }: GlobalLoadingScreenProps) {
   const content = (
     <div className="relative z-10 flex flex-col items-center justify-center gap-10 text-center select-none">
-      {/* Contenedor del Logo con respiración suave e hipnótica (95% -> 105%) */}
+      {/* Contenedor del Logo con respiración suave e hipnótica (95% -> 105%) y rotación sutil en ambos sentidos */}
       <motion.div
         animate={{
           scale: [0.95, 1.05, 0.95],
+          rotate: [0, 10, 0, -10, 0],
         }}
         transition={{
-          duration: 3.4,
-          repeat: Infinity,
-          ease: "easeInOut",
+          scale: {
+            duration: 3.4,
+            repeat: Infinity,
+            ease: "easeInOut",
+          },
+          rotate: {
+            duration: 5.2,
+            repeat: Infinity,
+            ease: "easeInOut",
+          },
         }}
         className="relative flex items-center justify-center p-2"
       >
         {/* Logo Base */}
         <img
-          src="/logo.svg"
+          src="/assets/aistudio/LOGO_sin_text_10057481.png"
           alt="Hi COWORKER"
           width={76}
           height={76}
@@ -47,11 +55,11 @@ export function GlobalLoadingScreen({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
           style={{
-            WebkitMaskImage: "url(/logo.svg)",
+            WebkitMaskImage: "url(/assets/aistudio/LOGO_sin_text_10057481.png)",
             WebkitMaskSize: "contain",
             WebkitMaskRepeat: "no-repeat",
             WebkitMaskPosition: "center",
-            maskImage: "url(/logo.svg)",
+            maskImage: "url(/assets/aistudio/LOGO_sin_text_10057481.png)",
             maskSize: "contain",
             maskRepeat: "no-repeat",
             maskPosition: "center",

@@ -39,7 +39,7 @@ export function InversionEstimadaCard({ schema, className = "" }: InversionEstim
               <span className="text-[10px] text-muted-foreground block font-mono uppercase">
                 Inversión Estimada
               </span>
-              <span className="text-xs sm:text-sm font-bold font-mono text-foreground">
+              <span className="font-display text-xs sm:text-sm font-bold tracking-[-0.02em] tabular-nums text-foreground">
                 {proposal.investmentText}
               </span>
             </div>
@@ -61,7 +61,7 @@ export function InversionEstimadaCard({ schema, className = "" }: InversionEstim
               <Clock className="h-4 w-4 text-muted-foreground" />
               Tiempo estimado:
             </span>
-            <span className="text-xs font-semibold font-mono text-foreground">
+            <span className="font-display text-xs font-semibold tracking-[-0.02em] tabular-nums text-foreground">
               {proposal.timeToImplement}
             </span>
           </div>

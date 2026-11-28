@@ -211,6 +211,7 @@ export function NetworkSphereCanvas() {
 
     // Render loop
     function render() {
+      if (!ctx) return;
       if (!isVisible) {
         animFrameId = requestAnimationFrame(render);
         return;
@@ -221,6 +222,9 @@ export function NetworkSphereCanvas() {
       // Smooth mouse / touch damping
       mouse.x += (mouse.targetX - mouse.x) * 0.08;
       mouse.y += (mouse.targetY - mouse.y) * 0.08;
+
+      const isDark = document.documentElement.classList.contains("dark");
+      const rgb = isDark ? "255, 255, 255" : "15, 23, 42";
 
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -319,16 +323,16 @@ export function NetworkSphereCanvas() {
         centerY,
         currentRadius * 1.08,
       );
-      glassGlow.addColorStop(0, "rgba(255, 255, 255, 0)");
-      glassGlow.addColorStop(0.85, "rgba(255, 255, 255, 0.022)");
-      glassGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
+      glassGlow.addColorStop(0, `rgba(${rgb}, 0)`);
+      glassGlow.addColorStop(0.85, `rgba(${rgb}, ${isDark ? 0.022 : 0.045})`);
+      glassGlow.addColorStop(1, `rgba(${rgb}, 0)`);
       ctx.fillStyle = glassGlow;
       ctx.fill();
 
       // Outer glass ring (subtle refined highlight)
       ctx.beginPath();
       ctx.arc(centerX, centerY, currentRadius * 1.02, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.032)";
+      ctx.strokeStyle = `rgba(${rgb}, ${isDark ? 0.032 : 0.085})`;
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
@@ -336,7 +340,7 @@ export function NetworkSphereCanvas() {
       const minorAxis = Math.abs(currentRadius * 0.28 * Math.cos(angleX));
       ctx.beginPath();
       ctx.ellipse(centerX, centerY, currentRadius * 0.98, minorAxis, angleY * 0.3, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.016)";
+      ctx.strokeStyle = `rgba(${rgb}, ${isDark ? 0.016 : 0.05})`;
       ctx.lineWidth = 0.45;
       ctx.stroke();
       ctx.restore();
@@ -374,7 +378,7 @@ export function NetworkSphereCanvas() {
           ctx.beginPath();
           ctx.moveTo(p1.x2d, p1.y2d);
           ctx.lineTo(p2.x2d, p2.y2d);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
           ctx.lineWidth = isMobile ? 0.75 : 0.85;
           ctx.stroke();
         }
@@ -397,7 +401,7 @@ export function NetworkSphereCanvas() {
             ctx.beginPath();
             ctx.moveTo(p.x2d, p.y2d);
             ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
             ctx.lineWidth = 0.9;
             ctx.stroke();
             connCount++;
@@ -407,7 +411,7 @@ export function NetworkSphereCanvas() {
         // Crisp soft cursor / touch core dot
         ctx.beginPath();
         ctx.arc(mouse.x, mouse.y, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        ctx.fillStyle = `rgba(${rgb}, 0.7)`;
         ctx.fill();
       }
 
@@ -465,16 +469,16 @@ export function NetworkSphereCanvas() {
 
             const pulseAlpha = Math.sin(pulse.progress * Math.PI) * 0.88;
 
-            // Soft white pulse bead
+            // Soft pulse bead
             ctx.beginPath();
             ctx.arc(px, py, 2.0, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${pulseAlpha.toFixed(3)})`;
+            ctx.fillStyle = `rgba(${rgb}, ${pulseAlpha.toFixed(3)})`;
             ctx.fill();
 
             // Pulse bloom
             ctx.beginPath();
             ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${(pulseAlpha * 0.22).toFixed(3)})`;
+            ctx.fillStyle = `rgba(${rgb}, ${(pulseAlpha * 0.22).toFixed(3)})`;
             ctx.fill();
           }
         }
@@ -491,18 +495,18 @@ export function NetworkSphereCanvas() {
           p.origNode.size * p.scaleFactor * (0.65 + zNorm * 0.45) + flash * 0.7,
         );
 
-        // Soft white glow halo
+        // Soft glow halo
         const haloRadius = radius * (2.2 + flash * 1.4);
         const haloAlpha = (alpha * (0.2 + flash * 0.25)).toFixed(3);
         ctx.beginPath();
         ctx.arc(p.x2d, p.y2d, haloRadius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${haloAlpha})`;
+        ctx.fillStyle = `rgba(${rgb}, ${haloAlpha})`;
         ctx.fill();
 
-        // Core solid white node
+        // Core solid node
         ctx.beginPath();
         ctx.arc(p.x2d, p.y2d, radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         ctx.fill();
       }
 
@@ -569,13 +573,13 @@ export function NetworkSphereCanvas() {
         // Particle core
         ctx.beginPath();
         ctx.arc(ap.currentX, ap.currentY, currentRadius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         ctx.fill();
 
-        // Soft white aura bloom
+        // Soft aura bloom
         ctx.beginPath();
         ctx.arc(ap.currentX, ap.currentY, currentRadius * 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.25).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.25).toFixed(3)})`;
         ctx.fill();
       }
 

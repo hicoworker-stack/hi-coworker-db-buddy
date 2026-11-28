@@ -4,16 +4,25 @@ import { cn } from "@/lib/utils";
 type LogoProps = {
   size?: number;
   className?: string;
+  imgClassName?: string;
   priority?: boolean;
   alt?: string;
+  src?: string;
 };
 
 /**
  * Componente oficial de logotipo Hi COWORKER con animación interactiva de red neuronal.
- * Usa el SVG original sin modificaciones (public/logo.svg) y muestra finas y sutiles
+ * Usa el SVG original sin modificaciones (public/logo.svg) por defecto y muestra finas y sutiles
  * conexiones luminosas inspiradas en redes neuronales al pasar el cursor o seleccionarlo.
  */
-export function Logo({ size = 32, className, priority = false, alt = "Hi COWORKER" }: LogoProps) {
+export function Logo({
+  size = 32,
+  className,
+  imgClassName,
+  priority = false,
+  alt = "Hi COWORKER",
+  src = "/logo.svg",
+}: LogoProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -36,7 +45,7 @@ export function Logo({ size = 32, className, priority = false, alt = "Hi COWORKE
 
       {/* Imagen principal del logo */}
       <img
-        src="/logo.svg"
+        src={src}
         alt={alt}
         width={size}
         height={size}
@@ -44,7 +53,10 @@ export function Logo({ size = 32, className, priority = false, alt = "Hi COWORKE
         decoding={priority ? "sync" : "async"}
         fetchPriority={priority ? "high" : "auto"}
         draggable={false}
-        className="relative z-10 select-none transition-transform duration-300 group-hover:scale-105 object-contain aspect-square max-w-full max-h-full"
+        className={cn(
+          "relative z-10 select-none transition-transform duration-300 group-hover:scale-105 object-contain aspect-square max-w-full max-h-full",
+          imgClassName,
+        )}
         style={{ background: "transparent" }}
       />
 

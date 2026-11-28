@@ -148,16 +148,16 @@ export function HeroShowcase() {
                 {/* Product Name & Short Value Phrase */}
                 <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
                   <div>
-                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
-                      <MessageSquare className="h-4 w-4 text-primary shrink-0" />
+                    <h2 className="font-display text-xs font-bold text-white tracking-[-0.02em] flex items-center gap-2">
+                      <MessageSquare className="h-4 w-4 text-zinc-100 shrink-0" />
                       <span>Vendedor IA</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 text-pretty">
+                    <p className="font-sans text-[11px] text-zinc-400 mt-0.5 text-pretty">
                       Ventas y cotizaciones automáticas 24/7 en canales de chat.
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-mono font-normal text-zinc-100 shrink-0">
+                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-100 animate-pulse" />
                     <span>Lead Calificado</span>
                   </div>
                 </div>
@@ -176,7 +176,7 @@ export function HeroShowcase() {
 
                   {/* AI Response */}
                   <div className="flex justify-start gap-2 items-start">
-                    <div className="h-5 w-5 rounded-full border border-primary/40 bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="h-5 w-5 rounded-full border border-white/25 bg-white/10 text-zinc-100 flex items-center justify-center shrink-0 mt-0.5">
                       <Zap className="h-3 w-3" />
                     </div>
                     <div className="bg-zinc-950 border border-zinc-800 text-zinc-100 px-3 py-2 rounded-2xl rounded-tl-xs max-w-[88%] text-[11px]">
@@ -184,7 +184,7 @@ export function HeroShowcase() {
                         ¡Hola! Sí, tenemos disponibilidad. El Plan Pro incluye IA conversacional
                         activa por $99/mes.
                       </p>
-                      <div className="mt-2 inline-flex items-center gap-1.5 bg-primary/10 border border-primary/30 text-primary px-2.5 py-1 rounded-lg text-[10px] font-semibold">
+                      <div className="mt-2 inline-flex items-center gap-1.5 bg-white/10 border border-white/25 text-zinc-100 px-2.5 py-1 rounded-lg text-[10px] font-semibold">
                         <CheckCircle2 className="h-3 w-3" />
                         <span>Venta en Proceso • Link de Pago Enviado</span>
                       </div>
@@ -198,23 +198,31 @@ export function HeroShowcase() {
                 {/* Conversion Indicator Bar */}
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Conversiones</span>
-                    <span className="text-xs font-bold text-primary">+38% este mes</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">Conversiones</span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-zinc-100">
+                      +38% este mes
+                    </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Cierre Automático</span>
-                    <span className="text-xs font-bold text-white">24 / 7</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">
+                      Cierre Automático
+                    </span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-white">
+                      24 / 7
+                    </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Score Lead</span>
-                    <span className="text-xs font-bold text-white">96 / 100</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">Score Lead</span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-white">
+                      96 / 100
+                    </span>
                   </div>
                 </div>
 
                 {/* Footer status */}
                 <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
                   <span className="flex items-center gap-1.5 text-zinc-300">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-zinc-100" />
                     Agente comercial autónomo integrado
                   </span>
                   <span className="font-mono text-[10px] text-zinc-400">ESTADO: ACTIVO</span>
@@ -235,15 +243,15 @@ export function HeroShowcase() {
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
                   <div>
-                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
-                      <Headphones className="h-4 w-4 text-primary shrink-0" />
+                    <h2 className="font-display text-xs font-bold text-white tracking-[-0.02em] flex items-center gap-2">
+                      <Headphones className="h-4 w-4 text-zinc-100 shrink-0" />
                       <span>Atención IA</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 text-pretty">
+                    <p className="font-sans text-[11px] text-zinc-400 mt-0.5 text-pretty">
                       Bandeja unificada con respuesta automatizada e instantánea.
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-mono font-normal text-zinc-100 shrink-0">
                     <Clock className="h-3 w-3" />
                     <span>Respuesta &lt; 2s</span>
                   </div>
@@ -258,7 +266,7 @@ export function HeroShowcase() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between p-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
-                        <MessageSquare className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <MessageSquare className="h-3.5 w-3.5 text-zinc-100 shrink-0" />
                         <div className="truncate">
                           <p className="font-semibold text-white truncate">Soporte Técnico #4102</p>
                           <p className="text-[10px] text-zinc-400 truncate">
@@ -266,7 +274,7 @@ export function HeroShowcase() {
                           </p>
                         </div>
                       </div>
-                      <span className="text-[9px] bg-primary/10 border border-primary/30 text-primary px-2 py-0.5 rounded font-medium shrink-0">
+                      <span className="text-[9px] bg-white/10 border border-white/25 text-zinc-100 px-2 py-0.5 rounded font-medium shrink-0">
                         Resuelto
                       </span>
                     </div>
@@ -294,26 +302,32 @@ export function HeroShowcase() {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5 flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-zinc-400 block">
+                      <span className="font-sans text-[10px] text-zinc-400 block">
                         Conversaciones Resueltas
                       </span>
-                      <span className="text-sm font-bold text-white">1,420 tickets</span>
+                      <span className="font-display text-sm font-bold tracking-[-0.02em] tabular-nums text-white">
+                        1,420 tickets
+                      </span>
                     </div>
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    <CheckCircle2 className="h-4 w-4 text-zinc-100" />
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5 flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-zinc-400 block">Tiempo Reducido</span>
-                      <span className="text-sm font-bold text-primary">-85% espera</span>
+                      <span className="font-sans text-[10px] text-zinc-400 block">
+                        Tiempo Reducido
+                      </span>
+                      <span className="font-display text-sm font-bold tracking-[-0.02em] tabular-nums text-zinc-100">
+                        -85% espera
+                      </span>
                     </div>
-                    <Clock className="h-4 w-4 text-primary" />
+                    <Clock className="h-4 w-4 text-zinc-100" />
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
                   <span className="flex items-center gap-1.5 text-zinc-300">
-                    <Headphones className="h-3.5 w-3.5 text-primary" />
+                    <Headphones className="h-3.5 w-3.5 text-zinc-100" />
                     Omnicanalidad inteligente activa
                   </span>
                   <span className="font-mono text-[10px] text-zinc-400">DISPONIBLE: 24/7</span>
@@ -334,15 +348,15 @@ export function HeroShowcase() {
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
                   <div>
-                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
-                      <Target className="h-4 w-4 text-primary shrink-0" />
+                    <h2 className="font-display text-xs font-bold text-white tracking-[-0.02em] flex items-center gap-2">
+                      <Target className="h-4 w-4 text-zinc-100 shrink-0" />
                       <span>Marketing IA</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                    <p className="font-sans text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
                       Dashboard de campañas y embudo de conversión automatizado.
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-mono font-normal text-zinc-100 shrink-0">
                     <TrendingUp className="h-3 w-3" />
                     <span>ROAS 4.8x</span>
                   </div>
@@ -351,8 +365,10 @@ export function HeroShowcase() {
                 {/* Campaign Funnel Mockup */}
                 <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px] font-medium">
-                    <span className="text-zinc-300">Embudo de Conversión Activo</span>
-                    <span className="text-primary font-bold">1,840 Leads Generados</span>
+                    <span className="font-sans text-zinc-300">Embudo de Conversión Activo</span>
+                    <span className="font-display text-zinc-100 font-bold tracking-[-0.02em] tabular-nums">
+                      1,840 Leads Generados
+                    </span>
                   </div>
 
                   {/* Visual Funnel Bar */}
@@ -362,7 +378,9 @@ export function HeroShowcase() {
                       <div className="flex-1 bg-zinc-800 rounded-full h-2 overflow-hidden">
                         <div className="bg-zinc-500 h-full w-[90%]" />
                       </div>
-                      <span className="text-zinc-300 font-mono w-10 text-right">42.5k</span>
+                      <span className="font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-300 w-10 text-right">
+                        42.5k
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -370,15 +388,19 @@ export function HeroShowcase() {
                       <div className="flex-1 bg-zinc-800 rounded-full h-2 overflow-hidden">
                         <div className="bg-zinc-400 h-full w-[60%]" />
                       </div>
-                      <span className="text-zinc-300 font-mono w-10 text-right">3.8k</span>
+                      <span className="font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-300 w-10 text-right">
+                        3.8k
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <span className="w-16 text-zinc-400 truncate">Leads</span>
                       <div className="flex-1 bg-zinc-800 rounded-full h-2 overflow-hidden">
-                        <div className="bg-primary h-full w-[40%]" />
+                        <div className="bg-zinc-100 h-full w-[40%]" />
                       </div>
-                      <span className="text-primary font-bold font-mono w-10 text-right">1.8k</span>
+                      <span className="font-display text-zinc-100 font-bold tracking-[-0.02em] tabular-nums w-10 text-right">
+                        1.8k
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -386,23 +408,33 @@ export function HeroShowcase() {
                 {/* Metrics Grid */}
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Automatizaciones</span>
-                    <span className="text-xs font-bold text-white">4 Activas</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">
+                      Automatizaciones
+                    </span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-white">
+                      4 Activas
+                    </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Costo por Lead</span>
-                    <span className="text-xs font-bold text-primary">-45% menor</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">
+                      Costo por Lead
+                    </span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-zinc-100">
+                      -45% menor
+                    </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Tasa Clic</span>
-                    <span className="text-xs font-bold text-white">8.9%</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">Tasa Clic</span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-white">
+                      8.9%
+                    </span>
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
                   <span className="flex items-center gap-1.5 text-zinc-300">
-                    <Target className="h-3.5 w-3.5 text-primary" />
+                    <Target className="h-3.5 w-3.5 text-zinc-100" />
                     Captación continua de prospectos
                   </span>
                   <span className="font-mono text-[10px] text-zinc-400">CAMPAÑAS: OK</span>
@@ -423,15 +455,15 @@ export function HeroShowcase() {
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
                   <div>
-                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
-                      <Boxes className="h-4 w-4 text-primary shrink-0" />
+                    <h2 className="font-display text-xs font-bold text-white tracking-[-0.02em] flex items-center gap-2">
+                      <Boxes className="h-4 w-4 text-zinc-100 shrink-0" />
                       <span>Inventario Inteligente</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                    <p className="font-sans text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
                       Control de stock, alertas de reposición y predicción de demanda.
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-mono font-normal text-zinc-100 shrink-0">
                     <Boxes className="h-3 w-3" />
                     <span>Stock Sincronizado</span>
                   </div>
@@ -439,7 +471,7 @@ export function HeroShowcase() {
 
                 {/* Inventory Table Mockup */}
                 <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-400 font-mono">
                     <span>Producto</span>
                     <span>Stock / Estado</span>
                   </div>
@@ -451,8 +483,10 @@ export function HeroShowcase() {
                         <p className="text-[9px] text-zinc-400">Más vendido este mes</p>
                       </div>
                       <div className="text-right">
-                        <span className="text-[11px] font-bold text-white block">142 un.</span>
-                        <span className="text-[9px] text-primary">Stock Normal</span>
+                        <span className="font-display text-[11px] font-bold tracking-[-0.02em] tabular-nums text-white block">
+                          142 un.
+                        </span>
+                        <span className="font-mono text-[9px] text-zinc-100">Stock Normal</span>
                       </div>
                     </div>
 
@@ -462,8 +496,10 @@ export function HeroShowcase() {
                         <p className="text-[9px] text-zinc-400">Predicción: +28% demanda</p>
                       </div>
                       <div className="text-right">
-                        <span className="text-[11px] font-bold text-amber-400 block">12 un.</span>
-                        <span className="text-[9px] text-amber-400/90 flex items-center gap-0.5 justify-end">
+                        <span className="font-display text-[11px] font-bold tracking-[-0.02em] tabular-nums text-amber-400 block">
+                          12 un.
+                        </span>
+                        <span className="font-mono text-[9px] text-amber-400/90 flex items-center gap-0.5 justify-end">
                           <AlertTriangle className="h-2.5 w-2.5" />
                           <span>Reposición</span>
                         </span>
@@ -475,21 +511,25 @@ export function HeroShowcase() {
                 {/* Prediction Metrics */}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5">
-                    <span className="text-[10px] text-zinc-400 block">Predicción IA</span>
-                    <span className="text-xs font-bold text-primary">
+                    <span className="font-sans text-[10px] text-zinc-400 block">Predicción IA</span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-zinc-100">
                       +28% demanda próxima semana
                     </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2.5">
-                    <span className="text-[10px] text-zinc-400 block">Alertas Automáticas</span>
-                    <span className="text-xs font-bold text-white">Activas sin quiebres</span>
+                    <span className="font-sans text-[10px] text-zinc-400 block">
+                      Alertas Automáticas
+                    </span>
+                    <span className="font-sans text-xs font-medium text-white">
+                      Activas sin quiebres
+                    </span>
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
                   <span className="flex items-center gap-1.5 text-zinc-300">
-                    <Boxes className="h-3.5 w-3.5 text-primary" />
+                    <Boxes className="h-3.5 w-3.5 text-zinc-100" />
                     Optimización operativa de inventario
                   </span>
                   <span className="font-mono text-[10px] text-zinc-400">ALERTA: OK</span>
@@ -510,15 +550,15 @@ export function HeroShowcase() {
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800/60 pb-2.5">
                   <div>
-                    <h2 className="text-xs font-bold text-white tracking-tight flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-primary shrink-0" />
+                    <h2 className="font-display text-xs font-bold text-white tracking-[-0.02em] flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-zinc-100 shrink-0" />
                       <span>Escáner Empresarial</span>
                     </h2>
-                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
+                    <p className="font-sans text-[11px] text-zinc-400 mt-0.5 truncate max-w-[280px] sm:max-w-none">
                       Diagnóstico integral con recomendaciones prioritarias.
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-mono text-primary font-medium shrink-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-mono font-normal text-zinc-100 shrink-0">
                     <FileText className="h-3 w-3" />
                     <span>Informe Listo</span>
                   </div>
@@ -528,23 +568,23 @@ export function HeroShowcase() {
                 <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] uppercase text-zinc-400 font-semibold block">
+                      <span className="font-sans text-[10px] uppercase text-zinc-400 font-medium block">
                         Puntaje General del Negocio
                       </span>
-                      <span className="text-base font-bold text-white">
+                      <span className="font-display text-base font-bold tracking-[-0.02em] tabular-nums text-white">
                         88 / 100 • Salud Digital Alta
                       </span>
                     </div>
-                    <div className="h-9 w-9 rounded-full border border-primary/40 bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                    <div className="font-display h-9 w-9 rounded-full border border-white/25 bg-white/10 text-zinc-100 flex items-center justify-center font-bold tracking-[-0.02em] tabular-nums text-xs">
                       88%
                     </div>
                   </div>
 
                   <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-2.5 space-y-1">
-                    <span className="text-[10px] text-primary font-medium block">
+                    <span className="text-[10px] text-zinc-100 font-medium block">
                       Oportunidad Prioritaria Detectada
                     </span>
-                    <p className="text-xs text-zinc-200 font-medium">
+                    <p className="font-sans text-xs text-zinc-200 font-medium">
                       Automatizar seguimiento de cotizaciones pendientes para incrementar ventas un
                       25%.
                     </p>
@@ -554,22 +594,30 @@ export function HeroShowcase() {
                 {/* Key Indicators */}
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Digitalización</span>
-                    <span className="text-xs font-bold text-white">92%</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">
+                      Digitalización
+                    </span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-white">
+                      92%
+                    </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Operación</span>
-                    <span className="text-xs font-bold text-white">85%</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">Operación</span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-white">
+                      85%
+                    </span>
                   </div>
                   <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-400">Ventas</span>
-                    <span className="text-xs font-bold text-primary">87%</span>
+                    <span className="font-sans block text-[10px] text-zinc-400">Ventas</span>
+                    <span className="font-display text-xs font-bold tracking-[-0.02em] tabular-nums text-zinc-100">
+                      87%
+                    </span>
                   </div>
                 </div>
 
                 {/* Bottom CTA Button mockup */}
                 <div className="flex items-center justify-between gap-3 pt-1">
-                  <button className="flex-1 py-2 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm hover:opacity-95 transition-opacity">
+                  <button className="font-sans flex-1 py-2 px-3 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer shadow-sm hover:opacity-95 transition-opacity">
                     <span>Ver diagnóstico</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
@@ -578,7 +626,7 @@ export function HeroShowcase() {
                 {/* Footer */}
                 <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
                   <span className="flex items-center gap-1.5 text-zinc-300">
-                    <Activity className="h-3.5 w-3.5 text-primary" />
+                    <Activity className="h-3.5 w-3.5 text-zinc-100" />
                     Evaluación automatizada de 5 áreas clave
                   </span>
                   <span className="font-mono text-[10px] text-zinc-400">ID: DIAG-MYPE</span>
@@ -598,7 +646,7 @@ export function HeroShowcase() {
                 aria-label={`Ver producto ${idx + 1}`}
                 className={`transition-all duration-300 rounded-full cursor-pointer ${
                   activeIndex === idx
-                    ? "w-6 h-2 bg-primary"
+                    ? "w-6 h-2 bg-zinc-100"
                     : "w-2 h-2 bg-zinc-700 hover:bg-zinc-500"
                 }`}
               />
@@ -607,7 +655,7 @@ export function HeroShowcase() {
 
           <span className="text-[10px] text-zinc-400 font-medium flex items-center gap-1">
             {isHovered ? (
-              <span className="text-primary font-medium animate-pulse">• Rotación pausada</span>
+              <span className="text-zinc-100 font-medium animate-pulse">• Rotación pausada</span>
             ) : (
               <span>Producto {activeIndex + 1} de 5</span>
             )}

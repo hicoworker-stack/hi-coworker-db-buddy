@@ -56,8 +56,10 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h1 className="font-display text-7xl font-bold tracking-[-0.02em] text-foreground">404</h1>
+        <h2 className="font-display mt-4 text-xl font-semibold tracking-[-0.02em] text-foreground">
+          Page not found
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
           The page you're looking for doesn't exist or has been moved.
         </p>
@@ -84,7 +86,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="font-display text-xl font-semibold tracking-[-0.02em] text-foreground">
           This page didn't load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -133,6 +135,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "twitter:description", content: description },
       ],
       links: [
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        {
+          rel: "preconnect",
+          href: "https://fonts.gstatic.com",
+          crossOrigin: "anonymous",
+        },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@600;700&display=swap",
+        },
         { rel: "stylesheet", href: appCss },
         { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
         { rel: "apple-touch-icon", href: "/logo.svg" },
@@ -170,9 +182,17 @@ function RootComponent() {
 
   useEffect(() => {
     setMounted(true);
-    // Show splash screen only on first entry per browser session
-    if (typeof window !== "undefined" && !sessionStorage.getItem("hicoworker_splash_shown")) {
-      setShowSplash(true);
+    if (typeof window !== "undefined") {
+      const savedTheme = localStorage.getItem("hicoworker_theme");
+      if (savedTheme === "light") {
+        document.documentElement.classList.remove("dark");
+      } else {
+        document.documentElement.classList.add("dark");
+      }
+      // Show splash screen only on first entry per browser session
+      if (!sessionStorage.getItem("hicoworker_splash_shown")) {
+        setShowSplash(true);
+      }
     }
   }, []);
 

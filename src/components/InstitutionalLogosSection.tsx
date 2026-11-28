@@ -55,7 +55,7 @@ export function InstitutionalLogosSection() {
               <img
                 src={item.src}
                 alt={item.alt}
-                className="max-h-[44px] sm:max-h-[58px] md:max-h-[68px] w-auto max-w-[85%] object-contain transition-transform duration-300 hover:scale-105"
+                className="max-h-[44px] sm:max-h-[58px] md:max-h-[68px] w-auto max-w-[85%] object-contain transition-transform duration-300 hover:scale-105 invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0"
                 loading="eager"
               />
             </div>
@@ -76,7 +76,7 @@ export function InstitutionalLogosSection() {
               <img
                 src={item.src}
                 alt={item.alt}
-                className="max-h-[44px] sm:max-h-[58px] md:max-h-[68px] w-auto max-w-[85%] object-contain transition-transform duration-300 hover:scale-105"
+                className="max-h-[44px] sm:max-h-[58px] md:max-h-[68px] w-auto max-w-[85%] object-contain transition-transform duration-300 hover:scale-105 invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0"
                 loading="eager"
               />
             </div>

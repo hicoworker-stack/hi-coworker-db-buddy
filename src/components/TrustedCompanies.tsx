@@ -48,7 +48,7 @@ export function TrustedCompanies() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Minimalist section title */}
         <div className="text-center mb-8 sm:mb-10">
-          <h3 className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground/70 font-medium">
+          <h3 className="font-display text-xs font-semibold uppercase tracking-[-0.02em] text-muted-foreground dark:text-muted-foreground/70">
             Empresas que confiaron en nosotros
           </h3>
         </div>
@@ -74,7 +74,7 @@ export function TrustedCompanies() {
                   src={company.src}
                   alt={company.name}
                   loading="eager"
-                  className="h-16 sm:h-20 md:h-20 w-auto max-w-[260px] sm:max-w-[340px] object-contain opacity-100"
+                  className="h-16 sm:h-20 md:h-20 w-auto max-w-[260px] sm:max-w-[340px] object-contain opacity-100 invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0"
                 />
               </div>
             ))}
@@ -94,7 +94,7 @@ export function TrustedCompanies() {
                   src={company.src}
                   alt={company.name}
                   loading="eager"
-                  className="h-16 sm:h-20 md:h-20 w-auto max-w-[260px] sm:max-w-[340px] object-contain opacity-100"
+                  className="h-16 sm:h-20 md:h-20 w-auto max-w-[260px] sm:max-w-[340px] object-contain opacity-100 invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0"
                 />
               </div>
             ))}

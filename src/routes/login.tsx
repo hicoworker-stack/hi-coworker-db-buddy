@@ -330,14 +330,18 @@ function Login() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2" aria-label="Hi COWORKER — Inicio">
             <Logo size={28} priority className="h-7 w-7" />
-            <span className="text-sm font-semibold tracking-tight">Hi COWORKER</span>
+            <span className="font-display text-sm font-semibold tracking-[-0.02em]">
+              Hi COWORKER
+            </span>
           </Link>
         </div>
       </header>
 
       <main className="flex min-h-[70vh] items-center justify-center px-6 py-12">
         <div className="w-full max-w-md rounded-2xl border border-border/70 bg-card/40 p-8 shadow-xs">
-          <h1 className="text-2xl font-semibold">Inicia sesión o regístrate</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.02em]">
+            Inicia sesión o regístrate
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Accede a tu cuenta de Hi COWORKER para continuar.
           </p>

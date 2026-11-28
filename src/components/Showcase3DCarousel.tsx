@@ -170,12 +170,12 @@ export function Showcase3DCarousel() {
   return (
     <section
       id="ejemplos"
-      className="relative border-b border-white/5 py-20 lg:py-28 overflow-hidden bg-transparent text-zinc-100 selection:bg-zinc-800 selection:text-white"
+      className="relative border-b border-border/60 py-20 lg:py-28 overflow-hidden bg-transparent text-foreground selection:bg-zinc-800 selection:text-white"
     >
-      {/* Background ambient lighting - Pure Monochrome White Glow */}
+      {/* Background ambient lighting - Pure Monochrome Glow */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[900px] rounded-full blur-[160px] opacity-[0.07]"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[900px] rounded-full blur-[160px] opacity-[0.03] dark:opacity-[0.07]"
         style={{
           background: "radial-gradient(ellipse at center, #ffffff, transparent 70%)",
         }}
@@ -186,19 +186,14 @@ export function Showcase3DCarousel() {
         <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-12 sm:mb-16">
           {/* Eyebrow badge text without outer box container */}
           <div className="mb-4">
-            <span className="tracking-[0.2em] uppercase text-xs font-mono text-zinc-400">
+            <span className="tracking-[0.2em] uppercase text-xs font-mono text-muted-foreground">
               Productos
             </span>
           </div>
 
-          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
+          <h2 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.02em] text-foreground">
             Soluciones que construimos
           </h2>
-
-          <p className="mt-4 text-sm sm:text-base lg:text-lg text-zinc-400 leading-relaxed max-w-2xl">
-            Explora algunos de los productos tecnológicos que nuestros jóvenes innovadores pueden
-            desarrollar para empresas y emprendedores.
-          </p>
         </div>
 
         {/* 3D Roulette Carousel Stage */}
@@ -215,14 +210,14 @@ export function Showcase3DCarousel() {
                 <button
                   key={prod.id}
                   onClick={() => setActiveIndex(idx)}
-                  className={`px-3 py-1 text-[11px] transition-all duration-300 whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                  className={`font-sans px-3 py-1 text-[11px] transition-all duration-300 whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
                     isActive
-                      ? "text-white font-semibold opacity-100 tracking-wide"
-                      : "text-zinc-500 font-normal opacity-50 hover:opacity-85 hover:text-zinc-300"
+                      ? "text-foreground font-medium opacity-100"
+                      : "text-muted-foreground font-normal opacity-60 hover:opacity-95 hover:text-foreground"
                   }`}
                 >
                   <prod.icon
-                    className={`h-3 w-3 transition-colors duration-300 ${isActive ? "text-white" : "text-zinc-500"}`}
+                    className={`h-3 w-3 transition-colors duration-300 ${isActive ? "text-foreground" : "text-muted-foreground"}`}
                   />
                   <span>{prod.name.split(" ")[0]}</span>
                 </button>
@@ -236,7 +231,7 @@ export function Showcase3DCarousel() {
             <button
               onClick={prevSlide}
               aria-label="Anterior"
-              className="absolute left-1 sm:left-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-zinc-800/80 bg-zinc-950/80 text-zinc-400 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-300 hover:border-zinc-500 hover:text-white hover:bg-zinc-900 shadow-lg cursor-pointer"
+              className="absolute left-1 sm:left-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-border/80 bg-background/90 text-muted-foreground opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-300 hover:border-foreground/40 hover:text-foreground hover:bg-card shadow-lg cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -245,7 +240,7 @@ export function Showcase3DCarousel() {
             <button
               onClick={nextSlide}
               aria-label="Siguiente"
-              className="absolute right-1 sm:right-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-zinc-800/80 bg-zinc-950/80 text-zinc-400 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-300 hover:border-zinc-500 hover:text-white hover:bg-zinc-900 shadow-lg cursor-pointer"
+              className="absolute right-1 sm:right-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-border/80 bg-background/90 text-muted-foreground opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-300 hover:border-foreground/40 hover:text-foreground hover:bg-card shadow-lg cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -286,10 +281,10 @@ export function Showcase3DCarousel() {
                     zIndex,
                     transformStyle: "preserve-3d",
                   }}
-                  className={`absolute w-[94%] sm:w-[82%] md:w-[72%] lg:w-[65%] h-full rounded-2xl border p-4 sm:p-5 backdrop-blur-md flex flex-col justify-between select-none cursor-pointer transition-all duration-500 ${
+                  className={`absolute w-[94%] sm:w-[82%] md:w-[72%] lg:w-[65%] h-full rounded-2xl border p-4 sm:p-5 backdrop-blur-md flex flex-col justify-between select-none cursor-pointer transition-all duration-500 text-zinc-100 ${
                     isCenter
-                      ? "border-white/10 bg-white/[0.02] shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
-                      : "border-white/5 bg-white/[0.005] shadow-none"
+                      ? "border-zinc-800 dark:border-white/10 bg-zinc-950/95 dark:bg-white/[0.02] shadow-[0_20px_50px_rgba(0,0,0,0.22)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
+                      : "border-zinc-800/70 dark:border-white/5 bg-zinc-950/85 dark:bg-white/[0.005] shadow-none"
                   }`}
                 >
                   {/* Header Bar inside SaaS Mockup */}
@@ -302,7 +297,7 @@ export function Showcase3DCarousel() {
                       </div>
                       <div className="flex items-center gap-2">
                         <product.icon className="h-4 w-4 text-zinc-100" />
-                        <span className="text-xs font-bold text-zinc-100 tracking-tight truncate max-w-[160px] sm:max-w-[220px]">
+                        <span className="font-display text-xs font-semibold text-zinc-100 tracking-[-0.02em] truncate max-w-[160px] sm:max-w-[220px]">
                           {product.name}
                         </span>
                       </div>
@@ -310,11 +305,11 @@ export function Showcase3DCarousel() {
 
                     <div className="flex items-center gap-2">
                       {/* Category Pill */}
-                      <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-zinc-900/50 border border-white/5 text-[10px] font-medium text-zinc-400">
+                      <span className="hidden sm:inline-block font-sans px-2 py-0.5 rounded bg-zinc-900/50 border border-white/5 text-[10px] font-medium text-zinc-400">
                         {product.category}
                       </span>
                       {/* Demo Badge */}
-                      <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 text-black text-[10px] font-bold tracking-wide">
+                      <span className="font-mono font-normal px-2.5 py-0.5 rounded-full bg-zinc-100 text-black text-[10px]">
                         {product.badge}
                       </span>
                     </div>
@@ -328,12 +323,12 @@ export function Showcase3DCarousel() {
                   {/* Footer Info inside Card */}
                   <div className="pt-3 mt-2 border-t border-white/10 flex items-center justify-between shrink-0">
                     <div className="pr-4">
-                      <p className="text-xs sm:text-sm font-medium text-zinc-300 line-clamp-1">
+                      <p className="font-sans text-xs sm:text-sm font-normal text-zinc-300 line-clamp-1">
                         {product.description}
                       </p>
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-1 text-[11px] font-semibold text-zinc-200 group-hover:translate-x-1 transition-transform">
+                    <div className="font-sans shrink-0 flex items-center gap-1 text-[11px] font-medium text-zinc-200 group-hover:translate-x-1 transition-transform">
                       <span>Vista Previa</span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </div>
@@ -344,11 +339,15 @@ export function Showcase3DCarousel() {
           </div>
 
           {/* Subdued Bottom Counter Info - Non-Intrusive */}
-          <div className="mt-6 sm:mt-8 flex items-center justify-center gap-2 text-[11px] font-mono text-zinc-500 opacity-60 group-hover:opacity-100 transition-opacity duration-300">
-            <span className="text-zinc-200 font-bold">0{activeIndex + 1}</span>
+          <div className="mt-6 sm:mt-8 flex items-center justify-center gap-2 text-[11px] font-mono text-muted-foreground opacity-75 group-hover:opacity-100 transition-opacity duration-300">
+            <span className="font-display text-foreground font-bold tracking-[-0.02em] tabular-nums">
+              0{activeIndex + 1}
+            </span>
             <span>/</span>
-            <span>10</span>
-            <span className="hidden sm:inline text-zinc-500 pl-1">— {currentProduct.name}</span>
+            <span className="font-display tracking-[-0.02em] tabular-nums font-semibold">10</span>
+            <span className="hidden sm:inline font-sans text-muted-foreground pl-1">
+              — {currentProduct.name}
+            </span>
           </div>
         </div>
       </div>
@@ -376,7 +375,7 @@ function ProductMockupContent({ productId }: { productId: string }) {
               <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px] border border-zinc-700 flex items-center gap-1 font-mono">
                 <Filter className="h-2.5 w-2.5" /> Serie F001
               </span>
-              <span className="px-2 py-0.5 rounded bg-white text-black text-[10px] font-bold">
+              <span className="font-sans px-2 py-0.5 rounded bg-white text-black text-[10px] font-medium">
                 + Nueva Factura
               </span>
             </div>
@@ -385,26 +384,32 @@ function ProductMockupContent({ productId }: { productId: string }) {
           {/* Metrics Overview */}
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-zinc-900/80 p-2.5 rounded-lg border border-zinc-800">
-              <span className="text-[10px] text-zinc-400 block font-medium">Facturado Mes</span>
-              <span className="font-mono font-bold text-white text-sm">S/ 148,250.00</span>
-              <span className="text-[9px] text-zinc-400 font-mono block mt-0.5">
+              <span className="font-sans text-[10px] text-zinc-400 block font-medium">
+                Facturado Mes
+              </span>
+              <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white text-sm">
+                S/ 148,250.00
+              </span>
+              <span className="font-display text-[9px] font-semibold tracking-[-0.02em] tabular-nums text-zinc-400 block mt-0.5">
                 +14.2% vs mes anterior
               </span>
             </div>
             <div className="bg-zinc-900/80 p-2.5 rounded-lg border border-zinc-800">
-              <span className="text-[10px] text-zinc-400 block font-medium">
+              <span className="font-sans text-[10px] text-zinc-400 block font-medium">
                 Comprobantes SUNAT
               </span>
-              <span className="font-mono font-bold text-white text-sm">1,420 Emitidos</span>
+              <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white text-sm">
+                1,420 Emitidos
+              </span>
               <span className="text-[9px] text-zinc-300 font-mono block mt-0.5">
                 0 Observaciones
               </span>
             </div>
             <div className="bg-zinc-900/80 p-2.5 rounded-lg border border-zinc-800">
-              <span className="text-[10px] text-zinc-400 block font-medium">
+              <span className="font-sans text-[10px] text-zinc-400 block font-medium">
                 Conexión con SUNAT
               </span>
-              <span className="font-mono font-bold text-white text-xs flex items-center gap-1 mt-0.5">
+              <span className="font-mono font-normal text-white text-xs flex items-center gap-1 mt-0.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-zinc-200" /> CONECTADO
               </span>
               <span className="text-[9px] text-zinc-500 font-mono block">En línea</span>
@@ -421,30 +426,38 @@ function ProductMockupContent({ productId }: { productId: string }) {
             </div>
             <div className="p-2 space-y-1.5 text-[11px] font-mono">
               <div className="flex justify-between items-center border-b border-zinc-800/40 pb-1">
-                <span className="text-zinc-200 font-bold">F001-008920</span>
-                <span className="text-zinc-400 truncate max-w-[120px]">
+                <span className="text-zinc-200 font-normal">F001-008920</span>
+                <span className="font-sans text-zinc-400 truncate max-w-[120px]">
                   Constructora del Sur S.A.C.
                 </span>
-                <span className="font-bold text-white">S/ 34,800.00</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-200 border border-zinc-700">
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                  S/ 34,800.00
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-200 border border-zinc-700 font-mono font-normal">
                   Aceptado por SUNAT
                 </span>
               </div>
               <div className="flex justify-between items-center border-b border-zinc-800/40 pb-1">
-                <span className="text-zinc-200 font-bold">B001-001429</span>
-                <span className="text-zinc-400 truncate max-w-[120px]">
+                <span className="text-zinc-200 font-normal">B001-001429</span>
+                <span className="font-sans text-zinc-400 truncate max-w-[120px]">
                   Comercializadora Perú S.R.L.
                 </span>
-                <span className="font-bold text-white">S/ 4,250.00</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-200 border border-zinc-700">
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                  S/ 4,250.00
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-200 border border-zinc-700 font-mono font-normal">
                   Aceptado por SUNAT
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-zinc-200 font-bold">F001-008919</span>
-                <span className="text-zinc-400 truncate max-w-[120px]">Inversiones Huancayo</span>
-                <span className="font-bold text-white">S/ 18,900.00</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-200 border border-zinc-700">
+                <span className="text-zinc-200 font-normal">F001-008919</span>
+                <span className="font-sans text-zinc-400 truncate max-w-[120px]">
+                  Inversiones Huancayo
+                </span>
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                  S/ 18,900.00
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-200 border border-zinc-700 font-mono font-normal">
                   Aceptado por SUNAT
                 </span>
               </div>
@@ -460,7 +473,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800 text-[11px]">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-white" />
-              <span className="font-bold text-white">Bandeja de WhatsApp Business</span>
+              <span className="font-display font-semibold tracking-[-0.02em] text-white">
+                Bandeja de WhatsApp Business
+              </span>
             </div>
             <span className="text-zinc-400 text-[10px] font-mono">18 Vendedores Activos</span>
           </div>
@@ -468,56 +483,72 @@ function ProductMockupContent({ productId }: { productId: string }) {
           {/* Kanban Board Columns */}
           <div className="grid grid-cols-3 gap-2 flex-1">
             <div className="bg-zinc-900/50 p-2 rounded-lg border border-zinc-800/80 flex flex-col justify-between">
-              <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono font-bold border-b border-zinc-800 pb-1 mb-1.5">
+              <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono font-normal border-b border-zinc-800 pb-1 mb-1.5">
                 <span>NUEVA CONSULTA (4)</span>
-                <span className="text-zinc-200">S/ 45k</span>
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-zinc-200">
+                  S/ 45k
+                </span>
               </div>
               <div className="bg-zinc-950 p-2 rounded border border-zinc-800 space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-zinc-200 text-[11px]">
+                  <span className="font-sans font-medium text-zinc-200 text-[11px]">
                     Inversiones San Antonio
                   </span>
                 </div>
                 <p className="text-[9px] text-zinc-400">Solicitó catálogo y precios</p>
                 <div className="pt-1 border-t border-zinc-800/60 flex justify-between items-center text-[9px] text-zinc-500 font-mono">
                   <span>Hace 3m</span>
-                  <span className="text-zinc-300">S/ 25,000</span>
+                  <span className="font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-300">
+                    S/ 25,000
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className="bg-zinc-900/50 p-2 rounded-lg border border-zinc-800/80 flex flex-col justify-between">
-              <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono font-bold border-b border-zinc-800 pb-1 mb-1.5">
+              <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono font-normal border-b border-zinc-800 pb-1 mb-1.5">
                 <span>COTIZACIÓN (3)</span>
-                <span className="text-zinc-200">S/ 80k</span>
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-zinc-200">
+                  S/ 80k
+                </span>
               </div>
               <div className="bg-zinc-950 p-2 rounded border border-zinc-700 shadow-md space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-white text-[11px]">Minera Huancavelica</span>
+                  <span className="font-sans font-medium text-white text-[11px]">
+                    Minera Huancavelica
+                  </span>
                   <span className="h-1.5 w-1.5 rounded-full bg-white" />
                 </div>
                 <p className="text-[9px] text-zinc-300">Propuesta enviada por chat</p>
                 <div className="pt-1 border-t border-zinc-800/60 flex justify-between items-center text-[9px] text-zinc-400 font-mono">
                   <span>Hoy 11:20 am</span>
-                  <span className="text-white font-bold">S/ 80,000</span>
+                  <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                    S/ 80,000
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className="bg-zinc-900/50 p-2 rounded-lg border border-zinc-800/80 flex flex-col justify-between">
-              <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono font-bold border-b border-zinc-800 pb-1 mb-1.5">
+              <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono font-normal border-b border-zinc-800 pb-1 mb-1.5">
                 <span>VENTAS (8)</span>
-                <span className="text-zinc-200">S/ 120k</span>
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-zinc-200">
+                  S/ 120k
+                </span>
               </div>
               <div className="bg-zinc-950 p-2 rounded border border-zinc-800 space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-zinc-200 text-[11px]">Grupo Retail Perú</span>
+                  <span className="font-sans font-medium text-zinc-200 text-[11px]">
+                    Grupo Retail Perú
+                  </span>
                   <Check className="h-3 w-3 text-white" />
                 </div>
                 <p className="text-[9px] text-zinc-400">Pago Recibido y Confirmado</p>
                 <div className="pt-1 border-t border-zinc-800/60 flex justify-between items-center text-[9px] text-zinc-500 font-mono">
                   <span>Ayer</span>
-                  <span className="text-zinc-300">S/ 120,000</span>
+                  <span className="font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-300">
+                    S/ 120,000
+                  </span>
                 </div>
               </div>
             </div>
@@ -532,7 +563,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
             <div className="flex items-center gap-2">
               <Bot className="h-4 w-4 text-white" />
-              <span className="font-bold text-white">Asistente Virtual de Atención</span>
+              <span className="font-display font-semibold tracking-[-0.02em] text-white">
+                Asistente Virtual de Atención
+              </span>
             </div>
             <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 text-[10px] font-mono border border-zinc-700">
               Precisión: 99.4%
@@ -543,16 +576,16 @@ function ProductMockupContent({ productId }: { productId: string }) {
           <div className="space-y-2 bg-zinc-950 p-3 rounded-lg border border-zinc-800/80 flex-1 overflow-hidden flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-start gap-2">
-                <div className="h-5 w-5 rounded bg-zinc-800 text-zinc-300 flex items-center justify-center text-[9px] font-mono font-bold shrink-0 border border-zinc-700">
+                <div className="h-5 w-5 rounded bg-zinc-800 text-zinc-300 flex items-center justify-center text-[9px] font-mono font-normal shrink-0 border border-zinc-700">
                   U
                 </div>
-                <div className="bg-zinc-900 p-2 rounded-lg rounded-tl-none border border-zinc-800 text-[10px] text-zinc-300 max-w-[85%]">
+                <div className="font-sans bg-zinc-900 p-2 rounded-lg rounded-tl-none border border-zinc-800 text-[10px] text-zinc-300 max-w-[85%]">
                   ¿Cómo puedo activar la emisión automática de mis boletas de venta?
                 </div>
               </div>
 
               <div className="flex items-start gap-2 flex-row-reverse">
-                <div className="h-5 w-5 rounded bg-white text-black flex items-center justify-center text-[9px] font-mono font-bold shrink-0">
+                <div className="h-5 w-5 rounded bg-white text-black flex items-center justify-center text-[9px] font-mono font-normal shrink-0">
                   IA
                 </div>
                 <div className="bg-zinc-900/90 p-2.5 rounded-lg rounded-tr-none border border-zinc-700 text-[10px] text-zinc-200 max-w-[88%] space-y-1.5">
@@ -560,7 +593,7 @@ function ProductMockupContent({ productId }: { productId: string }) {
                     Puedes activarlo en segundos ingresando a tu Panel de Control en el menú de
                     Configuración de Ventas.
                   </p>
-                  <div className="bg-black p-1.5 rounded text-[9px] text-zinc-400 border border-zinc-800 truncate">
+                  <div className="font-mono bg-black p-1.5 rounded text-[9px] text-zinc-400 border border-zinc-800 truncate">
                     Ir a: Panel de Control ➔ Configuración ➔ Facturación Automática
                   </div>
                 </div>
@@ -569,7 +602,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
 
             <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[10px] text-zinc-400 font-mono">
               <span>Atención automática: 94% de casos</span>
-              <span className="text-zinc-200">Satisfacción: 4.9 / 5.0</span>
+              <span className="font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-200">
+                Satisfacción: 4.9 / 5.0
+              </span>
             </div>
           </div>
         </div>
@@ -581,25 +616,35 @@ function ProductMockupContent({ productId }: { productId: string }) {
           {/* Top Key Metrics */}
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-zinc-900/80 p-2 rounded-lg border border-zinc-800">
-              <span className="text-[10px] text-zinc-400 block font-medium">
+              <span className="font-sans text-[10px] text-zinc-400 block font-medium">
                 Flujo de Caja Real
               </span>
-              <span className="font-mono font-bold text-white text-sm">S/ 342,800.00</span>
+              <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white text-sm">
+                S/ 342,800.00
+              </span>
             </div>
             <div className="bg-zinc-900/80 p-2 rounded-lg border border-zinc-800">
-              <span className="text-[10px] text-zinc-400 block font-medium">Gastos del Mes</span>
-              <span className="font-mono font-bold text-zinc-300 text-sm">S/ 89,400.00</span>
+              <span className="font-sans text-[10px] text-zinc-400 block font-medium">
+                Gastos del Mes
+              </span>
+              <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-zinc-300 text-sm">
+                S/ 89,400.00
+              </span>
             </div>
             <div className="bg-zinc-900/80 p-2 rounded-lg border border-zinc-800">
-              <span className="text-[10px] text-zinc-400 block font-medium">Ganancia Neta</span>
-              <span className="font-mono font-bold text-white text-sm">38.4%</span>
+              <span className="font-sans text-[10px] text-zinc-400 block font-medium">
+                Ganancia Neta
+              </span>
+              <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white text-sm">
+                38.4%
+              </span>
             </div>
           </div>
 
           {/* Split Chart + Reconciliation View */}
           <div className="grid grid-cols-2 gap-2 flex-1">
             <div className="bg-zinc-900/50 p-2.5 rounded-lg border border-zinc-800 flex flex-col justify-between">
-              <span className="text-[10px] text-zinc-400 font-mono font-medium">
+              <span className="text-[10px] text-zinc-400 font-mono font-normal">
                 Crecimiento de Ventas
               </span>
               <div className="flex items-end gap-1.5 h-16 pt-2">
@@ -613,15 +658,19 @@ function ProductMockupContent({ productId }: { productId: string }) {
             </div>
 
             <div className="bg-zinc-900/50 p-2.5 rounded-lg border border-zinc-800 space-y-1.5 flex flex-col justify-between text-[10px] font-mono">
-              <span className="text-zinc-400 font-medium">Cuentas Bancarias</span>
+              <span className="text-zinc-400 font-normal">Cuentas Bancarias</span>
               <div className="space-y-1">
                 <div className="flex justify-between items-center bg-black p-1 rounded border border-zinc-800">
                   <span className="text-zinc-300">BCP Cta Cte ****4921</span>
-                  <span className="text-white font-bold">S/ 182,400</span>
+                  <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                    S/ 182,400
+                  </span>
                 </div>
                 <div className="flex justify-between items-center bg-black p-1 rounded border border-zinc-800">
                   <span className="text-zinc-300">BBVA Cta Cte ****1092</span>
-                  <span className="text-white font-bold">S/ 160,400</span>
+                  <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                    S/ 160,400
+                  </span>
                 </div>
               </div>
             </div>
@@ -634,7 +683,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
         <div className="flex flex-col h-full justify-between space-y-2 text-xs">
           {/* Header */}
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
-            <span className="font-bold text-white">Planilla de Personal (34 Colaboradores)</span>
+            <span className="font-display font-semibold tracking-[-0.02em] text-white">
+              Planilla de Personal (34 Colaboradores)
+            </span>
             <span className="text-zinc-400 text-[10px] font-mono">Periodo Julio 2026</span>
           </div>
 
@@ -646,34 +697,45 @@ function ProductMockupContent({ productId }: { productId: string }) {
               <span>NETO A PAGAR</span>
               <span>BOLETA</span>
             </div>
-            <div className="p-2 space-y-1.5">
+            <div className="p-2 space-y-1.5 font-sans">
               <div className="flex justify-between items-center border-b border-zinc-800/40 pb-1">
-                <span className="font-semibold text-white">Carlos Mendoza</span>
+                <span className="font-medium text-white">Carlos Mendoza</span>
                 <span className="text-zinc-400 text-[10px]">Jefe de Operaciones</span>
-                <span className="font-mono font-bold text-white">S/ 6,500.00</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                  S/ 6,500.00
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono">
                   Firmada
                 </span>
               </div>
               <div className="flex justify-between items-center border-b border-zinc-800/40 pb-1">
-                <span className="font-semibold text-white">Ana Torres</span>
+                <span className="font-medium text-white">Ana Torres</span>
                 <span className="text-zinc-400 text-[10px]">Gerente de Tienda</span>
-                <span className="font-mono font-bold text-white">S/ 5,800.00</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                  S/ 5,800.00
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono">
                   Firmada
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="font-semibold text-white">Jorge Benavides</span>
+                <span className="font-medium text-white">Jorge Benavides</span>
                 <span className="text-zinc-400 text-[10px]">Contador Principal</span>
-                <span className="font-mono font-bold text-white">S/ 4,900.00</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-300 border border-zinc-700">
+                <span className="font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                  S/ 4,900.00
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono">
                   Firmada
                 </span>
               </div>
             </div>
             <div className="bg-zinc-900/60 px-3 py-1 text-[10px] text-zinc-400 font-mono flex justify-between border-t border-zinc-800">
-              <span>Total Planilla: S/ 142,600.00</span>
+              <span>
+                Total Planilla:{" "}
+                <span className="font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-200">
+                  S/ 142,600.00
+                </span>
+              </span>
               <span>Aportes EsSalud: Al día</span>
             </div>
           </div>
@@ -687,23 +749,27 @@ function ProductMockupContent({ productId }: { productId: string }) {
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-white" />
-              <span className="font-bold text-white">Ubicación de Unidades en Vivo</span>
+              <span className="font-display font-semibold tracking-[-0.02em] text-white">
+                Ubicación de Unidades en Vivo
+              </span>
             </div>
-            <span className="text-xs font-mono text-zinc-300">14 Rutas Activas</span>
+            <span className="text-xs font-display font-semibold tracking-[-0.02em] tabular-nums text-zinc-300">
+              14 Rutas Activas
+            </span>
           </div>
 
           {/* Active Unit Card */}
           <div className="bg-zinc-900/60 p-3 rounded-lg border border-zinc-800 space-y-2 flex-1 flex flex-col justify-between">
             <div className="flex justify-between items-center">
               <div>
-                <span className="text-white font-bold block text-[11px]">
+                <span className="font-sans text-white font-medium block text-[11px]">
                   Unidad #04 — Camión Reparto (Placa W3T-892)
                 </span>
                 <span className="text-[9px] text-zinc-400 font-mono">
                   Ruta: Lima ➔ Huancayo ➔ Ayacucho
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-200 text-[9px] font-mono font-bold">
+              <span className="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-200 text-[9px] font-mono font-normal">
                 Velocidad: 72 km/h
               </span>
             </div>
@@ -712,7 +778,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
             <div className="space-y-1">
               <div className="flex justify-between text-[9px] text-zinc-400 font-mono">
                 <span>Almacén Ate</span>
-                <span className="text-white font-bold">78% Entregado (Llegada 16:45)</span>
+                <span className="font-display text-white font-semibold tracking-[-0.02em] tabular-nums">
+                  78% Entregado (Llegada 16:45)
+                </span>
                 <span>Planta Huancayo</span>
               </div>
               <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden p-0.5">
@@ -723,11 +791,13 @@ function ProductMockupContent({ productId }: { productId: string }) {
             <div className="grid grid-cols-2 gap-2 text-[10px] font-mono pt-1 border-t border-zinc-800/60">
               <div className="bg-black p-1.5 rounded border border-zinc-800">
                 <span className="text-zinc-500 block">Temperatura de Carga:</span>
-                <span className="text-zinc-200 font-bold">4.2°C (Correcto)</span>
+                <span className="font-display text-zinc-200 font-semibold tracking-[-0.02em] tabular-nums">
+                  4.2°C (Correcto)
+                </span>
               </div>
               <div className="bg-black p-1.5 rounded border border-zinc-800">
                 <span className="text-zinc-500 block">Estado del Vehículo:</span>
-                <span className="text-zinc-200 font-bold">Sin observaciones</span>
+                <span className="font-mono text-zinc-200 font-normal">Sin observaciones</span>
               </div>
             </div>
           </div>
@@ -739,7 +809,7 @@ function ProductMockupContent({ productId }: { productId: string }) {
         <div className="flex flex-col h-full justify-between space-y-2.5 text-xs">
           {/* Header */}
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
-            <span className="font-bold text-white flex items-center gap-1.5">
+            <span className="font-display font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-white" /> Clasificación de Clientes Potenciales
             </span>
             <span className="text-xs font-mono text-zinc-300">Automático</span>
@@ -749,28 +819,34 @@ function ProductMockupContent({ productId }: { productId: string }) {
           <div className="space-y-1.5 flex-1">
             <div className="bg-zinc-900/80 p-2.5 rounded-lg border border-zinc-700 flex items-center justify-between">
               <div>
-                <p className="font-bold text-white text-[11px]">Corporación Aceros Arequipa S.A.</p>
+                <p className="font-sans font-medium text-white text-[11px]">
+                  Corporación Aceros Arequipa S.A.
+                </p>
                 <p className="text-[9px] text-zinc-400 font-mono">
                   Rubro: Industrial | Empresa Grande
                 </p>
               </div>
               <div className="text-right">
-                <span className="px-2 py-0.5 rounded bg-white text-black font-extrabold text-[10px] font-mono">
+                <span className="font-display px-2 py-0.5 rounded bg-white text-black font-bold tracking-[-0.02em] tabular-nums text-[10px]">
                   98/100
                 </span>
-                <span className="text-[9px] text-zinc-400 block mt-0.5">Prioridad Alta</span>
+                <span className="font-sans text-[9px] text-zinc-400 block mt-0.5">
+                  Prioridad Alta
+                </span>
               </div>
             </div>
 
             <div className="bg-zinc-900/50 p-2.5 rounded-lg border border-zinc-800 flex items-center justify-between">
               <div>
-                <p className="font-bold text-zinc-200 text-[11px]">Sociedad Nacional de Minería</p>
+                <p className="font-sans font-medium text-zinc-200 text-[11px]">
+                  Sociedad Nacional de Minería
+                </p>
                 <p className="text-[9px] text-zinc-400 font-mono">
                   Rubro: Minero | Cotización Enviada
                 </p>
               </div>
               <div className="text-right">
-                <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-bold text-[10px] font-mono border border-zinc-700">
+                <span className="font-display px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-bold tracking-[-0.02em] tabular-nums text-[10px] border border-zinc-700">
                   92/100
                 </span>
                 <span className="text-[9px] text-zinc-500 block mt-0.5 font-mono">Reunión hoy</span>
@@ -785,7 +861,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
         <div className="flex flex-col h-full justify-between space-y-2.5 text-xs">
           {/* Header */}
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
-            <span className="font-bold text-white">Control de Riesgos y Auditoría</span>
+            <span className="font-display font-semibold tracking-[-0.02em] text-white">
+              Control de Riesgos y Auditoría
+            </span>
             <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 text-[10px] font-mono border border-zinc-700">
               Cumplimiento: 99/100
             </span>
@@ -796,7 +874,7 @@ function ProductMockupContent({ productId }: { productId: string }) {
               <span className="text-[10px] text-zinc-400 font-mono block">
                 Normativa SUNAT Anti-Lavado
               </span>
-              <span className="text-[11px] font-mono font-bold text-white flex items-center gap-1 mt-1">
+              <span className="text-[11px] font-display font-bold tracking-[-0.02em] tabular-nums text-white flex items-center gap-1 mt-1">
                 <ShieldCheck className="h-3.5 w-3.5" /> 100% Conforme
               </span>
             </div>
@@ -804,7 +882,7 @@ function ProductMockupContent({ productId }: { productId: string }) {
               <span className="text-[10px] text-zinc-400 font-mono block">
                 Norma de Seguridad Digital
               </span>
-              <span className="text-[11px] font-mono font-bold text-white flex items-center gap-1 mt-1">
+              <span className="text-[11px] font-display font-bold tracking-[-0.02em] tabular-nums text-white flex items-center gap-1 mt-1">
                 <Check className="h-3.5 w-3.5" /> 42 Verificaciones Pasadas
               </span>
             </div>
@@ -823,7 +901,9 @@ function ProductMockupContent({ productId }: { productId: string }) {
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-              <span className="font-bold text-white">Reunión de Gerencia — Resumen Automático</span>
+              <span className="font-display font-semibold tracking-[-0.02em] text-white">
+                Reunión de Gerencia — Resumen Automático
+              </span>
             </div>
             <span className="text-[10px] text-zinc-400 font-mono">00:42:15</span>
           </div>
@@ -831,8 +911,8 @@ function ProductMockupContent({ productId }: { productId: string }) {
           {/* AI Meeting Summary */}
           <div className="bg-zinc-950 p-3 rounded-lg border border-zinc-800/80 space-y-2 text-[10px] flex-1 flex flex-col justify-between">
             <div className="space-y-1.5">
-              <p className="text-zinc-300 leading-relaxed">
-                <strong className="text-white font-semibold">Resumen de la Reunión:</strong> Aprobar
+              <p className="font-sans text-zinc-300 leading-relaxed">
+                <strong className="text-white font-medium">Resumen de la Reunión:</strong> Aprobar
                 presupuesto de S/ 85,000 para renovación de equipamiento en locales.
               </p>
               <div className="pt-1 border-t border-zinc-800 text-zinc-400 font-mono">
@@ -842,7 +922,7 @@ function ProductMockupContent({ productId }: { productId: string }) {
 
             <div className="flex items-center justify-between pt-2 border-t border-zinc-800 text-zinc-400 text-[9px] font-mono">
               <span>Participantes: Ing. Marco V. &amp; Dra. Elena R.</span>
-              <span className="text-white font-bold flex items-center gap-0.5">
+              <span className="font-sans text-white font-medium flex items-center gap-0.5">
                 Ver Acuerdos <ArrowUpRight className="h-3 w-3" />
               </span>
             </div>
@@ -856,30 +936,32 @@ function ProductMockupContent({ productId }: { productId: string }) {
         <div className="flex flex-col h-full justify-between space-y-2.5 text-xs">
           {/* Header */}
           <div className="flex items-center justify-between bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
-            <span className="font-bold text-white flex items-center gap-1.5">
+            <span className="font-display font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
               <Cpu className="h-4 w-4 text-white" /> Sistema Inteligente para Calidad
             </span>
-            <span className="text-[10px] font-mono text-zinc-300">Control de Calidad v4</span>
+            <span className="text-[10px] font-mono text-zinc-300">Control Automático</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 flex-1">
             <div className="bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800 flex flex-col justify-between">
-              <span className="text-[10px] text-zinc-400 font-mono block">
-                Detección de Errores
+              <span className="text-[10px] text-zinc-400 font-mono block">Detección de Fallas</span>
+              <span className="text-sm font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                99.9% Precisión
               </span>
-              <span className="text-sm font-mono font-bold text-white">0.001% Tasa de Error</span>
             </div>
             <div className="bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800 flex flex-col justify-between">
               <span className="text-[10px] text-zinc-400 font-mono block">
-                Mantenimiento Preventivo
+                Ahorro en Mantenimiento
               </span>
-              <span className="text-sm font-mono font-bold text-white">99.8% Eficiencia</span>
+              <span className="text-sm font-display font-bold tracking-[-0.02em] tabular-nums text-white">
+                99.8% Eficiencia
+              </span>
             </div>
           </div>
 
           <div className="bg-black p-2 rounded border border-zinc-800 font-mono text-[9px] text-zinc-400 flex justify-between items-center">
-            <span>Respuesta Inmediata: &lt; 1 seg</span>
-            <span className="text-zinc-200 font-bold">Procesador Activo</span>
+            <span>Aviso Inmediato: &lt; 1 seg</span>
+            <span className="text-zinc-200 font-normal">Supervisión Activa</span>
           </div>
         </div>
       );

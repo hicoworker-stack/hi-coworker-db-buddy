@@ -112,6 +112,7 @@ export function DynamicBackground() {
 
       ctx.clearRect(0, 0, width, height);
 
+      const isDark = document.documentElement.classList.contains("dark");
       const proximityRadius = 120; // Cursor interaction zone
       const maxDistance = 130; // Neural connection range
 
@@ -124,8 +125,10 @@ export function DynamicBackground() {
 
           if (distSq < maxDistance * maxDistance) {
             const dist = Math.sqrt(distSq);
-            const lineAlpha = (1 - dist / maxDistance) * 0.12;
-            ctx.strokeStyle = `rgba(148, 163, 184, ${lineAlpha})`;
+            const lineAlpha = (1 - dist / maxDistance) * (isDark ? 0.12 : 0.14);
+            ctx.strokeStyle = isDark
+              ? `rgba(148, 163, 184, ${lineAlpha})`
+              : `rgba(71, 85, 105, ${lineAlpha})`;
             ctx.lineWidth = 0.6;
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
@@ -189,7 +192,9 @@ export function DynamicBackground() {
             ? isBlue
               ? `rgba(96, 165, 250, ${currentAlpha})`
               : `rgba(240, 171, 252, ${currentAlpha})`
-            : `rgba(186, 198, 218, ${p.alpha})`;
+            : isDark
+              ? `rgba(186, 198, 218, ${p.alpha})`
+              : `rgba(71, 85, 105, ${p.alpha * 0.75})`;
 
         ctx.fillStyle = coreColor;
         ctx.beginPath();
@@ -218,10 +223,21 @@ export function DynamicBackground() {
   }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050505]">
-      {/* Radial ambient glow vignette */}
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-background transition-colors duration-300 dark:bg-[#050505]"
+    >
+      {/* Radial ambient glow vignette (light mode) */}
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-0 pointer-events-none opacity-100 transition-opacity duration-300 dark:opacity-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(148, 163, 184, 0.16) 0%, rgba(248, 250, 252, 0.7) 65%, transparent 100%)",
+        }}
+      />
+      {/* Radial ambient glow vignette (dark mode) */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300 dark:opacity-100"
         style={{
           background:
             "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30, 41, 59, 0.45) 0%, rgba(10, 12, 18, 0.8) 65%, #050505 100%)",

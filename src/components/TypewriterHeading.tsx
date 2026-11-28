@@ -42,7 +42,7 @@ export function TypewriterHeading({
 
   return (
     <h1
-      className={`max-w-[520px] w-full text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-[1.18] sm:leading-[1.12] mb-3 sm:mb-6 min-h-[2.4em] xs:min-h-[2.7em] sm:min-h-[3.2em] flex flex-col justify-start text-foreground text-left h-auto overflow-visible break-words ${className}`}
+      className={`font-display max-w-[540px] w-full text-3xl xs:text-4xl sm:text-[2.75rem] md:text-[3.25rem] font-bold tracking-[-0.02em] leading-[1.1] mb-4 sm:mb-6 min-h-[2.4em] xs:min-h-[2.6em] sm:min-h-[3.1em] flex flex-col justify-start text-foreground text-left text-balance h-auto overflow-visible break-words ${className}`}
     >
       <AnimatePresence mode="wait">
         <motion.span

@@ -95,7 +95,7 @@ function BuildersLandingPage() {
               <span>Sistema de Selección Inteligente Asistido por IA</span>
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight sm:text-5xl md:text-6xl max-w-3xl mx-auto leading-tight">
+            <h1 className="font-display text-3xl font-bold tracking-[-0.02em] sm:text-5xl md:text-6xl max-w-3xl mx-auto leading-tight">
               No es un Marketplace. Es la Red Elite de Builders en IA.
             </h1>
 
@@ -109,7 +109,7 @@ function BuildersLandingPage() {
               <Link
                 to={session ? "/builder/onboarding" : "/login"}
                 search={session ? undefined : { role: "builder", redirect: "/builder/onboarding" }}
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-sm font-semibold text-background shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                className="font-sans inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-sm font-medium text-background shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98]"
               >
                 Quiero ser Builder
                 <ArrowRight className="h-4 w-4" />
@@ -145,7 +145,7 @@ function BuildersLandingPage() {
         <section id="como-funciona" className="py-20 border-b border-border/60 bg-muted/20">
           <div className="mx-auto max-w-5xl px-6">
             <div className="text-center max-w-2xl mx-auto mb-16">
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="font-display text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
                 Flujo Completo de Selección
               </h2>
               <p className="mt-3 text-sm text-muted-foreground">
@@ -251,7 +251,7 @@ function BuildersLandingPage() {
         <section className="py-20 bg-background">
           <div className="mx-auto max-w-4xl px-6 text-center">
             <div className="rounded-3xl border border-border bg-card/60 p-8 sm:p-12 shadow-sm">
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="font-display text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
                 ¿Listo para demostrar tus capacidades como Builder?
               </h2>
               <p className="mt-3 text-sm text-muted-foreground max-w-xl mx-auto">
@@ -263,7 +263,7 @@ function BuildersLandingPage() {
                   search={
                     session ? undefined : { role: "builder", redirect: "/builder/onboarding" }
                   }
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-8 text-sm font-semibold text-background shadow-md transition-all hover:opacity-95"
+                  className="font-sans inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-8 text-sm font-medium text-background shadow-md transition-all hover:opacity-95"
                 >
                   Empezar Postulación
                   <ArrowRight className="h-4 w-4" />

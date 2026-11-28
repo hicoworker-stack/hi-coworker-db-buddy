@@ -12,6 +12,31 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  plugins: [
+    {
+      name: "suppress-use-client-directive-warnings",
+      enforce: "post",
+      configEnvironment(_name, env) {
+        const existingOnWarn = env.build?.rolldownOptions?.onwarn;
+        return {
+          build: {
+            rolldownOptions: {
+              onwarn(warning, warn) {
+                if (warning.code === "MODULE_LEVEL_DIRECTIVE") {
+                  return;
+                }
+                if (existingOnWarn) {
+                  existingOnWarn(warning, warn);
+                } else {
+                  warn(warning);
+                }
+              },
+            },
+          },
+        };
+      },
+    },
+  ],
   vite: {
     resolve: {
       tsconfigPaths: true,

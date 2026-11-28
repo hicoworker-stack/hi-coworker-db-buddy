@@ -3,8 +3,6 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
-  MessageSquare,
-  Sparkles,
   Rocket,
   Hammer,
   Trophy,
@@ -13,11 +11,13 @@ import {
   MapPin,
   Menu,
   X,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { InstitutionalLogosSection } from "@/components/InstitutionalLogosSection";
-import { HeroShowcase } from "@/components/HeroShowcase";
-import { LiveCounter } from "@/components/LiveCounter";
+import { AutomationFlowDiagram } from "@/components/AutomationFlowDiagram";
+import { AutomationBentoGrid } from "@/components/AutomationBentoGrid";
 import { TypewriterHeading } from "@/components/TypewriterHeading";
 import { SingleSessionTypewriter } from "@/components/SingleSessionTypewriter";
 import { DynamicCtaText } from "@/components/DynamicCtaText";
@@ -101,7 +101,7 @@ function Landing() {
       <Header session={session} loading={loading} />
       <main className="w-full max-w-full overflow-x-hidden">
         <Hero session={session} loading={loading} />
-        <HowItWorks session={session} />
+        <AutomationBentoGrid />
         <Examples />
         <TrustedCompanies />
         <Builders session={session} loading={loading} />
@@ -121,40 +121,90 @@ interface AuthProps {
 
 function Header({ session, loading }: AuthProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    if (typeof document === "undefined") return;
+    const nextDark = !isDark;
+    document.documentElement.classList.toggle("dark", nextDark);
+    localStorage.setItem("hicoworker_theme", nextDark ? "dark" : "light");
+    setIsDark(nextDark);
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl w-full max-w-full">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="Hi COWORKER — Inicio">
-          <Logo size={52} priority className="h-13 w-13 sm:h-14 sm:w-14 shrink-0 object-contain" />
-          <span className="text-xs sm:text-sm font-semibold tracking-tight">Hi COWORKER</span>
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 shrink-0"
+          aria-label="Hi COWORKER — Inicio"
+        >
+          <Logo
+            src="/assets/aistudio/LOGO_sin_text_10057481.png"
+            size={44}
+            priority
+            className="h-11 w-11 shrink-0 object-contain"
+            imgClassName="invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0"
+          />
+          <span className="font-display text-sm font-bold tracking-[-0.02em] whitespace-nowrap shrink-0">
+            Hi COWORKER
+          </span>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-5 md:gap-7 text-sm text-muted-foreground sm:flex">
-          <a href="#como-funciona" className="transition-colors hover:text-foreground">
-            Cómo funciona
+        <nav className="hidden items-center gap-6 md:gap-8 font-sans text-sm font-medium text-muted-foreground sm:flex">
+          <a
+            href="#sistemas"
+            className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+          >
+            Resultados
           </a>
-          <a href="#ejemplos" className="transition-colors hover:text-foreground">
+          <a
+            href="#ejemplos"
+            className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+          >
             Productos
           </a>
-          <a href="#builders" className="transition-colors hover:text-foreground">
+          <a
+            href="#builders"
+            className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+          >
             Expertos
           </a>
-          <a href="#nosotros" className="transition-colors hover:text-foreground">
-            Qué somos
-          </a>
-          <a href="#comunidad" className="transition-colors hover:text-foreground">
+          <a
+            href="#comunidad"
+            className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+          >
             Comunidad
           </a>
         </nav>
 
         {/* Actions & Mobile Menu Toggle */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+            title={isDark ? "Tema claro" : "Tema oscuro"}
+            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-border/80 bg-card/60 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer shrink-0"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" aria-hidden />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden />
+            )}
+          </button>
+
           {!loading && session && (
             <Link
               to="/dashboard"
-              className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1 text-[11px] sm:text-xs text-emerald-400 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] sm:text-xs text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer"
               title="Ir a Mi Dashboard"
             >
               <span className="relative flex h-2 w-2 shrink-0">
@@ -181,7 +231,7 @@ function Header({ session, loading }: AuthProps) {
 
           <Link
             to={session ? "/diagnostico" : "/login"}
-            className="inline-flex h-8 sm:h-9 items-center rounded-full bg-foreground px-3 sm:px-4 text-[11px] sm:text-xs font-medium text-background transition-opacity hover:opacity-90 shrink-0"
+            className="font-sans inline-flex h-8 sm:h-9 items-center rounded-full bg-foreground px-3 sm:px-4 text-[11px] sm:text-xs font-medium text-background transition-opacity hover:opacity-90 shrink-0"
           >
             {session ? "Nuevo Diagnóstico" : "Iniciar Sesión"}
           </Link>
@@ -207,13 +257,13 @@ function Header({ session, loading }: AuthProps) {
             transition={{ duration: 0.2 }}
             className="sm:hidden border-t border-border/60 bg-background/95 backdrop-blur-2xl px-5 py-4 space-y-4 overflow-hidden shadow-2xl"
           >
-            <nav className="flex flex-col space-y-1 text-sm font-medium">
+            <nav className="flex flex-col space-y-1 font-sans text-sm font-medium">
               <a
-                href="#como-funciona"
+                href="#sistemas"
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
               >
-                Cómo funciona
+                Resultados
               </a>
               <a
                 href="#ejemplos"
@@ -230,13 +280,6 @@ function Header({ session, loading }: AuthProps) {
                 Expertos
               </a>
               <a
-                href="#nosotros"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Qué somos
-              </a>
-              <a
                 href="#comunidad"
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2.5 px-3 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
@@ -250,10 +293,10 @@ function Header({ session, loading }: AuthProps) {
                 <Link
                   to="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between w-full rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-400 font-medium"
+                  className="flex items-center justify-between w-full rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium"
                 >
                   <span className="truncate max-w-[200px]">{session.user?.email}</span>
-                  <span className="font-semibold">Dashboard →</span>
+                  <span className="font-medium">Dashboard →</span>
                 </Link>
               )}
 
@@ -272,7 +315,7 @@ function Header({ session, loading }: AuthProps) {
               <Link
                 to={session ? "/diagnostico" : "/login"}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center w-full rounded-xl bg-foreground px-4 py-2.5 text-xs font-semibold text-background shadow-sm"
+                className="font-sans flex items-center justify-center w-full rounded-xl bg-foreground px-4 py-2.5 text-xs font-medium text-background shadow-sm"
               >
                 {session ? "Nuevo Diagnóstico" : "Iniciar Sesión"}
               </Link>
@@ -284,179 +327,58 @@ function Header({ session, loading }: AuthProps) {
   );
 }
 
-function Hero({ session, loading }: AuthProps) {
+function Hero({ session }: AuthProps) {
   const [isCtaPaused, setIsCtaPaused] = useState(false);
 
   return (
-    <section className="relative overflow-x-hidden border-b border-border/60 flex flex-col justify-center pt-5 pb-12 sm:pt-14 sm:pb-20 lg:pt-18 lg:pb-24">
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8 w-full">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-20 xl:gap-28">
-          {/* Left Column: Value Proposition & CTA */}
-          <div className="flex flex-col items-start text-left lg:col-span-5 max-w-[520px] w-full">
-            {/* Eyebrow / Badge IA */}
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-border/80 bg-card/60 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-medium text-muted-foreground backdrop-blur-md mb-4 sm:mb-6 shadow-2xs">
-              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary shrink-0" aria-hidden />
-              <span>Impulsado con Inteligencia Artificial</span>
-            </div>
+    <section className="relative overflow-x-hidden border-b border-border/60 flex flex-col justify-center pt-10 pb-16 sm:pt-16 sm:pb-24 lg:min-h-[calc(100vh-4rem)] lg:py-20">
+      <div className="relative mx-auto max-w-6xl px-5 sm:px-6 w-full">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
+          {/* Left Column: Value Proposition & Actions */}
+          <div className="flex flex-col items-start text-left lg:col-span-5 max-w-[540px] w-full">
+            <span className="font-mono text-xs font-normal text-muted-foreground mb-4">
+              para dueños de negocio · resultados medibles
+            </span>
 
-            {/* Headline with Text Transition Effect */}
+            {/* Headline with Space Grotesk */}
             <TypewriterHeading
+              className="uppercase mb-7 sm:mb-8"
               phrases={[
-                "Impulsa tu negocio con soluciones inteligentes.",
-                "Convierte tus problemas en oportunidades.",
-                "Encuentra soluciones con Inteligencia Artificial.",
-                "Automatiza, innova y haz crecer tu negocio.",
+                "Aumenta tus ventas y ordena tu negocio en piloto automático.",
+                "Atiende por WhatsApp, factura y controla tu stock sin esfuerzo.",
+                "Ahorra hasta 15 horas semanales en tareas repetitivas.",
+                "Tecnología hecha a la medida para hacer crecer tu empresa.",
               ]}
             />
 
-            {/* Subtitle - Static without animation */}
-            <p className="w-full max-w-[520px] mb-6 sm:mb-8 text-xs sm:text-base text-muted-foreground leading-relaxed sm:leading-relaxed">
-              {
-                "No necesitas saber de tecnología. Cuéntanos tu problema, descubre una solución, pruébala gratis y, si te gusta, nuestros expertos te ayudan a implementarla."
-              }
-            </p>
-
-            {/* Single Main CTA */}
-            <div className="inline-flex flex-col items-center justify-center w-full sm:w-auto mb-6 sm:mb-8">
+            {/* Primary + Secondary CTAs */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
               <Link
                 to={session ? "/diagnostico" : "/login"}
                 onMouseEnter={() => setIsCtaPaused(true)}
                 onMouseLeave={() => setIsCtaPaused(false)}
                 onFocus={() => setIsCtaPaused(true)}
                 onBlur={() => setIsCtaPaused(false)}
-                className="group flex w-full sm:inline-flex h-12 sm:h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 sm:px-6 text-xs xs:text-sm sm:text-base font-semibold text-background shadow-[0_10px_35px_-8px_oklch(0.65_0.19_265/0.5)] transition-all hover:translate-y-[-1px] hover:shadow-[0_15px_40px_-6px_oklch(0.65_0.19_265/0.65)] active:translate-y-[0px] cursor-pointer whitespace-nowrap"
+                className="font-sans group inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-foreground px-5 text-sm font-medium text-background transition-all duration-150 hover:opacity-90 active:scale-[0.99] cursor-pointer whitespace-nowrap shrink-0"
               >
                 <DynamicCtaText isPaused={isCtaPaused} />
                 <ArrowRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-1 shrink-0"
+                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5 shrink-0"
                   aria-hidden
                 />
               </Link>
-            </div>
 
-            {/* Trust metric - Live solutions counter */}
-            <LiveCounter />
-          </div>
-
-          {/* Right Column: Showcase Inteligente de Soluciones */}
-          <HeroShowcase />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function HowItWorks({ session }: { session?: Session | null }) {
-  const [isCtaPaused, setIsCtaPaused] = useState(false);
-
-  const steps = [
-    {
-      stepNumber: "01",
-      icon: MessageSquare,
-      title: "Cuéntanos tu problema",
-      desc: "Describe el reto de tu negocio en lenguaje simple.",
-    },
-    {
-      stepNumber: "02",
-      icon: Sparkles,
-      title: "La IA lo analiza",
-      desc: "Obtén un diagnóstico, prioridad e impacto en minutos.",
-    },
-    {
-      stepNumber: "03",
-      icon: Hammer,
-      title: "Expertos lo implementan",
-      desc: "Recibe propuestas de expertos y elige la mejor.",
-    },
-  ];
-
-  return (
-    <section
-      id="como-funciona"
-      className="relative border-b border-border/60 py-20 lg:py-24 overflow-hidden"
-    >
-      {/* Background glow accent */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[300px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-20"
-        style={{
-          background: "radial-gradient(closest-side, oklch(0.65 0.19 265 / 0.25), transparent)",
-        }}
-      />
-
-      <div className="relative mx-auto max-w-6xl px-6">
-        <SectionHeader
-          eyebrow="Cómo funciona"
-          title="En solo Tres pasos."
-          subtitle="Crea en minutos. Personaliza a tu medida. Recibe tu producto en menos de 10 días."
-        />
-
-        {/* 3 Horizontal Steps Container */}
-        <div className="relative mt-14 lg:mt-18">
-          {/* Progress Connecting Line (Desktop) */}
-          <div
-            aria-hidden
-            className="hidden md:block absolute top-[36px] left-[15%] right-[15%] h-[1px] bg-border/40 z-0"
-          >
-            <div className="h-full w-full bg-gradient-to-r from-transparent via-primary/30 to-transparent transition-all duration-500" />
-          </div>
-
-          <ol className="relative z-10 grid gap-6 md:grid-cols-3 md:gap-6 lg:gap-8">
-            {steps.map((s, i) => (
-              <li
-                key={s.title}
-                className="group relative flex flex-col items-center text-center rounded-2xl border border-border/70 bg-card/40 p-6 sm:p-7 backdrop-blur-xs transition-all duration-300 hover:scale-[1.02] hover:border-foreground/35 hover:bg-card/85 hover:shadow-xl hover:shadow-primary/10 select-none"
+              <a
+                href="#sistemas"
+                className="font-sans inline-flex h-11 items-center justify-center rounded-lg border border-border bg-background/80 px-5 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-muted/60 whitespace-nowrap shrink-0"
               >
-                {/* Top inner glow highlight on hover */}
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 top-0 h-px rounded-t-2xl bg-gradient-to-r from-transparent via-foreground/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                />
+                Ver resultados
+              </a>
+            </div>
+          </div>
 
-                {/* Step Icon Badge */}
-                <div className="relative flex items-center justify-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-background text-foreground shadow-xs transition-all duration-300 group-hover:border-primary/50 group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105">
-                    <s.icon
-                      className="h-7 w-7 transition-transform duration-300 group-hover:scale-110"
-                      aria-hidden
-                    />
-                  </div>
-                  {/* Step Number Badge */}
-                  <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-border/80 bg-background text-[11px] font-bold text-muted-foreground shadow-xs transition-colors duration-300 group-hover:border-primary/50 group-hover:bg-primary group-hover:text-primary-foreground">
-                    {i + 1}
-                  </span>
-                </div>
-
-                {/* Title */}
-                <h3 className="mt-5 text-base sm:text-lg font-bold tracking-tight text-foreground transition-colors duration-300">
-                  {s.title}
-                </h3>
-
-                {/* Description */}
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground max-w-xs transition-colors duration-300 group-hover:text-muted-foreground/90">
-                  {s.desc}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Single CTA at end of section */}
-        <div className="mt-12 flex flex-col items-center justify-center text-center">
-          <Link
-            to={session ? "/diagnostico" : "/login"}
-            onMouseEnter={() => setIsCtaPaused(true)}
-            onMouseLeave={() => setIsCtaPaused(false)}
-            onFocus={() => setIsCtaPaused(true)}
-            onBlur={() => setIsCtaPaused(false)}
-            className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-foreground px-7 text-sm font-semibold text-background shadow-md transition-all hover:translate-y-[-1px] hover:shadow-lg hover:opacity-95 active:translate-y-[0px] cursor-pointer"
-          >
-            <DynamicCtaText isPaused={isCtaPaused} />
-            <ArrowRight
-              className="h-4 w-4 transition-transform group-hover:translate-x-1"
-              aria-hidden
-            />
-          </Link>
+          {/* Right Column: Interactive Abstract Automation Flow Diagram */}
+          <AutomationFlowDiagram />
         </div>
       </div>
     </section>
@@ -842,18 +764,18 @@ function WhyWeExist() {
               <span className="truncate">Nuestra Historia y Propósito</span>
             </div>
 
-            <h2 className="mt-3.5 sm:mt-4 text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-foreground text-balance break-words w-full">
+            <h2 className="font-display mt-3.5 sm:mt-4 text-xl sm:text-2xl md:text-3xl font-bold tracking-[-0.02em] text-foreground text-balance break-words w-full">
               ¿Por qué existe Hi COWORKER?
             </h2>
 
-            <p className="mt-3 sm:mt-4 text-xs sm:text-sm md:text-base leading-relaxed text-muted-foreground w-full">
+            <p className="font-sans mt-3 sm:mt-4 text-xs sm:text-sm md:text-base font-normal leading-relaxed text-muted-foreground w-full">
               Hi COWORKER nació en la región Junín con una idea sencilla: que, con la ayuda de
               jóvenes innovadores, cualquier emprendedor, negocio o MYPE pueda acceder a soluciones
               tecnológicas sin importar su tamaño.
             </p>
 
             <div className="mt-4 sm:mt-5 rounded-xl border border-primary/20 bg-primary/5 p-3.5 sm:p-4 text-xs sm:text-sm font-medium text-foreground w-full">
-              <p className="italic text-foreground/90 leading-relaxed">
+              <p className="font-sans italic text-foreground/90 leading-relaxed">
                 &ldquo;Ponemos la IA de los grandes al servicio de cualquier negocio&rdquo;
               </p>
             </div>
@@ -870,7 +792,7 @@ function WhyWeExist() {
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background text-foreground/80 group-hover:border-primary/40 group-hover:text-foreground transition-colors mt-0.5">
                     <item.icon className="h-4 w-4" aria-hidden />
                   </div>
-                  <p className="text-xs font-semibold leading-snug text-foreground/90 group-hover:text-foreground min-w-0 break-words flex-1">
+                  <p className="font-sans text-xs font-medium leading-snug text-foreground/90 group-hover:text-foreground min-w-0 break-words flex-1">
                     {item.title}
                   </p>
                 </div>
@@ -983,11 +905,11 @@ function ClosingMessage() {
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 items-center">
           {/* Left Block: Existing Text Block */}
           <div className="lg:col-span-6 text-left">
-            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <h3 className="font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground">
               Comunidad
             </h3>
 
-            <div className="mt-4 space-y-3.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+            <div className="font-sans mt-4 space-y-3.5 text-xs sm:text-sm font-normal leading-relaxed text-muted-foreground">
               <p>
                 Hi COWORKER fue creado pensando en los jóvenes disruptivos, creativos y valientes
                 que cada día buscan transformar problemas reales en oportunidades mediante la
@@ -1005,10 +927,10 @@ function ClosingMessage() {
 
           {/* Right Block: Follow us & Join our community */}
           <div className="relative lg:col-span-6 flex flex-col items-start rounded-2xl border border-border/80 bg-transparent p-6 sm:p-8 shadow-sm transition-all hover:border-border">
-            <h4 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+            <h4 className="font-display text-lg sm:text-xl font-bold tracking-[-0.02em] text-foreground">
               Síguenos y únete a nuestra comunidad
             </h4>
-            <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            <p className="font-sans mt-1.5 text-xs sm:text-sm font-normal text-muted-foreground leading-relaxed">
               Sé parte del movimiento de jóvenes e innovadores. Conéctate, comparte y crece con
               nosotros.
             </p>
@@ -1018,16 +940,16 @@ function ClosingMessage() {
               href="https://chat.whatsapp.com/KKsqGPs3NwCDFWSyH53yzC"
               target="_blank"
               rel="noopener noreferrer"
-              className="group mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-foreground/20 bg-foreground px-6 py-3.5 text-sm font-bold text-background transition-all duration-200 hover:border-foreground/40 hover:bg-foreground/90 hover:shadow-[0_0_24px_rgba(255,255,255,0.12)] active:scale-[0.99] cursor-pointer"
+              className="font-sans group mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-foreground/20 bg-foreground px-6 py-3.5 text-sm font-medium text-background transition-all duration-200 hover:border-foreground/40 hover:bg-foreground/90 hover:shadow-[0_0_24px_rgba(255,255,255,0.12)] active:scale-[0.99] cursor-pointer"
             >
               <WhatsAppIcon className="h-5 w-5 text-background transition-transform group-hover:scale-105 shrink-0" />
-              <span className="tracking-tight text-background">Únete a nuestra Comunidad</span>
+              <span className="text-background">Únete a nuestra Comunidad</span>
               <ArrowRight className="h-4 w-4 ml-auto text-background/80 transition-transform group-hover:translate-x-1 shrink-0" />
             </a>
 
             {/* Secondary CTAs: Social Networks (Monochrome Uniform Style) */}
             <div className="mt-6 w-full pt-5 border-t border-border/50">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground/70 block mb-3 font-medium">
+              <span className="text-[11px] font-mono font-normal uppercase tracking-widest text-muted-foreground/70 block mb-3">
                 Redes Oficiales
               </span>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -1093,10 +1015,10 @@ function Builders({ session, loading }: AuthProps) {
               <Hammer className="h-3.5 w-3.5" aria-hidden />
               Comunidad de Expertos
             </div>
-            <h2 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h2 className="font-display mt-5 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
               ¿Sabes construir soluciones? Únete como Experto.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="font-sans mt-3 text-sm font-normal leading-relaxed text-muted-foreground sm:text-base">
               Los expertos son creadores independientes que resuelven solicitudes personalizadas de
               empresas. Tú eliges qué proyectos tomar y trabajas con casos reales.
             </p>
@@ -1104,11 +1026,11 @@ function Builders({ session, loading }: AuthProps) {
           <Link
             to={session ? "/builder/onboarding" : "/login"}
             search={session ? undefined : { role: "builder", redirect: "/builder/onboarding" }}
-            className="group inline-flex h-11 items-center justify-center gap-2 self-start rounded-full bg-white px-6 text-sm font-semibold text-black shadow-sm transition-all duration-200 hover:bg-zinc-100 hover:shadow-md active:scale-[0.99] md:self-auto cursor-pointer"
+            className="font-sans group inline-flex h-11 items-center justify-center gap-2 self-start rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-sm transition-all duration-200 hover:opacity-90 hover:shadow-md active:scale-[0.99] md:self-auto cursor-pointer"
           >
             <span>Quiero ser Experto</span>
             <ArrowRight
-              className="h-4 w-4 text-black transition-transform group-hover:translate-x-0.5"
+              className="h-4 w-4 text-background transition-transform group-hover:translate-x-0.5"
               aria-hidden
             />
           </Link>
@@ -1134,14 +1056,14 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-10 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
           <Logo size={24} className="h-6 w-6" />
-          <span className="text-xs font-medium tracking-tight">Hi COWORKER</span>
+          <span className="font-display text-xs font-semibold tracking-[-0.02em]">Hi COWORKER</span>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="font-sans text-xs text-muted-foreground">
           © {new Date().getFullYear()} Hi COWORKER. Hecho para jóvenes innovadores.
         </p>
-        <nav className="flex items-center gap-6 text-xs text-muted-foreground">
-          <a href="#como-funciona" className="hover:text-foreground">
-            Cómo funciona
+        <nav className="font-sans flex items-center gap-6 text-xs font-medium text-muted-foreground">
+          <a href="#sistemas" className="hover:text-foreground">
+            Resultados
           </a>
           <a href="#ejemplos" className="hover:text-foreground">
             Ejemplos
@@ -1152,29 +1074,5 @@ function Footer() {
         </nav>
       </div>
     </footer>
-  );
-}
-
-function SectionHeader({
-  eyebrow,
-  title,
-  subtitle,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle?: string;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground">
-        {eyebrow}
-      </span>
-      <h2 className="mt-3 text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
-        {title}
-      </h2>
-      {subtitle ? (
-        <p className="mt-3 text-sm text-muted-foreground sm:text-base">{subtitle}</p>
-      ) : null}
-    </div>
   );
 }
