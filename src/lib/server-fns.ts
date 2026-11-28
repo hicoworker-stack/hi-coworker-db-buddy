@@ -142,8 +142,6 @@ export async function requireAdminRole(expectedAdminUserId?: string): Promise<{
 }
 
 function resolveGeminiApiKey() {
-  const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6IJhXj9wFHYBoh5wKwl3DSU9g5Tk37F5Cl2dxUsK-nWYA";
-
   const envFileKey = (() => {
     try {
       if (typeof process !== "undefined" && process.versions && process.versions.node) {
@@ -189,7 +187,6 @@ function resolveGeminiApiKey() {
     typeof import.meta !== "undefined"
       ? (import.meta.env as Record<string, unknown>)?.GEMINI_API_KEY
       : undefined,
-    DEFAULT_GEMINI_KEY,
   ];
 
   const resolved =
